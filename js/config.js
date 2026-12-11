@@ -31,5 +31,15 @@ export const APPS = [
     color: '#6366F1',
     icon: '🖼️',
     tags: ['图像', '创意']
+  },
+  {
+    id: 'diary',
+    name: '小日记',
+    subtitle: '私人日记',
+    description: '心情天气 · 标签检索 · 本地备份',
+    url: './diary-pwa/',
+    color: '#E07A5F',
+    icon: '📔',
+    tags: ['日记', '记录']
   }
 ];

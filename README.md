@@ -12,6 +12,7 @@
 | 小日常打卡 | https://dmqm.github.io/pwa-suite/habit-tracker-pwa/ |
 | 我的物品 | https://dmqm.github.io/pwa-suite/my-things-pwa/ |
 | ImageHub | https://dmqm.github.io/pwa-suite/image-hub-pwa/ |
+| 小日记 | https://dmqm.github.io/pwa-suite/diary-pwa/ |
 
 ## 包含的应用
 
@@ -20,6 +21,7 @@
 | 小日常打卡 | `habit-tracker-pwa/` | 习惯追踪（保留较新版本，含热力图、加密备份） |
 | 我的物品 | `my-things-pwa/` | 物品收纳与保质期管理 |
 | ImageHub | `image-hub-pwa/` | 搜图、AI 生图、图像处理 |
+| 小日记 | `diary-pwa/` | 本地优先的私人日记（心情天气、标签检索、图片、备份） |
 
 > `everyday-habit-pwa`（极简版习惯打卡）功能与 `habit-tracker-pwa` 重叠，未纳入本仓库。
 
@@ -34,6 +36,7 @@ pwa-suite/
 ├── habit-tracker-pwa/      # 子应用源码
 ├── image-hub-pwa/
 ├── my-things-pwa/
+├── diary-pwa/
 └── .github/workflows/deploy.yml
 ```
 
@@ -52,6 +55,7 @@ python3 -m http.server 8000
 npm run dev:habit    # 习惯打卡 → :5173
 npm run dev:image    # ImageHub → :5173
 npm run dev:things   # 我的物品 → :5173
+npm run dev:diary    # 小日记 → :5173
 ```
 
 ### 完整构建（与 CI 一致）
