@@ -1,0 +1,66 @@
+# AGENTS.md
+
+`pwa-suite` 是「1 个静态门户 + 3 个独立 Vite 子应用」的 **假 monorepo**：没有 npm workspaces、没有根级依赖、没有测试套件。根目录只负责聚合与部署，各子应用彼此独立。
+
+## 关键事实（先看这些）
+
+- **没有测试**。全仓没有任何 `*.test.*` / `*.spec.*`，根与各子应用都无 `test` 脚本。验证 = 构建通过 + 手工在浏览器里点。
+- **子应用各自装依赖**，根目录无 `node_modules`。子应用有各自 `package-lock.json`，用 `npm ci`，不要指望根目录 `npm install`。
+- **根 `npm run build` 是 bash 脚本**（`scripts/build-site.sh`）。本机 `bash` 解析到 `C:\WINDOWS\system32\bash.exe`（WSL），跨文件系统跑 node/npm 可能失败。要么用 Git Bash 执行，要么直接按子应用构建（见下），不要假设根 build 在 PowerShell 里能一把过。
+- 全部文件是 **UTF-8 无 BOM**，PowerShell 5.1 会把中文读成乱码。用 `read`/`edit` 工具或 Node 处理，别用 `Get-Content | ConvertFrom-Json`。
+
+## 目录与职责
+
+| 路径 | 是什么 | 技术栈 |
+|---|---|---|
+| `index.html` `css/` `js/` `manifest.json` `sw.js` | 门户（纯静态、零依赖） | 原生 ES module |
+| `js/config.js` | **门户的应用清单**，卡片唯一数据源 | — |
+| `scripts/build-site.sh` | 全量构建：逐个子应用 `npm ci && npm run build`，产物汇总到 `_site/` | bash |
+| `habit-tracker-pwa/` | 小日常打卡；**单文件构建**（`vite-plugin-singlefile`） | Vite 5 + 原生 JS |
+| `my-things-pwa/` | 我的物品；构建含 `tsc -b` 类型检查 | React 19 + TS + Vite 8 + Dexie |
+| `image-hub-pwa/` | ImageHub 图像工坊 | React 19 + TS + Vite 8 |
+
+## 常用命令
+
+```bash
+# 单应用开发（端口都默认 5173，同一时刻只能起一个）
+npm run dev:habit     # → habit-tracker-pwa
+npm run dev:image     # → image-hub-pwa
+npm run dev:things    # → my-things-pwa
+
+# 单应用构建（推荐用于验证；两个 React 应用会用 tsc -b 做类型检查）
+npm --prefix my-things-pwa run build
+npm --prefix image-hub-pwa run build
+npm --prefix habit-tracker-pwa run build
+
+# lint 只存在于两个 React 应用
+npm --prefix my-things-pwa run lint
+npm --prefix image-hub-pwa run lint
+
+# 门户本地预览（无依赖）
+python -m http.server 8000   # 打开 http://localhost:8000/
+```
+
+- `habit-tracker-pwa` 的 `npm run start` / `preview` 用 **8787** 端口，和同级工作区的 `agent-gateway` 冲突（它也是 8787）。要预览习惯应用先确认 8787 空闲。
+- `_site/` 与各 `dist/` 都是 gitignore 的构建产物，不要提交、不要手改（尤其 `dist/` 里的 `sw-precache.js` 由 `habit-tracker-pwa/vite.config.js` 的 `closeBundle` 生成）。
+
+## 部署（GitHub Pages）
+
+- `.github/workflows/deploy.yml`：push 到 `main` → Node 20 构建 → `peaceiris/actions-gh-pages` 把 `_site/` 推到 `gh-pages` 分支。站点从 `gh-pages` 分支的根目录服务。
+- **相对路径 `base: './'` 是承重的**：所有子应用都靠它才能在 `/pwa-suite/<app>/` 子目录下工作。不要改成绝对 `/`。（`image-hub-pwa` 用 `NODE_ENV` 判断，dev 时才是 `/`。）
+- 每个子应用的 `dist` 被复制成 `_site/<目录名>/`，所以门户里 `js/config.js` 的 `url` 是 `./<目录名>/`。
+
+## 增删子应用时要同步改的地方
+
+新增/移除一个应用会牵动 4~5 处，漏一处就出现「卡片指向 404」或「门户 SW 抢缓存」：
+
+1. `js/config.js` 的 `APPS`（门户卡片）
+2. `sw.js` 的 `SUB_APPS`（让门户 Service Worker **不拦截**子应用路径，否则子应用被门户缓存覆盖）
+3. `scripts/build-site.sh` 的 `build_app` 调用
+4. 根 `package.json` 的 `dev:*` / `build:*` 脚本
+5. `README.md` 的访问地址表
+
+## 服务缓存
+
+- 门户 `sw.js` 是 stale-while-revalidate，`CACHE_NAME = 'pwa-hub-v2'`：**改了门户 `css/`、`js/`、`index.html` 要递增这个版本号**，否则老缓存不失效。
+- 各子应用的 SW 由自身构建生成（habit 是 cache-only；my-things 用 `vite-plugin-pwa` 自动更新），不要在门户层去改它们。
