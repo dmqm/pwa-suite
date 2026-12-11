@@ -1,6 +1,6 @@
 # ImageHub PWA - 智能搜图、AI生图、设计与表情包制作工坊
 
-这是一个高颜值、体验流畅的 Progressive Web App (PWA)，特别针对中国大陆网络进行了深度优化，适配 iPhone (iOS Standalone) 独立 App 模式。
+这是一个高颜值、体验流畅的 Progressive Web App (PWA)，适配 iPhone (iOS Standalone) 独立 App 模式。
 
 ## 🌟 核心功能
 1. **在线搜图 & 本地以色搜图**：支持 Pixabay API，无网时无缝降级到本地图库；支持上传图片在本地图库中进行色彩相似度排序。
@@ -8,6 +8,14 @@
 3. **表情包工坊 (iOS Pro)**：支持拖拽移动文字与贴纸，个性化修改字体大小、颜色和描边，支持微信/QQ一键粘贴直发。
 4. **创意设计坊**：提供全屏平铺水印防盗图、半透明毛玻璃语录日签海报、微信圆形个性头像框。
 5. **图像处理 Studio**：基础参数微调、艺术滤镜（像素画、赛博朋克等）、手绘涂鸦和历史撤销重做栈。
+
+---
+
+## 🔑 API Key 前提
+
+- **需要自备 API Key**：在线搜图（Pixabay）、AI 生图（SiliconFlow）与中文提示词优化（DeepSeek）。Key 在应用内「系统设置」中填写，仅保存在浏览器 `localStorage`。
+- **无需 Key 即可使用**：本地图库与以色搜图、内置素材、表情包工坊、创意设计坊、图像处理 Studio，以及 Pollinations 免费生图路径。
+- 在线检索失败或未配置 Pixabay Key 时，搜图会自动切到本地图库并重跑当前查询。
 
 ---
 
@@ -26,41 +34,21 @@
 
 ---
 
-## 🚀 GitHub 分发与部署托管指南
+## 🚀 部署（GitHub Pages）
 
-由于本应用为纯静态 PWA，您可以完全免费地将其部署和分发在 **GitHub Pages** 上，提供 HTTPS 在线访问（PWA 安装的硬性要求）。
+本应用是 `pwa-suite` 仓库下的子项目，**不单独建仓库、也不需要在本目录初始化 git**。发布完全由根仓库的统一流水线完成：
 
-### 第一步：在本地提交代码
-在项目根目录运行以下 Git 命令：
-```bash
-git init
-git add .
-git commit -m "feat: complete mobile prioritized image hub pwa"
-git branch -M main
-```
+- 工作流：`.github/workflows/deploy.yml`，推送到 `main` 分支时触发
+- 构建：根 `scripts/build-site.sh` 依次构建各子应用，把本应用的 `dist/` 复制为 `_site/image-hub-pwa/`
+- 发布：`peaceiris/actions-gh-pages` 把 `_site/` 推送到 `gh-pages` 分支
+- 访问地址：`https://<您的GitHub用户名>.github.io/pwa-suite/image-hub-pwa/`
 
-### 第二步：关联 GitHub 仓库
-1. 登录您的 GitHub，新建一个名为 `image-hub-pwa` 的 **公开 (Public)** 仓库。
-2. 在本地终端中运行以下命令关联并推送：
-   ```bash
-   git remote add origin https://github.com/<您的GitHub用户名>/image-hub-pwa.git
-   git push -u origin main
-   ```
+所有子应用都以 `base: './'` 构建，产物引用 `./assets/...` 相对路径，部署在仓库子目录下也能正常加载。
 
-### 第三步：配置 GitHub 工作流权限 (关键步骤 ⚠️)
-为了让 GitHub Actions 能够自动把打包产物发布到 `gh-pages` 分支，您需要开启写入权限：
-1. 打开您的 GitHub 仓库网页，点击右上角的 **Settings**。
-2. 在左侧菜单中找到并点击 **Actions** -> **General**。
-3. 滚动到页面底部，找到 **Workflow permissions**。
-4. **将默认选项改为 "Read and write permissions"**，并点击 **Save** 保存。
+仓库首次启用时还需要两步仓库设置（都在 GitHub 网页上完成，无需本地 git 操作）：
 
-### 第四步：启用 Pages 服务
-1. 当您推送代码至 `main` 分支后，GitHub Actions 会自动触发构建。等待一到两分钟。
-2. 再次进入仓库的 **Settings** -> **Pages**。
-3. 在 **Build and deployment** 下的 **Source** 选择 "Deploy from a branch"。
-4. 在 **Branch** 处选择 **`gh-pages`** 分支，目录选择 `/ (root)`，点击 **Save**。
-5. 稍等片刻，您就可以在网页上方看到您的专属在线分发地址：
-   `https://<您的GitHub用户名>.github.io/image-hub-pwa/`
+1. **Settings → Actions → General → Workflow permissions** 选择 "Read and write permissions" 并保存。
+2. **Settings → Pages** 中把 **Source** 设为 "Deploy from a branch"，**Branch** 选 `gh-pages`、目录 `/ (root)`，保存。
 
 ---
 

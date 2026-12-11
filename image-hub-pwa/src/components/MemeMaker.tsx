@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import { Laugh, Copy, Download, Heart, Check, Plus, Trash2, ArrowLeft } from 'lucide-react';
 
@@ -120,11 +120,158 @@ const MEME_TEMPLATES: MemeTemplate[] = [
   }
 ];
 
+// 导入图片时使用的模板（currentImage 来自 Studio/搜图）
+const IMPORTED_TEMPLATE: MemeTemplate = {
+  id: 'imported_image',
+  name: '导入的自定义图片',
+  layout: 'top-bottom',
+  defaultText: '在此双击输入文本',
+  svg: ''
+};
+
+// 按模板布局生成默认文本层
+const buildTemplateTexts = (tpl: MemeTemplate): MemeText[] => {
+  if (tpl.layout === 'panda') {
+    return [
+      {
+        id: 'txt_panda',
+        text: tpl.defaultText,
+        x: 250,
+        y: 440,
+        size: 28,
+        color: '#000000',
+        strokeColor: '#ffffff',
+        strokeWidth: 0
+      }
+    ];
+  }
+  if (tpl.layout === 'split') {
+    const parts = tpl.defaultText.split(';');
+    return [
+      {
+        id: 'txt_top',
+        text: parts[0] || '',
+        x: 375,
+        y: 125,
+        size: 24,
+        color: '#000000',
+        strokeColor: '#ffffff',
+        strokeWidth: 0
+      },
+      {
+        id: 'txt_bottom',
+        text: parts[1] || '',
+        x: 375,
+        y: 375,
+        size: 24,
+        color: '#000000',
+        strokeColor: '#ffffff',
+        strokeWidth: 0
+      }
+    ];
+  }
+  return [
+    {
+      id: 'txt_top',
+      text: tpl.defaultText,
+      x: 250,
+      y: 60,
+      size: 34,
+      color: '#ffffff',
+      strokeColor: '#000000',
+      strokeWidth: 6
+    }
+  ];
+};
+
+// 导入图片时使用的默认文本层
+const buildImportedTexts = (): MemeText[] => [
+  {
+    id: 'txt_import',
+    text: '在此双击输入文本',
+    x: 250,
+    y: 80,
+    size: 32,
+    color: '#ffffff',
+    strokeColor: '#000000',
+    strokeWidth: 6
+  }
+];
+
+// 绘制自定义矢量贴纸（纯函数，与组件状态无关）
+const drawStickerOnCanvas = (ctx: CanvasRenderingContext2D, sticker: MemeSticker) => {
+  const { x, y, size, type } = sticker;
+  ctx.save();
+  ctx.translate(x, y);
+
+  if (type === 'glasses') {
+    // Thug Life Glasses
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(-size, -size / 3, size * 2, size / 1.5);
+    // Frame cutouts
+    ctx.clearRect(-size * 0.9, -size / 4, size * 0.7, size / 2);
+    ctx.clearRect(size * 0.2, -size / 4, size * 0.7, size / 2);
+    // White pixel details
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(-size * 0.8, -size / 6, size * 0.15, size * 0.15);
+    ctx.fillRect(size * 0.3, -size / 6, size * 0.15, size * 0.15);
+  } else if (type === 'chain') {
+    // Gold Chain
+    ctx.strokeStyle = '#ffd700';
+    ctx.lineWidth = size * 0.15;
+    ctx.beginPath();
+    ctx.arc(0, -size / 3, size * 0.6, 0, Math.PI);
+    ctx.stroke();
+    // Medal
+    ctx.fillStyle = '#ffd700';
+    ctx.beginPath();
+    ctx.arc(0, size * 0.3, size * 0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#b8860b';
+    ctx.font = `bold ${size * 0.25}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('$', 0, size * 0.3);
+  } else if (type === 'question') {
+    // Question mark sticker
+    ctx.fillStyle = '#000000';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.font = `bold ${size * 1.2}px "Noto Sans SC"`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.strokeText('？', 0, 0);
+    ctx.fillText('？', 0, 0);
+  } else if (type === 'tears') {
+    // Crying streams
+    ctx.strokeStyle = '#00f5ff';
+    ctx.lineWidth = size * 0.25;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-size / 2, -size / 2);
+    ctx.lineTo(-size / 2, size / 2);
+    ctx.moveTo(size / 2, -size / 2);
+    ctx.lineTo(size / 2, size / 2);
+    ctx.stroke();
+  } else if (type === 'blush') {
+    // Blush circles
+    ctx.fillStyle = '#ff4d6d';
+    ctx.globalAlpha = 0.5;
+    ctx.beginPath();
+    ctx.arc(-size / 2, 0, size * 0.3, 0, Math.PI * 2);
+    ctx.arc(size / 2, 0, size * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+};
+
 export const MemeMaker: React.FC = () => {
   const { addToGallery, currentImage, setActiveSubTool } = useApp();
   
-  const [selectedTemplate, setSelectedTemplate] = useState<MemeTemplate>(MEME_TEMPLATES[0]);
-  const [texts, setTexts] = useState<MemeText[]>([]);
+  const [selectedTemplate, setSelectedTemplate] = useState<MemeTemplate>(currentImage ? IMPORTED_TEMPLATE : MEME_TEMPLATES[0]);
+  const [texts, setTexts] = useState<MemeText[]>(() =>
+    currentImage ? buildImportedTexts() : buildTemplateTexts(MEME_TEMPLATES[0])
+  );
   const [selectedTextId, setSelectedTextId] = useState<string | null>(null);
   
   // Stickers State
@@ -137,100 +284,17 @@ export const MemeMaker: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [draggedElement, setDraggedElement] = useState<{ type: 'text' | 'sticker'; id: string; offsetX: number; offsetY: number } | null>(null);
 
-  // Sync templates and layout
-  useEffect(() => {
-    // Set initial text based on template
-    if (selectedTemplate.id === 'imported_image') return;
-    
-    if (selectedTemplate.layout === 'panda') {
-      setTexts([
-        {
-          id: 'txt_panda',
-          text: selectedTemplate.defaultText,
-          x: 250,
-          y: 440,
-          size: 28,
-          color: '#000000',
-          strokeColor: '#ffffff',
-          strokeWidth: 0
-        }
-      ]);
-    } else if (selectedTemplate.layout === 'split') {
-      const parts = selectedTemplate.defaultText.split(';');
-      setTexts([
-        {
-          id: 'txt_top',
-          text: parts[0] || '',
-          x: 375,
-          y: 125,
-          size: 24,
-          color: '#000000',
-          strokeColor: '#ffffff',
-          strokeWidth: 0
-        },
-        {
-          id: 'txt_bottom',
-          text: parts[1] || '',
-          x: 375,
-          y: 375,
-          size: 24,
-          color: '#000000',
-          strokeColor: '#ffffff',
-          strokeWidth: 0
-        }
-      ]);
-    } else {
-      setTexts([
-        {
-          id: 'txt_top',
-          text: selectedTemplate.defaultText,
-          x: 250,
-          y: 60,
-          size: 34,
-          color: '#ffffff',
-          strokeColor: '#000000',
-          strokeWidth: 6
-        }
-      ]);
-    }
+  // 切换底图模板：同步重建文本层与贴纸（原先由 effect 触发，改为在事件中处理）
+  const handleSelectTemplate = (tpl: MemeTemplate) => {
+    setSelectedTemplate(tpl);
+    setTexts(buildTemplateTexts(tpl));
     setStickers([]);
     setSelectedTextId(null);
     setSelectedStickerId(null);
-  }, [selectedTemplate]);
+  };
 
-  // Handle image import from context
-  useEffect(() => {
-    if (currentImage) {
-      const importedTemplate: MemeTemplate = {
-        id: 'imported_image',
-        name: '导入的自定义图片',
-        layout: 'top-bottom',
-        defaultText: '在此双击输入文本',
-        svg: ''
-      };
-      setSelectedTemplate(importedTemplate);
-      setTexts([
-        {
-          id: 'txt_import',
-          text: '在此双击输入文本',
-          x: 250,
-          y: 80,
-          size: 32,
-          color: '#ffffff',
-          strokeColor: '#000000',
-          strokeWidth: 6
-        }
-      ]);
-      setStickers([]);
-    }
-  }, [currentImage]);
-
-  // Redraw Canvas when everything changes
-  useEffect(() => {
-    drawMeme();
-  }, [selectedTemplate, texts, stickers]);
-
-  const drawMeme = () => {
+  // 画布重绘：读取的状态全部列入 useCallback 依赖，供下方 effect 触发
+  const drawMeme = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -285,74 +349,12 @@ export const MemeMaker: React.FC = () => {
       img.onload = () => drawVisuals(img);
       img.src = `data:image/svg+xml;utf8,${encodeURIComponent(selectedTemplate.svg)}`;
     }
-  };
+  }, [selectedTemplate, stickers, texts, currentImage]);
 
-  // Draw customized vector stickers
-  const drawStickerOnCanvas = (ctx: CanvasRenderingContext2D, sticker: MemeSticker) => {
-    const { x, y, size, type } = sticker;
-    ctx.save();
-    ctx.translate(x, y);
-
-    if (type === 'glasses') {
-      // Thug Life Glasses
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(-size, -size/3, size * 2, size/1.5);
-      // Frame cutouts
-      ctx.clearRect(-size * 0.9, -size/4, size * 0.7, size/2);
-      ctx.clearRect(size * 0.2, -size/4, size * 0.7, size/2);
-      // White pixel details
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-size * 0.8, -size/6, size * 0.15, size * 0.15);
-      ctx.fillRect(size * 0.3, -size/6, size * 0.15, size * 0.15);
-    } else if (type === 'chain') {
-      // Gold Chain
-      ctx.strokeStyle = '#ffd700';
-      ctx.lineWidth = size * 0.15;
-      ctx.beginPath();
-      ctx.arc(0, -size/3, size * 0.6, 0, Math.PI);
-      ctx.stroke();
-      // Medal
-      ctx.fillStyle = '#ffd700';
-      ctx.beginPath();
-      ctx.arc(0, size * 0.3, size * 0.25, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#b8860b';
-      ctx.font = `bold ${size*0.25}px sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('$', 0, size * 0.3);
-    } else if (type === 'question') {
-      // Question mark sticker
-      ctx.fillStyle = '#000000';
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 4;
-      ctx.font = `bold ${size * 1.2}px "Noto Sans SC"`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.strokeText('？', 0, 0);
-      ctx.fillText('？', 0, 0);
-    } else if (type === 'tears') {
-      // Crying streams
-      ctx.strokeStyle = '#00f5ff';
-      ctx.lineWidth = size * 0.25;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-size/2, -size/2);
-      ctx.lineTo(-size/2, size/2);
-      ctx.moveTo(size/2, -size/2);
-      ctx.lineTo(size/2, size/2);
-      ctx.stroke();
-    } else if (type === 'blush') {
-      // Blush circles
-      ctx.fillStyle = '#ff4d6d';
-      ctx.globalAlpha = 0.5;
-      ctx.beginPath();
-      ctx.arc(-size/2, 0, size * 0.3, 0, Math.PI * 2);
-      ctx.arc(size/2, 0, size * 0.3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  };
+  // Redraw Canvas when everything changes
+  useEffect(() => {
+    drawMeme();
+  }, [drawMeme]);
 
   // Dragging event handlers supporting touch on iOS
   const handleStartDrag = (clientX: number, clientY: number) => {
@@ -615,15 +617,15 @@ export const MemeMaker: React.FC = () => {
           <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '2px', scrollbarWidth: 'none' }}>
             {currentImage && (
               <div
-                onClick={() => {
-                  setSelectedTemplate({
+                onClick={() =>
+                  handleSelectTemplate({
                     id: 'imported_image',
                     name: '导入的自定义图片',
                     layout: 'top-bottom',
                     defaultText: '自定义文本',
                     svg: ''
-                  });
-                }}
+                  })
+                }
                 style={{
                   display: 'flex',
                   flexDirection: 'column',
@@ -652,7 +654,7 @@ export const MemeMaker: React.FC = () => {
             {MEME_TEMPLATES.map((tpl) => (
               <div
                 key={tpl.id}
-                onClick={() => setSelectedTemplate(tpl)}
+                onClick={() => handleSelectTemplate(tpl)}
                 style={{
                   display: 'flex',
                   flexDirection: 'column',

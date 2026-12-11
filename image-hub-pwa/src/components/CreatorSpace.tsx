@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import { Upload, Copy, Download, Heart, Check, ArrowLeft, Image as ImageIcon } from 'lucide-react';
 import { PRESET_IMAGES } from '../data/presets';
@@ -141,7 +141,8 @@ export const CreatorSpace: React.FC = () => {
   const { currentImage, addToGallery, setActiveSubTool } = useApp();
   
   const [activeTool, setActiveTool] = useState<'watermark' | 'quote' | 'avatar'>('watermark');
-  const [uploadImg, setUploadImg] = useState<string | null>(null);
+  // 导入画室时带入的图片只作为初始底图；组件按 subtool 挂载，挂载后 currentImage 不会再变
+  const [uploadImg, setUploadImg] = useState<string | null>(currentImage);
 
   // Watermark Settings
   const [wmText, setWmText] = useState('ImageHub 版权声明');
@@ -168,19 +169,8 @@ export const CreatorSpace: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Use imported image if available
-  useEffect(() => {
-    if (currentImage) {
-      setUploadImg(currentImage);
-    }
-  }, [currentImage]);
-
-  // Redraw canvas on inputs change
-  useEffect(() => {
-    drawCanvas();
-  }, [activeTool, uploadImg, wmText, wmColor, wmOpacity, wmSize, wmAngle, wmStyle, quoteContent, quoteAuthor, quoteHeader, cardOpacity, bgBlur, selectedFrame]);
-
-  const drawCanvas = () => {
+  // 画布重绘：读取的输入状态全部列入 useCallback 依赖，供下方 effect 触发
+  const drawCanvas = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -256,14 +246,14 @@ export const CreatorSpace: React.FC = () => {
         ctx.drawImage(img, 0, 0, 600, 800);
         
         // Blur filter on Canvas (unsupported in some old browsers, but widely supported in modern ones)
-        if (typeof (ctx as any).filter !== 'undefined') {
+        if (typeof ctx.filter !== 'undefined') {
           ctx.filter = `blur(${bgBlur}px) brightness(0.65)`;
           ctx.drawImage(canvas, 0, 0);
           ctx.filter = 'none';
         } else {
           // Fallback: draw semi-transparent dark mask
-          (ctx as any).fillStyle = 'rgba(0,0,0,0.55)';
-          (ctx as any).fillRect(0, 0, 600, 800);
+          ctx.fillStyle = 'rgba(0,0,0,0.55)';
+          ctx.fillRect(0, 0, 600, 800);
         }
         ctx.restore();
 
@@ -387,7 +377,12 @@ export const CreatorSpace: React.FC = () => {
       }
     };
     img.src = uploadImg;
-  };
+  }, [activeTool, uploadImg, wmText, wmColor, wmOpacity, wmSize, wmAngle, wmStyle, quoteContent, quoteAuthor, quoteHeader, cardOpacity, bgBlur, selectedFrame]);
+
+  // Redraw canvas on inputs change
+  useEffect(() => {
+    drawCanvas();
+  }, [drawCanvas]);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -596,7 +591,7 @@ export const CreatorSpace: React.FC = () => {
                     <select
                       className="input-field"
                       value={wmStyle}
-                      onChange={(e: any) => setWmStyle(e.target.value)}
+                      onChange={(e) => setWmStyle(e.target.value as 'single' | 'tiled')}
                       style={{ background: 'var(--bg-input)', fontSize: '0.85rem' }}
                     >
                       <option value="tiled">全屏铺满平铺</option>

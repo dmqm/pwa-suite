@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import { PRESET_IMAGES } from '../data/presets';
 import { Search, Upload, RefreshCw, Sliders, Heart, Check, Trash2, Download, ArrowRight } from 'lucide-react';
@@ -12,6 +12,20 @@ interface SearchResultItem {
   color: { r: number; g: number; b: number };
   isPreset: boolean;
 }
+
+// Pixabay 在线检索返回结构（仅声明本文件用到的字段）
+interface PixabayHit {
+  id: number;
+  webformatURL: string;
+  tags?: string;
+}
+
+interface PixabayResponse {
+  hits?: PixabayHit[];
+}
+
+// 检索数据源：在线 Pixabay / 本地图库
+type SearchSource = 'online' | 'local';
 
 export const SearchHub: React.FC = () => {
   const { pixabayKey, addToGallery, gallery, importToStudio } = useApp();
@@ -28,6 +42,8 @@ export const SearchHub: React.FC = () => {
   const [selectedColorName, setSelectedColorName] = useState<string>('');
   const [uploadedColorImage, setUploadedColorImage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // 记录已自动检索过的数据源，避免在线→本地回退时 effect 再重复检索一次
+  const searchedSourceRef = useRef<SearchSource | null>(null);
 
   // Preset Colors for Quick Click Filter
   const colorPalette = [
@@ -45,10 +61,121 @@ export const SearchHub: React.FC = () => {
   // Saved success state for feedback
   const [savedIds, setSavedIds] = useState<Record<string, boolean>>({});
 
-  // Initialize and Search
-  useEffect(() => {
-    handleSearch();
-  }, [activeSource]);
+  // 本地图库检索：内置素材 + 已收藏图片
+  const searchLocalImages = useCallback((query: string): SearchResultItem[] => {
+    const keyword = query.toLowerCase();
+    const localResults: SearchResultItem[] = [];
+
+    // 1. Add preset images
+    PRESET_IMAGES.forEach(p => {
+      if (!query || p.title.toLowerCase().includes(keyword) || p.tags.some(t => t.includes(query))) {
+        localResults.push({
+          id: p.id,
+          url: p.url,
+          title: p.title,
+          tags: p.tags,
+          color: p.color,
+          isPreset: true
+        });
+      }
+    });
+
+    // 2. Add saved gallery images
+    gallery.forEach(g => {
+      if (!query || g.title.toLowerCase().includes(keyword) || g.tags.some(t => t.includes(query))) {
+        localResults.push({
+          id: g.id,
+          url: g.dataUrl,
+          title: g.title,
+          tags: g.tags,
+          color: g.color,
+          isPreset: false
+        });
+      }
+    });
+
+    return localResults;
+  }, [gallery]);
+
+  // 本地图库检索执行：local 分支与在线失败回退共用同一入口
+  const runLocalSearch = useCallback(() => {
+    const localResults = searchLocalImages(searchQuery);
+    setSearchResults(localResults);
+    return localResults;
+  }, [searchLocalImages, searchQuery]);
+
+  // 可重入的检索执行函数：数据源由参数决定，在线失败时用同一查询重跑到本地图库
+  const runSearch = useCallback(async (source: SearchSource) => {
+    setLoading(true);
+    setErrorMsg('');
+
+    // Clear uploaded color image when searching
+    if (searchQuery && uploadedColorImage) {
+      setUploadedColorImage(null);
+      setSelectedColor(null);
+    }
+
+    try {
+      if (source === 'local') {
+        return runLocalSearch();
+      }
+
+      // Online Pixabay Search
+      if (!pixabayKey) {
+        throw new Error('未配置 Pixabay API Key');
+      }
+
+      const query = searchQuery.trim() || 'beautiful nature';
+      const url = `https://pixabay.com/api/?key=${pixabayKey}&q=${encodeURIComponent(query)}&image_type=photo&per_page=20`;
+
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error('网络响应错误，请检查 API Key 是否正确或网络是否通畅');
+      }
+
+      const data: PixabayResponse = await response.json();
+      // 无命中同样是在线结果不可用，交由下方回退逻辑处理
+      if (!data.hits || data.hits.length === 0) {
+        throw new Error('在线检索未返回相关图片');
+      }
+
+      // Pixabay 不返回可用主色，先用中性灰占位；导入画室时再计算真实平均色
+      const onlineResults: SearchResultItem[] = data.hits.map(hit => ({
+        id: `online_${hit.id}`,
+        url: hit.webformatURL,
+        title: hit.tags || '在线图片',
+        tags: (hit.tags || '').split(',').map(t => t.trim()),
+        color: { r: 128, g: 128, b: 128 },
+        isPreset: false
+      }));
+      setSearchResults(onlineResults);
+      return onlineResults;
+    } catch (err) {
+      console.error(err);
+      if (source === 'online') {
+        // 在线检索失败：切到本地图库，并以同一查询重跑（复用 local 分支的检索入口），不再重试网络
+        searchedSourceRef.current = 'local';
+        setActiveSource('local');
+        const fallbackResults = runLocalSearch();
+        setErrorMsg(
+          fallbackResults.length === 0
+            ? '在线获取失败，已自动切换到内置与本地图库，但没有匹配结果，请尝试其他关键词。'
+            : '在线获取失败，已自动切换到内置与本地图库。'
+        );
+        return fallbackResults;
+      }
+      setErrorMsg(err instanceof Error ? err.message : '获取图片失败，请稍后重试。');
+      setSearchResults([]);
+      return [];
+    } finally {
+      setLoading(false);
+    }
+  }, [runLocalSearch, searchQuery, uploadedColorImage, pixabayKey]);
+
+  // 检索入口：按当前所选数据源执行（供按钮点击与回车调用）
+  const handleSearch = () => {
+    void runSearch(activeSource);
+  };
 
   // Trigger search when user presses Enter
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -57,99 +184,12 @@ export const SearchHub: React.FC = () => {
     }
   };
 
-  const handleSearch = async () => {
-    setLoading(true);
-    setErrorMsg('');
-    
-    // Clear uploaded color image when searching
-    if (searchQuery && uploadedColorImage) {
-      setUploadedColorImage(null);
-      setSelectedColor(null);
-    }
-
-    try {
-      if (activeSource === 'local') {
-        // Local Filter
-        const localResults: SearchResultItem[] = [];
-        
-        // 1. Add preset images
-        PRESET_IMAGES.forEach(p => {
-          if (!searchQuery || p.title.toLowerCase().includes(searchQuery.toLowerCase()) || p.tags.some(t => t.includes(searchQuery))) {
-            localResults.push({
-              id: p.id,
-              url: p.url,
-              title: p.title,
-              tags: p.tags,
-              color: p.color,
-              isPreset: true
-            });
-          }
-        });
-        
-        // 2. Add saved gallery images
-        gallery.forEach(g => {
-          if (!searchQuery || g.title.toLowerCase().includes(searchQuery.toLowerCase()) || g.tags.some(t => t.includes(searchQuery))) {
-            localResults.push({
-              id: g.id,
-              url: g.dataUrl,
-              title: g.title,
-              tags: g.tags,
-              color: g.color,
-              isPreset: false
-            });
-          }
-        });
-        
-        setSearchResults(localResults);
-      } else {
-        // Online Pixabay Search
-        if (!pixabayKey) {
-          setErrorMsg('未配置 Pixabay API Key。请在“系统设置”中填入您的 Key，或使用“内置图库”。');
-          setSearchResults([]);
-          setLoading(false);
-          return;
-        }
-
-        const query = searchQuery.trim() || 'beautiful nature';
-        const url = `https://pixabay.com/api/?key=${pixabayKey}&q=${encodeURIComponent(query)}&image_type=photo&per_page=20`;
-        
-        const response = await fetch(url);
-        if (!response.ok) {
-          throw new Error('网络响应错误，请检查 API Key 是否正确或网络是否通畅');
-        }
-        
-        const data = await response.json();
-        if (data.hits && data.hits.length > 0) {
-          // Pixabay returns colors as dominant tags, but we'll assign a mock/average color for similarity search
-          // Or we can dynamically compute the average color if we draw it to a canvas. 
-          // For Pixabay images, we will dynamically compute it on-demand or use a helper average color.
-          const onlineResults: SearchResultItem[] = data.hits.map((hit: any) => ({
-            id: `online_${hit.id}`,
-            url: hit.webformatURL,
-            title: hit.tags || '在线图片',
-            tags: (hit.tags || '').split(',').map((t: string) => t.trim()),
-            // Default middle grey color, we can extract actual color when importing to Studio
-            color: { r: 128, g: 128, b: 128 },
-            isPreset: false
-          }));
-          setSearchResults(onlineResults);
-        } else {
-          setSearchResults([]);
-          setErrorMsg('未找到相关图片，请尝试其他关键词。');
-        }
-      }
-    } catch (err: any) {
-      console.error(err);
-      setErrorMsg(err.message || '获取图片失败，请检查国内网络连接或 Pixabay Key。');
-      // Auto fallback to local
-      if (activeSource === 'online') {
-        setErrorMsg('在线获取失败，已自动切换到内置图库。');
-        setActiveSource('local');
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
+  // 自动检索：仅在数据源变化时执行；回退时已在 runSearch 内重跑并更新 ref，effect 会直接跳过
+  useEffect(() => {
+    if (searchedSourceRef.current === activeSource) return;
+    searchedSourceRef.current = activeSource;
+    void runSearch(activeSource);
+  }, [activeSource, runSearch]);
 
   // Color Similarity Matcher
   // Calculates Euclidean distance: sqrt((r1-r2)^2 + (g1-g2)^2 + (b1-b2)^2)

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import { RotateCw, FlipHorizontal, FlipVertical, Undo, Redo, Download, Heart, Check, Trash2, Edit2, ArrowLeft, Upload } from 'lucide-react';
 import { PRESET_IMAGES } from '../data/presets';
@@ -53,41 +53,28 @@ export const Studio: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Setup/load image on Canvas
-  useEffect(() => {
-    if (currentImage) {
-      loadImageToCanvas(currentImage, true);
-    }
-  }, [currentImage]);
-
-  // Redraw when adjustments change
-  useEffect(() => {
-    if (currentImage) {
-      applyFilters();
-    }
-  }, [brightness, contrast, saturation, blur, hueRotate, selectedFilter, pixelate, pixelSize]);
-
   // Load Image onto Canvas
-  const loadImageToCanvas = (src: string, resetSettings = false) => {
+  const loadImageToCanvas = useCallback((src: string, resetSettings = false) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    if (resetSettings) {
-      setBrightness(100);
-      setContrast(100);
-      setSaturation(100);
-      setBlur(0);
-      setHueRotate(0);
-      setSelectedFilter(FILTER_PRESETS[0]);
-      setPixelate(false);
-      setHistory([]);
-      setHistoryIdx(-1);
-    }
-
     const img = new Image();
     img.onload = () => {
+      // 参数复位放在图片解码后执行，避免在 effect 中同步 setState
+      if (resetSettings) {
+        setBrightness(100);
+        setContrast(100);
+        setSaturation(100);
+        setBlur(0);
+        setHueRotate(0);
+        setSelectedFilter(FILTER_PRESETS[0]);
+        setPixelate(false);
+        setHistory([]);
+        setHistoryIdx(-1);
+      }
+
       // Scale down large images to prevent browser lag, while maintaining aspect ratio
       const maxDim = 1200;
       let w = img.width;
@@ -114,7 +101,7 @@ export const Studio: React.FC = () => {
       }
     };
     img.src = src;
-  };
+  }, []);
 
   // Build filter CSS string
   const getFilterString = () => {
@@ -139,14 +126,14 @@ export const Studio: React.FC = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       
       // Apply filters directly on context (for high performance canvas rendering)
-      if (typeof (ctx as any).filter !== 'undefined') {
+      if (typeof ctx.filter !== 'undefined') {
         ctx.filter = getFilterString();
         ctx.drawImage(img, 0, 0);
         ctx.filter = 'none';
       } else {
         // Fallback CSS style
         canvas.style.filter = getFilterString();
-        (ctx as any).drawImage(img, 0, 0);
+        ctx.drawImage(img, 0, 0);
       }
 
       // Draw Pixelation if enabled
@@ -167,6 +154,23 @@ export const Studio: React.FC = () => {
     // Draw using the base image from current history step (without temporary filters applied)
     img.src = history[historyIdx];
   };
+
+  // Setup/load image on Canvas
+  useEffect(() => {
+    if (currentImage) {
+      loadImageToCanvas(currentImage, true);
+    }
+  }, [currentImage, loadImageToCanvas]);
+
+  // Redraw when adjustments change
+  // 注意：依赖只列调参状态。若把 applyFilters / currentImage 加进来，撤销重做与换图时会
+  // 用旧历史重复叠加滤镜，故保留原有触发时机，仅在此处局部关闭 exhaustive-deps。
+  useEffect(() => {
+    if (currentImage) {
+      applyFilters();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 依赖列表即全部调参状态，见上方说明
+  }, [brightness, contrast, saturation, blur, hueRotate, selectedFilter, pixelate, pixelSize]);
 
   // Push new state to history stack (for drawing, rotation, crop)
   const pushHistoryState = (dataUrl: string) => {

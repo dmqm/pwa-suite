@@ -72,22 +72,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setActiveSubTool('none'); // Reset active sub-tool when navigating to a new tab
   };
 
-  // Initialize Gallery & Apply Theme
-  useEffect(() => {
-    localforage.config({
-      name: 'ImageHub',
-      storeName: 'gallery_store'
-    });
-    
-    localforage.getItem<GalleryItem[]>('gallery_items').then((items) => {
-      if (items) {
-        setGallery(items);
-      }
-    });
-
-    applyThemeVariables(theme);
-  }, [theme]);
-
   const setTheme = (newTheme: ColorTheme) => {
     setThemeState(newTheme);
     localStorage.setItem('ih_theme', newTheme);
@@ -168,6 +152,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  // Initialize Gallery & Apply Theme
+  useEffect(() => {
+    localforage.config({
+      name: 'ImageHub',
+      storeName: 'gallery_store'
+    });
+
+    localforage.getItem<GalleryItem[]>('gallery_items').then((items) => {
+      if (items) {
+        setGallery(items);
+      }
+    });
+
+    applyThemeVariables(theme);
+  }, [theme]);
+
   const setSiliconFlowKey = (key: string) => {
     setSiliconFlowKeyState(key);
     localStorage.setItem('ih_siliconflow_key', key);
@@ -220,8 +220,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       const parsed = JSON.parse(jsonStr);
       if (parsed && Array.isArray(parsed.gallery)) {
-        const importedItems: GalleryItem[] = parsed.gallery.filter((item: any) => {
-          return item.id && item.dataUrl && item.title;
+        const importedItems: GalleryItem[] = parsed.gallery.filter((item: unknown): item is GalleryItem => {
+          if (!item || typeof item !== 'object') return false;
+          const candidate = item as Partial<GalleryItem>;
+          return Boolean(candidate.id && candidate.dataUrl && candidate.title);
         });
 
         if (importedItems.length === 0) return false;
@@ -275,6 +277,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 };
 
+// 该文件同时导出 AppProvider 组件与 useApp Hook；拆分文件超出本次修复范围，故此处局部关闭该规则
+// eslint-disable-next-line react-refresh/only-export-components -- Provider 与 Hook 同文件导出是既有模式
 export const useApp = () => {
   const context = useContext(AppContext);
   if (context === undefined) {

@@ -73,9 +73,9 @@ export const AIGenerator: React.FC = () => {
       } else {
         throw new Error('未返回优化结果');
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      setErrorMsg(err.message || 'DeepSeek 优化失败，请检查网络或配置。');
+      setErrorMsg(err instanceof Error ? err.message : 'DeepSeek 优化失败，请检查网络或配置。');
     } finally {
       setOptimizing(false);
     }
@@ -164,9 +164,9 @@ export const AIGenerator: React.FC = () => {
           throw new Error('无法读取图片 data');
         }
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      setErrorMsg(err.message || '生图失败，请检查您的国内网络环境或 API Key。');
+      setErrorMsg(err instanceof Error ? err.message : '生图失败，请检查您的国内网络环境或 API Key。');
     } finally {
       setGenerating(false);
     }
