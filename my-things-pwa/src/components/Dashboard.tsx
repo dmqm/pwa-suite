@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useMemo } from 'react';
 import { db, type Item, type Category } from '../db/db';
 import { useLiveQuery } from 'dexie-react-hooks';
 import * as Icons from 'lucide-react';
@@ -9,21 +9,23 @@ interface DashboardProps {
   onFilterCategory: (catId: string) => void;
 }
 
-export const DynamicIcon = ({ name, ...props }: { name: string; [key: string]: any }) => {
-  const IconComponent = (Icons as any)[name];
+// 图标名来自数据库中的字符串，运行期动态解析，故需要索引签名
+const iconMap = Icons as unknown as Record<string, Icons.LucideIcon | undefined>;
+
+export const DynamicIcon = ({ name, ...props }: { name: string } & Icons.LucideProps) => {
+  const IconComponent = iconMap[name];
   if (!IconComponent) return <Icons.HelpCircle {...props} />;
   return <IconComponent {...props} />;
 };
 
 export const Dashboard: React.FC<DashboardProps> = ({ onAddItem, onSelectTab, onFilterCategory }) => {
   // Live queries from IndexedDB
-  const items = (useLiveQuery(() => db.items.toArray()) || []) as Item[];
+  const itemsData = useLiveQuery(() => db.items.toArray());
   const categories = (useLiveQuery(() => db.categories.toArray()) || []) as Category[];
+  const items = useMemo(() => itemsData ?? [], [itemsData]);
 
-  const [expiringItems, setExpiringItems] = useState<Item[]>([]);
-  const [expiredItems, setExpiredItems] = useState<Item[]>([]);
-
-  useEffect(() => {
+  // 派生「临期 / 过期」清单，避免在 effect 里 setState 造成级联渲染
+  const { expiringItems, expiredItems } = useMemo(() => {
     const todayStr = new Date().toISOString().split('T')[0];
     const in30Days = new Date();
     in30Days.setDate(in30Days.getDate() + 30);
@@ -46,8 +48,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onAddItem, onSelectTab, on
     expiring.sort((a, b) => (a.expiryDate! > b.expiryDate! ? 1 : -1));
     expired.sort((a, b) => (a.expiryDate! > b.expiryDate! ? 1 : -1));
 
-    setExpiringItems(expiring);
-    setExpiredItems(expired);
+    return { expiringItems: expiring, expiredItems: expired };
   }, [items]);
 
   // Statistics

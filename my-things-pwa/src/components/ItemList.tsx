@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { db, type Item, type Category, type StorageLocation } from '../db/db';
 import { useLiveQuery } from 'dexie-react-hooks';
 import * as Icons from 'lucide-react';
@@ -30,14 +30,12 @@ export const ItemList: React.FC<ItemListProps> = ({
   // Selected item for detail modal
   const [activeItemId, setActiveItemId] = useState<number | null>(null);
 
-  // Sync category filter from dashboard if present
-  useEffect(() => {
-    if (filterCategoryId) {
-      setSelectedCatId(filterCategoryId);
-      // Clear after applying
-      if (setFilterCategoryId) setFilterCategoryId(undefined);
-    }
-  }, [filterCategoryId, setFilterCategoryId]);
+  // 分类筛选：Dashboard 下钻时以 filterCategoryId 为准；用户手动切换时清空该 prop
+  const effectiveCatId = filterCategoryId ?? selectedCatId;
+  const handleCategoryFilterChange = (value: string) => {
+    setSelectedCatId(value);
+    if (filterCategoryId && setFilterCategoryId) setFilterCategoryId(undefined);
+  };
 
   const activeItem = items.find((i: Item) => i.id === activeItemId) || null;
 
@@ -91,7 +89,7 @@ export const ItemList: React.FC<ItemListProps> = ({
         item.notes?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         item.tags.some((t: string) => t.toLowerCase().includes(searchQuery.toLowerCase()));
 
-      const matchesCat = selectedCatId === 'all' || item.categoryId === selectedCatId;
+      const matchesCat = effectiveCatId === 'all' || item.categoryId === effectiveCatId;
       const matchesLoc = selectedLocId === 'all' || item.locationId === selectedLocId;
       const matchesTag = selectedTag === 'all' || item.tags.includes(selectedTag);
 
@@ -175,15 +173,15 @@ export const ItemList: React.FC<ItemListProps> = ({
       <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '12px', marginBottom: '12px', WebkitOverflowScrolling: 'touch' }}>
         {/* Category Filter */}
         <select 
-          value={selectedCatId} 
-          onChange={(e) => setSelectedCatId(e.target.value)}
+          value={effectiveCatId} 
+          onChange={(e) => handleCategoryFilterChange(e.target.value)}
           style={{ 
             padding: '0 16px', 
             minHeight: '44px',
             borderRadius: '100px', 
-            backgroundColor: selectedCatId === 'all' ? 'var(--bg-secondary)' : 'rgba(var(--accent-rgb), 0.1)', 
-            color: selectedCatId === 'all' ? 'var(--text-secondary)' : 'var(--accent-color)',
-            border: `1px solid ${selectedCatId === 'all' ? 'var(--border-light)' : 'rgba(var(--accent-rgb), 0.2)'}`,
+            backgroundColor: effectiveCatId === 'all' ? 'var(--bg-secondary)' : 'rgba(var(--accent-rgb), 0.1)', 
+            color: effectiveCatId === 'all' ? 'var(--text-secondary)' : 'var(--accent-color)',
+            border: `1px solid ${effectiveCatId === 'all' ? 'var(--border-light)' : 'rgba(var(--accent-rgb), 0.2)'}`,
             fontSize: '13px',
             outline: 'none',
             cursor: 'pointer'

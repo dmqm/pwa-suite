@@ -53,16 +53,9 @@ export const ItemForm: React.FC<ItemFormProps> = ({
     return () => window.visualViewport?.removeEventListener('resize', handleResize);
   }, []);
 
-  // Set default values or load item for editing
-  useEffect(() => {
-    if (categories.length > 0 && !categoryId) {
-      setCategoryId(initialCategoryId || categories[0].id);
-    }
-    if (locations.length > 0 && !locationId) {
-      // Find a default location (e.g. first child or top level)
-      setLocationId(initialLocationId || locations[0].id);
-    }
-  }, [categories, locations, initialCategoryId, initialLocationId]);
+  // 分类 / 位置的默认值改为派生值，避免在 effect 中 setState
+  const effectiveCategoryId = categoryId || initialCategoryId || categories[0]?.id || '';
+  const effectiveLocationId = locationId || initialLocationId || locations[0]?.id || '';
 
   useEffect(() => {
     if (itemId !== null) {
@@ -171,15 +164,15 @@ export const ItemForm: React.FC<ItemFormProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !categoryId || !locationId) {
+    if (!name.trim() || !effectiveCategoryId || !effectiveLocationId) {
       alert('请填写物品名称、分类和空间位置！');
       return;
     }
 
     const itemData: Omit<Item, 'id'> = {
       name: name.trim(),
-      categoryId,
-      locationId,
+      categoryId: effectiveCategoryId,
+      locationId: effectiveLocationId,
       quantity: Math.max(1, quantity),
       price: price ? parseFloat(price) : undefined,
       purchaseDate: purchaseDate || undefined,
@@ -307,7 +300,7 @@ export const ItemForm: React.FC<ItemFormProps> = ({
               <label className="form-label">所属分类</label>
               <select 
                 className="form-control" 
-                value={categoryId} 
+                value={effectiveCategoryId} 
                 onChange={(e) => setCategoryId(e.target.value)}
                 required
               >
@@ -322,7 +315,7 @@ export const ItemForm: React.FC<ItemFormProps> = ({
               <label className="form-label">收纳位置</label>
               <select 
                 className="form-control" 
-                value={locationId} 
+                value={effectiveLocationId} 
                 onChange={(e) => setLocationId(e.target.value)}
                 required
               >

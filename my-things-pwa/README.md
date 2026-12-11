@@ -14,7 +14,7 @@
   - 分类物品占比统计。
 - 📦 **层级空间收纳**：支持无限层级的虚拟收纳空间管理（例如：`家 > 客厅 > 电视柜 > 第二抽屉`），并能够快速查看某空间层级下的所有物品。
 - 🔍 **高效检索与过滤**：支持关键词全文搜索（匹配名称、备注、标签），以及按分类、空间和自定义标签（Tag）等多维度联合筛选。
-- 📸 **图片录入与智能压缩**：允许为物品拍照或上传照片。在保存至本地数据库前，自动在客户端利用 Canvas 进行图片比例自适应与画质压缩（单张体积控制在 200KB 以内），防范浏览器存储超额。
+- 📸 **图片录入与智能压缩**：允许为物品拍照或上传照片。保存前在客户端用 Canvas 做启发式压缩——最长边缩到 800px，再以 JPEG 质量 0.7 编码，用于减小体积；但压缩不保证单张小于 200KB，超大原图仍可能占用较多浏览器存储。
 - 💾 **数据备份与安全**：提供一键“导出 JSON”备份和“导入 JSON”恢复功能，支持用户自主在多台设备迁移数据。
 
 ---
@@ -25,7 +25,7 @@
 - **本地存储**：IndexedDB (使用 **Dexie.js** 及其 `dexie-react-hooks` 响应式查询绑定)
 - **图标系统**：Lucide React (线条风格 iOS 拟物图标)
 - **PWA 支持**：`vite-plugin-pwa` (自动化 Service Worker 及清单管理)
-- **部署发布**：GitHub Actions Workflow + GitHub Pages 自动化分发
+- **部署发布**：由 `pwa-suite` 根仓库的 GitHub Actions 统一构建并发布到 GitHub Pages（本应用内不含 `.github/`）
 
 ---
 
@@ -47,7 +47,7 @@
    ```bash
    npm run dev
    ```
-   这将在本地 `http://localhost:5173/my-things-pwa/` 启动项目。
+   这将在本地 `http://localhost:5173/` 启动项目（`vite.config.ts` 使用 `base: './'`，没有子路径前缀）。
 
 4. **进行 PWA 生产环境打包并预览**：
    ```bash
@@ -58,19 +58,14 @@
 
 ---
 
-## 🌐 自动部署至 GitHub Pages
+## 🌐 部署至 GitHub Pages
 
-项目内部已配置有 GitHub Actions。当您向 `main` 分支提交推送代码时，CI 流程将自动运行：
+本应用**不单独维护 CI**，也没有自己的 `.github/`。仓库 `pwa-suite` 根目录的 `.github/workflows/deploy.yml` 会统一构建三个子应用，把产物复制到 `_site/` 并推到 `gh-pages` 分支。向根仓库 `main` 分支推送代码即自动触发。
 
-1. **自动构建静态资源**；
-2. **将生成的 `dist` 目录强推至 `gh-pages` 分支**。
+- 门户：`https://dmqm.github.io/pwa-suite/`
+- 本应用：`https://dmqm.github.io/pwa-suite/my-things-pwa/`
 
-### 手动开启 GitHub Pages 步骤：
-1. 打开您的 GitHub 仓库：[https://github.com/dmqm/my-things-pwa](https://github.com/dmqm/my-things-pwa)；
-2. 进入 **Settings** (设置) -> **Pages** (页面)；
-3. 将 **Build and deployment > Source** 选择为 **Deploy from a branch**；
-4. 选择 `gh-pages` 分支并保存；
-5. 部署就绪后，可通过网页进行访问与安装：`https://dmqm.github.io/my-things-pwa/`。
+手动部署只需在根目录执行全量构建（`scripts/build-site.sh`）后按根 README 的流程发布，无需在本目录初始化仓库。
 
 ---
 
