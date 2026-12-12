@@ -1,0 +1,21 @@
+{
+  "id": "travel-spots-local",
+  "name": "全国景点收集",
+  "short_name": "景点收集",
+  "description": "内置全国 5A 景区目录，记录到访状态、笔记与成就，纯本地、可离线。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f1f19",
+  "theme_color": "#0f1f19",
+  "orientation": "portrait-primary",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

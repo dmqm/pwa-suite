@@ -14,6 +14,7 @@
 | ImageHub | https://dmqm.github.io/pwa-suite/image-hub-pwa/ |
 | 小日记 | https://dmqm.github.io/pwa-suite/diary-pwa/ |
 | 动物消除 | https://dmqm.github.io/pwa-suite/animal-match-pwa/ |
+| 全国景点收集 | https://dmqm.github.io/pwa-suite/travel-spots-pwa/ |
 
 ## 包含的应用
 
@@ -24,6 +25,7 @@
 | ImageHub | `image-hub-pwa/` | 搜图、AI 生图、图像处理 |
 | 小日记 | `diary-pwa/` | 本地优先的私人日记（心情天气、标签检索、图片、备份） |
 | 动物消除 | `animal-match-pwa/` | 猫狗主题交换式三消（无尽关卡、主题切换、离线可玩） |
+| 全国景点收集 | `travel-spots-pwa/` | 全国 5A 景区收集打卡（省份进度、成就徽章、JSON 备份、离线可玩） |
 
 > `everyday-habit-pwa`（极简版习惯打卡）功能与 `habit-tracker-pwa` 重叠，未纳入本仓库。
 
@@ -40,6 +42,7 @@ pwa-suite/
 ├── my-things-pwa/
 ├── diary-pwa/
 ├── animal-match-pwa/
+├── travel-spots-pwa/
 └── .github/workflows/deploy.yml
 ```
 
@@ -60,6 +63,7 @@ npm run dev:image    # ImageHub → :5173
 npm run dev:things   # 我的物品 → :5173
 npm run dev:diary    # 小日记 → :5173
 npm run dev:animal   # 动物消除 → :5173
+npm run dev:spots    # 全国景点收集 → :5173
 ```
 
 ### 完整构建（与 CI 一致）

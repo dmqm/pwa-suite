@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>全国景点收集 · 5A 打卡</title>
+  <meta name="description" content="内置全国国家5A级旅游景区目录，记录到访状态、评分笔记与收集成就，纯本地、可离线。">
+  <meta name="theme-color" content="#0f1f19">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="景点收集">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="34" height="34"><path d="M24 6c-7 0-13 6-13 13 0 10 13 23 13 23s13-13 13-23c0-7-6-13-13-13z" fill="#f2b544"/><circle cx="24" cy="19" r="5.5" fill="#163024"/></svg>
+        </span>
+        <div>
+          <h1>全国景点收集</h1>
+          <p class="brand-sub" id="top-progress">去过 0 / — · 走遍 0 / — 省</p>
+        </div>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="视图切换">
+        <button type="button" class="tab is-active" data-view="catalog" role="tab" aria-selected="true">目录</button>
+        <button type="button" class="tab" data-view="progress" role="tab" aria-selected="false">进度</button>
+        <button type="button" class="tab" data-view="settings" role="tab" aria-selected="false">设置</button>
+      </nav>
+    </header>
+
+    <main class="main">
+      <!-- 目录 -->
+      <section id="view-catalog" class="view is-active" aria-label="景点目录">
+        <div class="filters">
+          <label class="field">
+            <span>省份</span>
+            <select id="filter-province"></select>
+          </label>
+          <label class="field">
+            <span>状态</span>
+            <select id="filter-status">
+              <option value="all">全部状态</option>
+              <option value="todo">未去</option>
+              <option value="want">想去</option>
+              <option value="visited">去过</option>
+            </select>
+          </label>
+          <label class="field field-grow">
+            <span>搜索</span>
+            <input id="filter-keyword" type="search" placeholder="景点名或城市" autocomplete="off">
+          </label>
+        </div>
+        <p class="summary" id="catalog-summary"></p>
+        <div class="spot-list" id="spot-list"></div>
+        <div class="empty" id="catalog-empty" hidden>
+          <strong>没有符合条件的景点</strong>
+          <span>换个省份、状态或关键词再试试。</span>
+        </div>
+      </section>
+
+      <!-- 进度 -->
+      <section id="view-progress" class="view" aria-label="收集进度" hidden>
+        <div class="stat-cards">
+          <div class="stat-card"><b id="stat-visited">0</b><small>已去过</small></div>
+          <div class="stat-card"><b id="stat-total">0</b><small>目录总数</small></div>
+          <div class="stat-card"><b id="stat-rate">0%</b><small>全国完成率</small></div>
+          <div class="stat-card"><b id="stat-provinces">0</b><small>已走遍省份</small></div>
+        </div>
+
+        <h2 class="section-title">省份进度 <span class="muted" id="province-hint"></span></h2>
+        <div class="province-grid" id="province-grid"></div>
+
+        <h2 class="section-title">成就墙 <span class="muted" id="achievement-hint"></span></h2>
+        <div class="achievement-wall" id="achievement-wall"></div>
+      </section>
+
+      <!-- 设置 -->
+      <section id="view-settings" class="view" aria-label="设置与关于" hidden>
+        <div class="card">
+          <h2>目录数据</h2>
+          <dl class="meta">
+            <dt>数据版本</dt><dd id="data-version">—</dd>
+            <dt>收录景点</dt><dd id="data-count">—</dd>
+            <dt>覆盖省份</dt><dd id="data-provinces">—</dd>
+            <dt>数据来源</dt><dd id="data-source">—</dd>
+            <dt>抓取日期</dt><dd id="data-retrieved">—</dd>
+          </dl>
+          <p class="hint" id="data-note"></p>
+        </div>
+
+        <div class="card">
+          <h2>本地存档与备份</h2>
+          <p class="hint">打卡记录、成就与数据版本保存在本机 localStorage。清缓存或换设备前请先导出备份。</p>
+          <div class="row-actions">
+            <button type="button" class="btn btn-primary" id="btn-export">导出备份 JSON</button>
+            <button type="button" class="btn" id="btn-import">导入备份 JSON</button>
+            <input type="file" id="import-file" accept="application/json,.json" hidden>
+          </div>
+          <p class="hint" id="import-hint"></p>
+        </div>
+
+        <div class="card">
+          <h2>关于</h2>
+          <p class="hint">
+            一个把旅行足迹当作收集来玩的小工具：内置全国国家5A级旅游景区目录，为每个景点记录「未去 / 想去 / 去过」，
+            去过还能写日期、星级与短笔记。进度按省份与全国统计，收集到一定数量会解锁徽章。
+          </p>
+          <p class="hint">无账号、无网络请求、数据只在你自己的浏览器里。若发现名单有出入，请以文化和旅游部公告为准。</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 景点详情 -->
+  <div class="overlay" id="detail-sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="detail-name">
+      <button type="button" class="sheet-close" id="detail-close" aria-label="关闭">×</button>
+      <p class="eyebrow" id="detail-meta"></p>
+      <h2 id="detail-name" class="sheet-title"></h2>
+
+      <div class="segmented" id="detail-status" role="group" aria-label="景点状态">
+        <button type="button" data-status="todo">未去</button>
+        <button type="button" data-status="want">想去</button>
+        <button type="button" data-status="visited">去过</button>
+      </div>
+
+      <div class="visit-form" id="detail-visit" hidden>
+        <label class="field">
+          <span>到访日期</span>
+          <input type="date" id="detail-date">
+        </label>
+
+        <div class="field">
+          <span>评分（1–5 星，可留空）</span>
+          <div class="stars" id="detail-stars" role="radiogroup" aria-label="评分"></div>
+        </div>
+
+        <label class="field">
+          <span>笔记（不超过 200 字）</span>
+          <textarea id="detail-note" rows="3" placeholder="记一句当时的心情或提醒"></textarea>
+        </label>
+
+        <p class="hint" id="note-counter">0 / 200</p>
+        <p class="error" id="detail-error" hidden></p>
+        <button type="button" class="btn btn-primary" id="detail-save">保存到访记录</button>
+      </div>
+
+      <p class="hint" id="detail-tip"></p>
+    </div>
+  </div>
+
+  <!-- 通用确认 -->
+  <div class="overlay" id="confirm-sheet" hidden>
+    <div class="sheet sheet-narrow" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <h2 class="sheet-title" id="confirm-title">确认</h2>
+      <p class="hint" id="confirm-text"></p>
+      <div class="row-actions">
+        <button type="button" class="btn" id="confirm-cancel">取消</button>
+        <button type="button" class="btn btn-primary" id="confirm-ok">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="./src/main.js"></script>
+  <script>
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      navigator.serviceWorker
+        .register(new URL('./sw.js', document.baseURI).href, { updateViaCache: 'none' })
+        .catch(function () {});
+    })();
+  </script>
+</body>
+</html>
