@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="动物消除">
+  <rect width="512" height="512" rx="112" fill="#141019"/>
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="#241c2f"/>
+  <!-- 猫头（左） -->
+  <g transform="translate(-58 12) scale(0.86)">
+    <path d="M124 196 L138 96 L204 142 Z" fill="#f2a64b"/>
+    <path d="M292 196 L278 96 L212 142 Z" fill="#f2a64b"/>
+    <circle cx="208" cy="248" r="104" fill="#f2a64b"/>
+    <path d="M140 96 L150 140 L176 128 Z" fill="#ffd9b0"/>
+    <path d="M276 96 L266 140 L240 128 Z" fill="#ffd9b0"/>
+    <path d="M150 200c10 26 10 46 2 64M208 176c8 24 8 44 0 62M266 200c-10 26-10 46-2 64" stroke="#d9822b" stroke-width="14" stroke-linecap="round" fill="none" opacity="0.75"/>
+    <circle cx="172" cy="240" r="20" fill="#2c2118"/>
+    <circle cx="244" cy="240" r="20" fill="#2c2118"/>
+    <circle cx="178" cy="233" r="7" fill="#fff"/>
+    <circle cx="250" cy="233" r="7" fill="#fff"/>
+    <path d="M208 274l-12-8h24z" fill="#b35a3d"/>
+    <path d="M208 282c0 10-10 14-18 10M208 282c0 10 10 14 18 10" stroke="#b35a3d" stroke-width="7" stroke-linecap="round" fill="none"/>
+  </g>
+  <!-- 狗头（右） -->
+  <g transform="translate(58 12) scale(0.86)">
+    <path d="M124 200 L112 92 L196 138 Z" fill="#c9cdd4"/>
+    <path d="M292 200 L304 92 L220 138 Z" fill="#c9cdd4"/>
+    <circle cx="208" cy="248" r="104" fill="#c9cdd4"/>
+    <path d="M128 216c14-84 46-120 80-120s66 36 80 120c-24 14-136 14-160 0Z" fill="#4a4e58"/>
+    <path d="M208 106v76" stroke="#f3f4f6" stroke-width="26" stroke-linecap="round"/>
+    <ellipse cx="170" cy="236" rx="18" ry="16" fill="#5aa9e6"/>
+    <ellipse cx="246" cy="236" rx="18" ry="16" fill="#5aa9e6"/>
+    <circle cx="170" cy="238" r="7" fill="#141019"/>
+    <circle cx="246" cy="238" r="7" fill="#141019"/>
+    <ellipse cx="208" cy="288" rx="34" ry="26" fill="#f3f4f6"/>
+    <ellipse cx="208" cy="276" rx="13" ry="10" fill="#2a2a30"/>
+    <path d="M208 288v10M208 298c-6 8-16 8-22 2M208 298c6 8 16 8 22 2" stroke="#8a8f9a" stroke-width="6" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>
