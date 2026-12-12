@@ -23,6 +23,7 @@ build_app "habit-tracker-pwa"
 build_app "image-hub-pwa"
 build_app "my-things-pwa"
 build_app "diary-pwa"
+build_app "animal-match-pwa"
 
 echo "==> 构建完成: $SITE"
 find "$SITE" -maxdepth 2 -type f | head -20

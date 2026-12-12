@@ -1,5 +1,5 @@
-const CACHE_NAME = 'pwa-hub-v3';
-const SUB_APPS = ['habit-tracker-pwa', 'image-hub-pwa', 'my-things-pwa', 'diary-pwa'];
+const CACHE_NAME = 'pwa-hub-v4';
+const SUB_APPS = ['habit-tracker-pwa', 'image-hub-pwa', 'my-things-pwa', 'diary-pwa', 'animal-match-pwa'];
 const PRECACHE = [
   './',
   './index.html',

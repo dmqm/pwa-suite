@@ -41,5 +41,15 @@ export const APPS = [
     color: '#E07A5F',
     icon: '📔',
     tags: ['日记', '记录']
+  },
+  {
+    id: 'animal-match',
+    name: '动物消除',
+    subtitle: '猫狗主题三消',
+    description: '主题切换 · 无尽关卡 · 离线可玩',
+    url: './animal-match-pwa/',
+    color: '#F59E0B',
+    icon: '🐾',
+    tags: ['游戏', '消除']
   }
 ];

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-`pwa-suite` 是「1 个静态门户 + 3 个独立 Vite 子应用」的 **假 monorepo**：没有 npm workspaces、没有根级依赖、没有测试套件。根目录只负责聚合与部署，各子应用彼此独立。
+`pwa-suite` 是「1 个静态门户 + 5 个独立 Vite 子应用」的 **假 monorepo**：没有 npm workspaces、没有根级依赖、没有测试套件。根目录只负责聚合与部署，各子应用彼此独立。
 
 ## 关键事实（先看这些）
 
@@ -19,6 +19,8 @@
 | `habit-tracker-pwa/` | 小日常打卡；**单文件构建**（`vite-plugin-singlefile`） | Vite 5 + 原生 JS |
 | `my-things-pwa/` | 我的物品；构建含 `tsc -b` 类型检查 | React 19 + TS + Vite 8 + Dexie |
 | `image-hub-pwa/` | ImageHub 图像工坊 | React 19 + TS + Vite 8 |
+| `diary-pwa/` | 小日记 | React 19 + TS + Vite 8 + Dexie |
+| `animal-match-pwa/` | 动物消除；猫狗主题三消，**单文件构建**（`vite-plugin-singlefile`） | Vite 5 + 原生 JS |
 
 ## 常用命令
 
@@ -27,11 +29,13 @@
 npm run dev:habit     # → habit-tracker-pwa
 npm run dev:image     # → image-hub-pwa
 npm run dev:things    # → my-things-pwa
+npm run dev:animal    # → animal-match-pwa
 
 # 单应用构建（推荐用于验证；两个 React 应用会用 tsc -b 做类型检查）
 npm --prefix my-things-pwa run build
 npm --prefix image-hub-pwa run build
 npm --prefix habit-tracker-pwa run build
+npm --prefix animal-match-pwa run build
 
 # lint 只存在于两个 React 应用
 npm --prefix my-things-pwa run lint
@@ -42,6 +46,7 @@ python -m http.server 8000   # 打开 http://localhost:8000/
 ```
 
 - `habit-tracker-pwa` 的 `npm run start` / `preview` 用 **8787** 端口，和同级工作区的 `agent-gateway` 冲突（它也是 8787）。要预览习惯应用先确认 8787 空闲。
+- `animal-match-pwa` 的 `preview` 用 **8789**，dev 端口与其他子应用一样是 5173（一次只能起一个）。
 - `_site/` 与各 `dist/` 都是 gitignore 的构建产物，不要提交、不要手改（尤其 `dist/` 里的 `sw-precache.js` 由 `habit-tracker-pwa/vite.config.js` 的 `closeBundle` 生成）。
 
 ## 部署（GitHub Pages）

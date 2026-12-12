@@ -1,0 +1,21 @@
+{
+  "id": "animal-match-local",
+  "name": "动物消除",
+  "short_name": "动物消除",
+  "description": "猫狗主题交换式三消：无尽关卡、本地存档、离线可玩。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#141019",
+  "theme_color": "#141019",
+  "orientation": "portrait-primary",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
