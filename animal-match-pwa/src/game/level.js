@@ -1,15 +1,13 @@
 /**
- * 关卡纯逻辑：种子 PRNG、关卡参数推导、无初始三连生成、可解性检测、死局洗牌。
- * 参数只依赖关卡号，同一关在任何设备上一致；棋盘布局本身是随机的。
+ * 棋盘纯逻辑：种子 PRNG、无初始三连生成、可解性检测、死局洗牌。
+ * 关卡参数（目标分/步数/品种数）见 difficulty.js；棋盘布局本身是随机的。
  */
 
 import { CELLS, SIZE, createBoard, findMatches, indexOf, swapCells } from './board.js';
+import { DIFFICULTIES } from './difficulty.js';
 
-export const MAX_KINDS = 6;
-export const BASE_TARGET = 1000;
-export const TARGET_GROWTH = 1.1;
-export const MAX_MOVES = 20;
-export const MIN_MOVES = 12;
+/** 单盘允许的最大品种数（挑战档），棋盘索引范围 0..MAX_KINDS-1 */
+export const MAX_KINDS = Math.max(...DIFFICULTIES.map((preset) => preset.kinds));
 
 /** mulberry32：小而稳的种子 PRNG，返回 [0, 1) */
 export function mulberry32(seed) {
@@ -21,15 +19,6 @@ export function mulberry32(seed) {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-}
-
-/** 关卡参数：目标分、步数上限、品种数，均由关卡号确定性推导 */
-export function levelParams(level) {
-  const lv = Math.max(1, Math.floor(Number(level)) || 1);
-  const target = Math.round((BASE_TARGET * TARGET_GROWTH ** (lv - 1)) / 10) * 10;
-  const moves = Math.min(MAX_MOVES, Math.max(MIN_MOVES, MAX_MOVES - Math.floor((lv - 1) / 5)));
-  const kinds = lv <= 10 ? 5 : 6;
-  return { level: lv, target, moves, kinds, seed: (lv * 2654435761) >>> 0 };
 }
 
 /** 按可用品种数取随机索引 */

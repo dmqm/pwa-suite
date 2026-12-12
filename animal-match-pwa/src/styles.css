@@ -19,7 +19,7 @@
 html,
 body {
   margin: 0;
-  min-height: 100%;
+  height: 100%;
 }
 
 body {
@@ -38,89 +38,93 @@ body {
   display: none !important;
 }
 
+/* ---------- 三行布局：顶部配置 / 中间棋盘 / 底部关卡信息 ---------- */
+
 .app {
   width: min(100%, 520px);
   min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    'top'
+    'board'
+    'hud';
   align-items: center;
-  justify-content: safe center;
-  gap: 12px;
-  padding: max(12px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+  gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
+  /* 顶部配置区 + 底部关卡信息大约占掉的纵向像素，用于给棋盘留出可用高度 */
+  --chrome: 190px;
 }
 
-/* ---------- HUD ---------- */
-
-.hud {
-  width: min(92vw, 480px);
+.topbar {
+  grid-area: top;
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
   gap: 8px;
 }
 
-.hud-row {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-}
-
-.hud-cell {
-  display: flex;
-  flex-direction: column;
+.chip {
+  display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 8px 4px;
-  background: var(--bg-soft);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-
-.hud-label {
-  font-size: 11px;
-  color: var(--muted);
-  letter-spacing: 0.04em;
-}
-
-.hud-value {
-  font-size: 19px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-#hud-moves {
-  color: var(--accent);
-}
-
-.score-bar {
-  height: 6px;
+  gap: 5px;
+  padding: 8px 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.07);
-  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--text);
+  font-size: 13px;
+  font-family: inherit;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
 }
 
-.score-bar i {
-  display: block;
-  height: 100%;
-  width: 0;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #f59e0b, #fbbf24);
-  transition: width 220ms ease;
+.chip:hover {
+  background: #2a2136;
+}
+
+.chip:active {
+  transform: scale(0.97);
+}
+
+.chip-label {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.chip-caret {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.chip-icon {
+  padding: 8px 11px;
+  font-size: 14px;
+}
+
+.chip-icon[aria-pressed='false'] {
+  color: var(--muted);
 }
 
 /* ---------- 棋盘 ---------- */
 
 .stage {
+  grid-area: board;
   position: relative;
-  display: flex;
-  justify-content: center;
+  display: grid;
+  place-items: center;
+  min-height: 0;
 }
 
 .board {
   position: relative;
-  width: min(92vw, 480px);
+  width: min(92vw, 480px, calc(100dvh - var(--chrome)));
   aspect-ratio: 1;
-  padding: 6px;
-  border-radius: 22px;
+  border-radius: 20px;
+  overflow: hidden;
   background: linear-gradient(180deg, #221a2d, #1a1424);
   border: 1px solid var(--line);
   box-shadow: inset 0 2px 18px rgba(0, 0, 0, 0.45);
@@ -145,7 +149,7 @@ body {
   left: 0;
   width: 12.5%;
   height: 12.5%;
-  padding: 3.5%;
+  padding: 1px;
   transform: translate(calc(var(--col) * 100%), calc(var(--row) * 100%));
   transition: transform 170ms cubic-bezier(0.2, 0.7, 0.3, 1);
   will-change: transform;
@@ -155,8 +159,8 @@ body {
 .art {
   width: 100%;
   height: 100%;
-  border-radius: 26%;
-  background: rgba(255, 255, 255, 0.035);
+  border-radius: 22%;
+  background: rgba(255, 255, 255, 0.09);
   transition: transform 150ms ease, opacity 150ms ease, box-shadow 150ms ease;
   pointer-events: none;
 }
@@ -168,7 +172,7 @@ body {
 }
 
 .tile.selected .art {
-  transform: scale(1.09);
+  transform: scale(1.06);
   box-shadow: 0 0 0 2px var(--accent) inset, 0 0 12px var(--accent-soft);
 }
 
@@ -220,7 +224,7 @@ body {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(96px + env(safe-area-inset-bottom));
+  bottom: calc(146px + env(safe-area-inset-bottom));
   max-width: min(88vw, 420px);
   padding: 10px 16px;
   border-radius: 12px;
@@ -241,17 +245,82 @@ body {
   transform: translate(-50%, 0);
 }
 
-/* ---------- 按钮 ---------- */
+/* ---------- 底部关卡信息 ---------- */
 
-.toolbar {
+.hud {
+  grid-area: hud;
   width: min(92vw, 480px);
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
 }
 
+.hud-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.hud-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 6px 4px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.hud-label {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+.hud-value {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+#hud-moves {
+  color: var(--accent);
+}
+
+.score-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+
+.score-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  transition: width 220ms ease;
+}
+
+.hud-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hud-best {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 按钮 ---------- */
+
 .btn {
-  padding: 11px 12px;
+  padding: 11px 14px;
   border-radius: 12px;
   border: 1px solid var(--line);
   background: var(--bg-soft);
@@ -385,39 +454,152 @@ body {
 
 .preview-art {
   display: block;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
 }
 
-.switch-row {
+/* ---------- 难度卡片 ---------- */
+
+.difficulty-cards {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--bg-soft);
-  border: 1px solid var(--line);
-  font-size: 14px;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.switch-row input {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--accent);
+.difficulty-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+.difficulty-card:hover {
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.difficulty-card:active {
+  transform: scale(0.99);
+}
+
+.difficulty-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft) inset;
+}
+
+.difficulty-name {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.difficulty-detail {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 380px) {
   .hud-value {
-    font-size: 17px;
+    font-size: 16px;
   }
 
   .preview-art {
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
   }
 
   .btn {
     font-size: 12px;
-    padding: 10px 8px;
+    padding: 10px 10px;
+  }
+}
+
+/* 横屏小高度：左右分栏 —— 棋盘按可用高度放大（单格 ≥40px），配置与关卡信息放右栏，仍不产生纵向滚动 */
+@media (max-height: 620px) and (min-aspect-ratio: 4/3) and (min-width: 700px) {
+  .app {
+    width: min(100%, 1000px);
+    grid-template-areas:
+      'board top'
+      'board hud';
+    grid-template-columns: auto minmax(220px, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: 10px 16px;
+    padding: max(8px, env(safe-area-inset-top)) 16px max(8px, env(safe-area-inset-bottom));
+  }
+
+  .stage {
+    align-self: stretch;
+    height: 100%;
+  }
+
+  .board {
+    width: auto;
+    height: 100%;
+    max-width: none;
+    aspect-ratio: 1;
+  }
+
+  .topbar {
+    justify-content: flex-start;
+  }
+
+  .hud {
+    align-self: end;
+    width: 100%;
+  }
+
+  .hud-cell {
+    padding: 5px 4px;
+  }
+
+  .hud-value {
+    font-size: 17px;
+  }
+
+  .hud-actions .btn {
+    padding: 9px 14px;
+  }
+
+  .toast {
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+}
+
+/* 更矮的横屏（宽度不足 700px）仍用单栏，靠高度缩棋盘，优先保证不滚动 */
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 699px) {
+  .app {
+    --chrome: 160px;
+    gap: 6px;
+    padding-top: max(6px, env(safe-area-inset-top));
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+
+  .hud {
+    gap: 4px;
+  }
+
+  .hud-cell {
+    padding: 3px;
+  }
+
+  .hud-value {
+    font-size: 14px;
+  }
+
+  .hud-label {
+    font-size: 9px;
+  }
+
+  .hud-actions .btn {
+    padding: 8px 12px;
   }
 }

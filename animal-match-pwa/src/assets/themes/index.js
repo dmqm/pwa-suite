@@ -1,13 +1,15 @@
 /**
  * 主题注册表。
- * 新增一种动物 = 加一个「恰好 6 个品种」的数据文件并登记到 SOURCES，游戏逻辑零改动。
- * 启动时校验：品种数必须为 6、主题内 id 唯一、字段类型正确；非法主题被忽略并回退到第一个合法主题。
+ * 新增一种动物 = 加一个「不少于 8 个品种」的数据文件并登记到 SOURCES，游戏逻辑零改动。
+ * 启动时校验：品种数不少于 MIN_SPECIES、主题内 id 唯一、字段类型正确；非法主题被忽略并回退到第一个合法主题。
+ * 每关启用哪些品种由 activeSpeciesIds() 按「关卡号 + 启用数量」种子洗牌决定，棋盘只存局部索引 0..kinds-1。
  */
 
 import cat from './cat.js';
 import dog from './dog.js';
+import { mulberry32 } from '../../game/level.js';
 
-export const REQUIRED_SPECIES = 6;
+export const MIN_SPECIES = 8;
 
 /** 校验一个主题，合法返回 null，非法返回原因字符串 */
 export function validateTheme(theme) {
@@ -15,8 +17,8 @@ export function validateTheme(theme) {
   if (typeof theme.id !== 'string' || !theme.id) return '主题缺少 id';
   if (typeof theme.name !== 'string' || !theme.name) return `主题 ${theme.id} 缺少 name`;
   if (!Array.isArray(theme.species)) return `主题 ${theme.id} 缺少 species`;
-  if (theme.species.length !== REQUIRED_SPECIES) {
-    return `主题 ${theme.id} 的品种数必须是 ${REQUIRED_SPECIES}（当前 ${theme.species.length}）`;
+  if (theme.species.length < MIN_SPECIES) {
+    return `主题 ${theme.id} 的品种数不能少于 ${MIN_SPECIES}（当前 ${theme.species.length}）`;
   }
 
   const seen = new Set();
@@ -67,4 +69,33 @@ export function speciesOf(theme, index) {
   if (!theme || !Array.isArray(theme.species) || theme.species.length === 0) return null;
   const safe = Math.max(0, Math.min(theme.species.length - 1, Math.floor(index) || 0));
   return theme.species[safe];
+}
+
+/**
+ * 本关启用的品种 id 列表（长度 = kinds）。
+ * 用「关卡号 + 启用数量」做种子对整池做确定性洗牌后取前 kinds 个：
+ * 同一关在同一难度下永远得到同一批品种，换主题时按位置映射，只换外观。
+ */
+export function activeSpeciesIds(theme, level, kinds) {
+  const pool = theme && Array.isArray(theme.species) ? theme.species : [];
+  if (pool.length === 0) return [];
+  const lv = Math.max(1, Math.floor(Number(level)) || 1);
+  const count = Math.max(1, Math.min(pool.length, Math.floor(Number(kinds)) || 1));
+  const rng = mulberry32((lv * 7919 + count * 104729) >>> 0);
+  const order = pool.map((_, index) => index);
+  for (let i = order.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = order[i];
+    order[i] = order[j];
+    order[j] = tmp;
+  }
+  return order.slice(0, count).map((index) => pool[index].id);
+}
+
+/** 本关启用的品种数据，顺序即棋盘局部索引 0..kinds-1 */
+export function activeSpecies(theme, level, kinds) {
+  const pool = theme && Array.isArray(theme.species) ? theme.species : [];
+  return activeSpeciesIds(theme, level, kinds)
+    .map((id) => pool.find((species) => species.id === id))
+    .filter(Boolean);
 }

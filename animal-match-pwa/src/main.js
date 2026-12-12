@@ -1,16 +1,19 @@
 /**
  * 启动与游戏循环：idle → swapping → resolving → settling → idle，结算期间锁输入。
+ * 难度决定目标分、步数上限与每关品种数；品种子集由「主题 + 关卡 + 启用数量」确定性推导。
  */
 
 import './styles.css';
-import { collapseAndRefill, findMatches, isAdjacent, swapCells } from './game/board.js';
-import { generateBoard, hasMove, levelParams, shuffleBoard } from './game/level.js';
+import { isAdjacent, planSwap, swapCells } from './game/board.js';
+import { generateBoard, hasMove, shuffleBoard } from './game/level.js';
+import { getDifficulty, levelParams } from './game/difficulty.js';
 import { layerScore } from './game/scoring.js';
-import { THEMES, getTheme, themeIds } from './assets/themes/index.js';
+import { THEMES, activeSpecies, getTheme, themeIds } from './assets/themes/index.js';
 import { loadProgress, loadSettings, saveProgress, saveSettings } from './storage.js';
 import { createRenderer } from './ui/render.js';
 import { bindBoardInput } from './ui/input.js';
 import { buildThemeCards } from './ui/themePicker.js';
+import { buildDifficultyCards } from './ui/difficultyPicker.js';
 import { createAudio } from './audio.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -23,18 +26,32 @@ const el = {
   moves: document.getElementById('hud-moves'),
   scoreBar: document.getElementById('score-bar'),
   scoreFill: document.getElementById('score-fill'),
+  best: document.getElementById('hud-best'),
   combo: document.getElementById('combo'),
   toast: document.getElementById('toast'),
   btnRestart: document.getElementById('btn-restart'),
-  btnSettings: document.getElementById('btn-settings'),
-  btnBest: document.getElementById('btn-best'),
+  btnDifficulty: document.getElementById('btn-difficulty'),
+  difficultyName: document.getElementById('difficulty-name'),
+  btnTheme: document.getElementById('btn-theme'),
+  themeIcon: document.getElementById('theme-icon'),
+  themeName: document.getElementById('theme-name'),
+  btnSound: document.getElementById('btn-sound'),
+  soundIcon: document.getElementById('sound-icon'),
   pick: document.getElementById('overlay-pick'),
   pickCards: document.getElementById('pick-cards'),
-  settings: document.getElementById('overlay-settings'),
-  settingsThemes: document.getElementById('settings-themes'),
-  settingsStats: document.getElementById('settings-stats'),
-  settingsClose: document.getElementById('settings-close'),
-  soundToggle: document.getElementById('sound-toggle'),
+  themePanel: document.getElementById('overlay-theme'),
+  themeCards: document.getElementById('theme-cards'),
+  themeStats: document.getElementById('theme-stats'),
+  themeClose: document.getElementById('theme-close'),
+  difficultyPanel: document.getElementById('overlay-difficulty'),
+  difficultyCards: document.getElementById('difficulty-cards'),
+  difficultyStats: document.getElementById('difficulty-stats'),
+  difficultyClose: document.getElementById('difficulty-close'),
+  confirm: document.getElementById('overlay-confirm'),
+  confirmTitle: document.getElementById('confirm-title'),
+  confirmText: document.getElementById('confirm-text'),
+  confirmRestart: document.getElementById('confirm-restart'),
+  confirmLater: document.getElementById('confirm-later'),
   result: document.getElementById('overlay-result'),
   resultTitle: document.getElementById('result-title'),
   resultText: document.getElementById('result-text'),
@@ -50,6 +67,9 @@ const renderer = createRenderer(el.board);
 const state = {
   phase: 'idle',
   level: progress.level,
+  difficulty: progress.difficulty,
+  /** 待生效难度：玩家改档后先记在这里，重开本关 / 重试 / 下一关时套用 */
+  pendingDifficulty: null,
   params: null,
   board: null,
   score: 0,
@@ -75,8 +95,23 @@ function updateHud() {
   el.scoreFill.style.width = `${pct.toFixed(1)}%`;
   el.scoreBar.setAttribute('aria-valuenow', String(Math.round(pct)));
 
-  el.btnBest.textContent = `最高分 ${state.bestScore}`;
-  if (!el.settings.hidden) refreshSettings();
+  el.best.textContent = `最高分 ${state.bestScore} · 已通关 ${state.cleared} 关`;
+}
+
+/** 顶部三个入口：难度、主题、音效，文案与当前设置保持一致 */
+function updateChips() {
+  const active = getDifficulty(state.difficulty);
+  const pending = state.pendingDifficulty ? getDifficulty(state.pendingDifficulty) : null;
+  el.difficultyName.textContent = pending ? `${active.name} → ${pending.name}` : active.name;
+  el.btnDifficulty.setAttribute(
+    'aria-label',
+    pending ? `当前难度 ${active.name}，下一关起 ${pending.name}，点击修改难度` : `当前难度 ${active.name}，点击修改难度`
+  );
+  el.themeIcon.textContent = state.theme ? state.theme.icon || '' : '';
+  el.themeName.textContent = state.theme ? state.theme.name : '主题';
+  el.soundIcon.textContent = prefs.sound ? '🔊' : '🔇';
+  el.btnSound.setAttribute('aria-pressed', String(Boolean(prefs.sound)));
+  el.btnSound.setAttribute('aria-label', prefs.sound ? '音效已开启' : '音效已关闭');
 }
 
 function showToast(text) {
@@ -106,12 +141,15 @@ function persist(extra = {}) {
     level: state.level,
     bestScore: state.bestScore,
     cleared: state.cleared,
+    // 存档记「玩家最后选的档」：待生效档也一并保存，重开应用后直接按它开局
+    difficulty: state.pendingDifficulty || state.difficulty,
     ...extra,
   });
 }
 
 /* ---------- 主题 ---------- */
 
+/** 主题只换外观：局部索引不变，只换到另一套主题同位置的品种 */
 function applyTheme(id, { silent = false } = {}) {
   const theme = getTheme(id);
   if (!theme) return false;
@@ -121,37 +159,83 @@ function applyTheme(id, { silent = false } = {}) {
   }
   state.theme = theme;
   renderer.setTheme(theme);
-  if (state.board) renderer.render(state.board);
+  if (state.board && state.params) {
+    renderer.setActiveSpecies(activeSpecies(theme, state.level, state.params.kinds));
+    renderer.render(state.board);
+  }
+  updateChips();
   return true;
-}
-
-function refreshSettings() {
-  const locked = state.phase !== 'idle';
-  el.settingsThemes.replaceChildren(
-    buildThemeCards(THEMES, {
-      currentId: state.theme ? state.theme.id : null,
-      previewCount: 3,
-      onSelect: (id) => {
-        if (state.phase !== 'idle') {
-          showToast('等棋盘结算完再换主题');
-          return;
-        }
-        if (applyTheme(id)) {
-          persist();
-          refreshSettings();
-        }
-      },
-    })
-  );
-  for (const card of el.settingsThemes.querySelectorAll('.theme-card')) card.disabled = locked;
-  el.soundToggle.checked = prefs.sound;
-  el.settingsStats.textContent = `最高分 ${state.bestScore} · 已通关 ${state.cleared} 关 · 当前第 ${state.level} 关`;
 }
 
 /* ---------- 弹层 ---------- */
 
-function hideResult() {
-  el.result.hidden = true;
+const OVERLAYS = () => [el.pick, el.themePanel, el.difficultyPanel, el.confirm, el.result];
+const appRoot = document.querySelector('.app');
+
+/** 弹层期间锁住背景：背景 inert（不可聚焦、不可点击），Tab 只在弹层内循环 */
+let activeModal = null;
+let lastFocused = null;
+
+function focusableIn(root) {
+  return [...root.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])')]
+    .filter((node) => !node.hidden && node.offsetParent !== null);
+}
+
+function openOverlay(target, { onEscape = null } = {}) {
+  // 只在焦点位于页面本体时记录「关闭后该回到哪」；若焦点已在本层/其它层内，
+  // 保留上一次记录的入口，避免关闭后把焦点还给已经被隐藏的按钮。
+  const current = document.activeElement;
+  const insideOverlay = OVERLAYS().some((overlay) => overlay.contains(current));
+  if (!insideOverlay && current instanceof HTMLElement) lastFocused = current;
+
+  for (const overlay of OVERLAYS()) overlay.hidden = overlay !== target;
+  target.hidden = false;
+  activeModal = { el: target, onEscape };
+  // 背景整体锁死：鼠标与键盘都进不去（inert 同时屏蔽焦点与指针）
+  appRoot.inert = true;
+  const first = focusableIn(target)[0] || target;
+  if (typeof first.focus === 'function') first.focus();
+}
+
+/** 唯一的关闭入口：隐藏、解锁背景、清 activeModal、把焦点还给打开它的入口 */
+function closeOverlay(target) {
+  target.hidden = true;
+  const wasActive = Boolean(activeModal && activeModal.el === target);
+  if (wasActive) activeModal = null;
+  // 先解锁再还焦点：inert 子树里的元素聚焦会被浏览器忽略
+  if (!OVERLAYS().some((overlay) => !overlay.hidden)) appRoot.inert = false;
+  if (wasActive && lastFocused && document.contains(lastFocused)) lastFocused.focus();
+}
+
+function handleModalKeydown(event) {
+  if (!activeModal) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    const escape = activeModal.onEscape;
+    if (typeof escape === 'function') escape();
+    return;
+  }
+  if (event.key !== 'Tab') return;
+  const list = focusableIn(activeModal.el);
+  if (list.length === 0) {
+    event.preventDefault();
+    return;
+  }
+  const first = list[0];
+  const last = list[list.length - 1];
+  const current = document.activeElement;
+  if (!activeModal.el.contains(current)) {
+    event.preventDefault();
+    first.focus();
+    return;
+  }
+  if (event.shiftKey && current === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && current === last) {
+    event.preventDefault();
+    first.focus();
+  }
 }
 
 function showResult({ title, text, primary, secondary }) {
@@ -167,23 +251,95 @@ function showResult({ title, text, primary, secondary }) {
     el.resultSecondary.hidden = true;
     el.resultSecondary.onclick = null;
   }
-  el.result.hidden = false;
+  const escapeAction = () => {
+    if (secondary) secondary.onClick();
+    else closeOverlay(el.result);
+  };
+  openOverlay(el.result, { onEscape: escapeAction });
+}
+
+/* ---------- 难度 ---------- */
+
+function refreshDifficultyPanel() {
+  el.difficultyCards.replaceChildren(
+    buildDifficultyCards({
+      currentId: state.difficulty,
+      onSelect: (id) => selectDifficulty(id),
+    })
+  );
+  const preset = getDifficulty(state.difficulty);
+  const pending = state.pendingDifficulty ? getDifficulty(state.pendingDifficulty) : null;
+  el.difficultyStats.textContent = pending
+    ? `当前：${preset.name} · 下一关起：${pending.name}（点同一档可取消待生效）`
+    : `当前：${preset.name} · 目标分系数 ${preset.targetFactor} · ${preset.kinds} 种品种`;
+}
+
+/**
+ * 改难度：只改「待生效档」，当前棋盘参数冻结不动；
+ * 然后问玩家要不要重开本关。选「稍后」则当前盘面与生效档都不变，
+ * 待生效档在下次重开 / 重试 / 下一关时套用。再选回当前档则清掉待生效档。
+ */
+function selectDifficulty(id) {
+  if (state.phase !== 'idle') {
+    showToast('等棋盘结算完再改难度');
+    return;
+  }
+  const nextId = getDifficulty(id).id;
+  closeOverlay(el.difficultyPanel);
+  if (nextId === state.difficulty) {
+    state.pendingDifficulty = null;
+    persist();
+    updateChips();
+    showToast(`难度仍是「${getDifficulty(state.difficulty).name}」，已取消待生效的改动`);
+    return;
+  }
+  state.pendingDifficulty = nextId;
+  persist();
+  updateChips();
+  showRestartPrompt();
+}
+
+function showRestartPrompt() {
+  const pending = getDifficulty(state.pendingDifficulty || state.difficulty);
+  const active = getDifficulty(state.difficulty);
+  el.confirmTitle.textContent = '重开本关生效';
+  el.confirmText.textContent =
+    `难度已改为「${pending.name}」。重开本关后按新难度发牌；选「稍后」保留当前棋盘（${active.name}：目标 ${state.params.target} 分 / ${state.params.moves} 步），` +
+    `新难度从下次重开、重试或下一关起生效。最高分与已通关数不会丢。`;
+  el.confirmRestart.onclick = () => {
+    closeOverlay(el.confirm);
+    startLevel(state.level);
+    persist();
+    showToast(`已按「${pending.name}」重开第 ${state.level} 关`);
+  };
+  el.confirmLater.onclick = () => {
+    closeOverlay(el.confirm);
+    showToast(`下一关起按「${pending.name}」计算目标与步数`);
+  };
+  openOverlay(el.confirm, { onEscape: () => el.confirmLater.onclick() });
 }
 
 /* ---------- 关卡 ---------- */
 
 function startLevel(level) {
+  // 待生效难度在这里套用：重开本关、重试、进入下一关都走这一个入口
+  if (state.pendingDifficulty) {
+    state.difficulty = state.pendingDifficulty;
+    state.pendingDifficulty = null;
+  }
   state.level = Math.max(1, Math.min(9999, Math.floor(Number(level)) || 1));
-  state.params = levelParams(state.level);
+  state.params = levelParams(state.level, state.difficulty);
   state.board = generateBoard(state.params.kinds);
   state.score = 0;
   state.movesLeft = state.params.moves;
   state.phase = 'idle';
   setSelection(null);
   renderer.lock(false);
+  renderer.setActiveSpecies(activeSpecies(state.theme, state.level, state.params.kinds));
   renderer.render(state.board);
-  hideResult();
+  if (!el.result.hidden) closeOverlay(el.result);
   updateHud();
+  updateChips();
 }
 
 function onWin() {
@@ -193,7 +349,7 @@ function onWin() {
   persist({ level: state.level + 1 });
   audio.play('win');
   updateHud();
-  const next = levelParams(state.level + 1);
+  const next = levelParams(state.level + 1, state.pendingDifficulty || state.difficulty);
 
   showResult({
     title: `第 ${state.level} 关通关`,
@@ -201,7 +357,7 @@ function onWin() {
     primary: {
       label: `进入第 ${state.level + 1} 关`,
       onClick: () => {
-        hideResult();
+        closeOverlay(el.result);
         startLevel(state.level + 1);
         persist();
       },
@@ -209,7 +365,7 @@ function onWin() {
     secondary: {
       label: '重玩本关',
       onClick: () => {
-        hideResult();
+        closeOverlay(el.result);
         startLevel(state.level);
         persist();
       },
@@ -229,37 +385,41 @@ function onLose() {
     primary: {
       label: '重试本关',
       onClick: () => {
-        hideResult();
+        closeOverlay(el.result);
+        // 重试同样套用待生效难度：上一局若选过「稍后」，这里按新难度重置
         startLevel(state.level);
         persist();
       },
     },
-    secondary: { label: '查看棋盘', onClick: () => hideResult() },
+    secondary: { label: '查看棋盘', onClick: () => closeOverlay(el.result) },
   });
 }
 
 /* ---------- 结算 ---------- */
 
-async function resolveBoard() {
+/**
+ * 播放一次已经算好的结算（planSwap 的结果）：逐层计分、清屏动画、提交该层棋盘快照、下落动画。
+ * 结算本身（层数上限、消除与补货）全部由 board.js 的 planSwap 决定，这里只负责表现与计分。
+ */
+async function playPlan(plan) {
   state.phase = 'resolving';
   let layer = 1;
-  let matches = findMatches(state.board);
-  let guard = 0;
-
-  while (matches.length > 0 && guard < 40) {
-    guard += 1;
-    state.score += layerScore(matches.length, layer);
+  for (const step of plan.layers) {
+    state.score += layerScore(step.removed.length, layer);
     updateHud();
     audio.play(layer > 1 ? 'combo' : 'match');
     if (layer >= 2) showCombo(layer);
 
-    await renderer.animateClear(matches);
-    const { drops, fills } = collapseAndRefill(state.board, matches, state.params.kinds);
-    await renderer.animateDrop(drops, fills, state.board);
-
-    matches = findMatches(state.board);
+    await renderer.animateClear(step.removed);
+    state.board.set(step.board);
+    await renderer.animateDrop(step.drops, step.fills, state.board);
     layer += 1;
   }
+}
+
+async function resolveBoard(plan) {
+  await playPlan(plan);
+  state.board.set(plan.board);
 
   state.phase = 'settling';
   renderer.render(state.board);
@@ -305,12 +465,12 @@ async function attemptSwap(a, b) {
 
   renderer.swapVisual(a, b);
   await renderer.settleSwap(a, b);
-  swapCells(state.board, a, b);
 
-  if (findMatches(state.board).length === 0) {
+  // 结算在副本上算好（planSwap），再按层播放动画；生产与校准用同一个结算函数与层数上限
+  const plan = planSwap(state.board, a, b, state.params.kinds);
+  if (!plan.ok) {
     renderer.swapVisualBack(a, b);
     await renderer.settleSwap(a, b);
-    swapCells(state.board, a, b);
     renderer.render(state.board);
     renderer.shake(a, b);
     audio.play('invalid');
@@ -320,10 +480,11 @@ async function attemptSwap(a, b) {
     return;
   }
 
+  swapCells(state.board, a, b);
   state.movesLeft = Math.max(0, state.movesLeft - 1);
   audio.play('swap');
   updateHud();
-  await resolveBoard();
+  await resolveBoard(plan);
 }
 
 /* ---------- 输入 ---------- */
@@ -354,16 +515,16 @@ function showPicker() {
   el.pickCards.replaceChildren(
     buildThemeCards(THEMES, {
       currentId: null,
-      previewCount: 3,
+      previewCount: 4,
       onSelect: (id) => {
         if (!applyTheme(id, { silent: true })) return;
-        el.pick.hidden = true;
+        closeOverlay(el.pick);
         startLevel(state.level);
         persist();
       },
     })
   );
-  el.pick.hidden = false;
+  openOverlay(el.pick);
 }
 
 /* ---------- 事件绑定 ---------- */
@@ -385,27 +546,77 @@ function bindEvents() {
     showToast(`已重开第 ${state.level} 关`);
   });
 
-  el.btnSettings.addEventListener('click', () => {
-    refreshSettings();
-    el.settings.hidden = false;
+  el.btnDifficulty.addEventListener('click', () => {
+    if (state.phase !== 'idle') {
+      showToast('等棋盘结算完再改难度');
+      return;
+    }
+    refreshDifficultyPanel();
+    openOverlay(el.difficultyPanel, { onEscape: () => closeOverlay(el.difficultyPanel) });
   });
 
-  el.settingsClose.addEventListener('click', () => {
-    el.settings.hidden = true;
+  el.difficultyClose.addEventListener('click', () => {
+    closeOverlay(el.difficultyPanel);
   });
 
-  el.btnBest.addEventListener('click', () => {
-    showToast(`最高分 ${state.bestScore} · 已通关 ${state.cleared} 关`);
+  el.btnTheme.addEventListener('click', () => {
+    if (state.phase !== 'idle') {
+      showToast('等棋盘结算完再换主题');
+      return;
+    }
+    refreshThemePanel();
+    openOverlay(el.themePanel, { onEscape: () => closeOverlay(el.themePanel) });
   });
 
-  el.soundToggle.addEventListener('change', () => {
-    prefs.sound = el.soundToggle.checked;
+  el.themeClose.addEventListener('click', () => {
+    closeOverlay(el.themePanel);
+  });
+
+  // 点遮罩（面板外的空白）等价于关闭：确认层等价「稍后」，其它面板直接关；首次选主题必须选一个
+  for (const overlay of OVERLAYS()) {
+    overlay.addEventListener('click', (event) => {
+      if (event.target !== overlay) return;
+      if (overlay === el.pick) return;
+      if (activeModal && activeModal.el === overlay && typeof activeModal.onEscape === 'function') {
+        activeModal.onEscape();
+        return;
+      }
+      closeOverlay(overlay);
+    });
+  }
+
+  el.btnSound.addEventListener('click', () => {
+    prefs.sound = !prefs.sound;
     saveSettings({ sound: prefs.sound });
+    updateChips();
     if (prefs.sound) {
       audio.unlock();
       audio.play('match');
     }
   });
+
+  document.addEventListener('keydown', handleModalKeydown);
+}
+
+function refreshThemePanel() {
+  el.themeCards.replaceChildren(
+    buildThemeCards(THEMES, {
+      currentId: state.theme ? state.theme.id : null,
+      previewCount: 4,
+      onSelect: (id) => {
+        if (state.phase !== 'idle') {
+          showToast('等棋盘结算完再换主题');
+          return;
+        }
+        // 主题只换外观：立即重绘，不提示、不重开
+        if (applyTheme(id)) {
+          persist();
+          refreshThemePanel();
+        }
+      },
+    })
+  );
+  el.themeStats.textContent = `最高分 ${state.bestScore} · 已通关 ${state.cleared} 关 · 当前第 ${state.level} 关`;
 }
 
 /* ---------- 启动 ---------- */
@@ -419,6 +630,7 @@ function boot() {
 
   applyTheme(savedTheme || THEMES[0].id, { silent: true });
   startLevel(state.level);
+  updateChips();
 
   if (!savedTheme) showPicker();
   else persist();

@@ -1,6 +1,7 @@
 /**
- * 猫主题：恰好 6 个品种。
- * 顺序有意义：索引 0–4 是前 10 关使用的 5 种，索引 5 是第 11 关起解锁的第 6 种（三花猫，辨识度最低）。
+ * 猫主题：8 个品种的品种池。
+ * 每关由 activeSpeciesIds() 按关卡号从池中抽 5 或 6 个，池内顺序不代表解锁顺序。
+ * 区分靠「底色 + 花纹 + 眼睛/耳形」三项组合，任意两个品种至少两项不同。
  */
 export default {
   id: 'cat',
@@ -54,6 +55,22 @@ export default {
       pattern: 'calicoPatch',
       eye: { color: '#7bc47f', shape: 'round' },
       ear: 'round',
+    },
+    {
+      id: 'ragdoll',
+      name: '布偶猫',
+      color: '#f6efe4',
+      pattern: 'ragdollMask',
+      eye: { color: '#6aa8e8', shape: 'wide' },
+      ear: 'shortRound',
+    },
+    {
+      id: 'tabby',
+      name: '美短',
+      color: '#b9bec9',
+      pattern: 'tabbyBands',
+      eye: { color: '#79c07a', shape: 'round' },
+      ear: 'triangular',
     },
   ],
 };

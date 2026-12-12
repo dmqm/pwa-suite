@@ -1,6 +1,7 @@
 /**
- * 狗主题：恰好 6 个品种。
- * 顺序有意义：索引 0–4 是前 10 关使用的 5 种，索引 5 是第 11 关起解锁的第 6 种（法斗，辨识度最低）。
+ * 狗主题：8 个品种的品种池。
+ * 每关由 activeSpeciesIds() 按关卡号从池中抽 5 或 6 个，池内顺序不代表解锁顺序。
+ * 区分靠「底色 + 花纹 + 眼睛/耳形」三项组合，任意两个品种至少两项不同。
  */
 export default {
   id: 'dog',
@@ -54,6 +55,22 @@ export default {
       pattern: 'blaze',
       eye: { color: '#3a3a44', shape: 'wide' },
       ear: 'shortRound',
+    },
+    {
+      id: 'samoyed',
+      name: '萨摩耶',
+      color: '#fdfbf7',
+      pattern: 'samoyedSmile',
+      eye: { color: '#3b3b45', shape: 'round' },
+      ear: 'big',
+    },
+    {
+      id: 'teddy',
+      name: '泰迪',
+      color: '#a9713f',
+      pattern: 'curly',
+      eye: { color: '#35291f', shape: 'soft' },
+      ear: 'fluffyDrop',
     },
   ],
 };

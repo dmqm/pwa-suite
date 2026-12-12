@@ -32,6 +32,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export function createRenderer(boardEl) {
   const tiles = [];
   let theme = null;
+  let active = [];
   let clipSeq = 0;
   const templates = new Map();
 
@@ -53,11 +54,17 @@ export function createRenderer(boardEl) {
     el.style.setProperty('--col', String(col));
   }
 
+  /** 棋盘只存局部索引 0..kinds-1，这里映射到本关启用的品种 */
+  function speciesFor(kind) {
+    return active[kind] || speciesOf(theme, kind);
+  }
+
   function svgFor(kind) {
-    const key = `${theme ? theme.id : 'none'}:${kind}`;
+    const species = speciesFor(kind);
+    const key = `${theme ? theme.id : 'none'}:${kind}:${species ? species.id : 'none'}`;
     let template = templates.get(key);
     if (!template) {
-      template = speciesSvg(speciesOf(theme, kind), theme ? theme.id : 'cat', '__CLIP__');
+      template = speciesSvg(species, theme ? theme.id : 'cat', '__CLIP__');
       templates.set(key, template);
     }
     clipSeq += 1;
@@ -71,6 +78,12 @@ export function createRenderer(boardEl) {
 
   function setTheme(next) {
     theme = next;
+    templates.clear();
+  }
+
+  /** 本关启用的品种（顺序即局部索引） */
+  function setActiveSpecies(list) {
+    active = Array.isArray(list) ? list : [];
     templates.clear();
   }
 
@@ -176,6 +189,7 @@ export function createRenderer(boardEl) {
 
   return {
     setTheme,
+    setActiveSpecies,
     render,
     swapVisual,
     swapVisualBack,

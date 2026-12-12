@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>动物消除 · 猫狗主题三消</title>
-  <meta name="description" content="猫狗主题交换式三消：无尽关卡、本地存档、离线可玩。">
+  <meta name="description" content="猫狗主题交换式三消：三档难度、无尽关卡、本地存档、离线可玩。">
   <meta name="theme-color" content="#141019">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="动物消除">
@@ -14,28 +14,20 @@
 </head>
 <body>
   <div class="app">
-    <header class="hud">
-      <div class="hud-row">
-        <div class="hud-cell">
-          <span class="hud-label">关卡</span>
-          <span class="hud-value" id="hud-level">1</span>
-        </div>
-        <div class="hud-cell">
-          <span class="hud-label">目标</span>
-          <span class="hud-value" id="hud-target">1000</span>
-        </div>
-        <div class="hud-cell">
-          <span class="hud-label">分数</span>
-          <span class="hud-value" id="hud-score">0</span>
-        </div>
-        <div class="hud-cell">
-          <span class="hud-label">剩余步数</span>
-          <span class="hud-value" id="hud-moves">20</span>
-        </div>
-      </div>
-      <div class="score-bar" role="progressbar" aria-label="关卡进度" aria-valuemin="0" aria-valuemax="100" id="score-bar">
-        <i id="score-fill"></i>
-      </div>
+    <header class="topbar">
+      <button type="button" class="chip" id="btn-difficulty" aria-haspopup="dialog">
+        <span class="chip-label">难度</span>
+        <span id="difficulty-name">轻松</span>
+        <span class="chip-caret" aria-hidden="true">▾</span>
+      </button>
+      <button type="button" class="chip" id="btn-theme" aria-haspopup="dialog">
+        <span id="theme-icon" aria-hidden="true">🐱</span>
+        <span id="theme-name">猫</span>
+        <span class="chip-caret" aria-hidden="true">▾</span>
+      </button>
+      <button type="button" class="chip chip-icon" id="btn-sound" aria-pressed="true" aria-label="音效">
+        <span id="sound-icon" aria-hidden="true">🔊</span>
+      </button>
     </header>
 
     <main class="stage">
@@ -44,36 +36,75 @@
       <div class="toast" id="toast" aria-live="polite"></div>
     </main>
 
-    <footer class="toolbar">
-      <button type="button" class="btn" id="btn-restart">重开本关</button>
-      <button type="button" class="btn" id="btn-settings">主题 / 音效</button>
-      <button type="button" class="btn" id="btn-best">最高分 0</button>
+    <footer class="hud">
+      <div class="hud-row">
+        <div class="hud-cell">
+          <span class="hud-label">关卡</span>
+          <span class="hud-value" id="hud-level">1</span>
+        </div>
+        <div class="hud-cell">
+          <span class="hud-label">目标</span>
+          <span class="hud-value" id="hud-target">0</span>
+        </div>
+        <div class="hud-cell">
+          <span class="hud-label">分数</span>
+          <span class="hud-value" id="hud-score">0</span>
+        </div>
+        <div class="hud-cell">
+          <span class="hud-label">剩余步数</span>
+          <span class="hud-value" id="hud-moves">0</span>
+        </div>
+      </div>
+      <div class="score-bar" role="progressbar" aria-label="关卡进度" aria-valuemin="0" aria-valuemax="100" id="score-bar">
+        <i id="score-fill"></i>
+      </div>
+      <div class="hud-actions">
+        <span class="hud-best" id="hud-best">最高分 0 · 已通关 0 关</span>
+        <button type="button" class="btn btn-primary" id="btn-restart">重开本关</button>
+      </div>
     </footer>
   </div>
 
-  <div class="overlay" id="overlay-pick" hidden>
+  <div class="overlay" id="overlay-pick" role="dialog" aria-modal="true" aria-labelledby="pick-title" hidden>
     <div class="sheet">
-      <h2 class="sheet-title">先选一套动物</h2>
-      <p class="sheet-text">猫或狗，各有 6 个品种。随时可以在设置里换，只换外观，不影响进度。</p>
+      <h2 class="sheet-title" id="pick-title">先选一套动物</h2>
+      <p class="sheet-text">猫或狗，各有 8 个品种，每关从中抽 5 个（挑战档 6 个）。随时可以在顶部换，只换外观，不影响进度。</p>
       <div class="theme-cards" id="pick-cards"></div>
     </div>
   </div>
 
-  <div class="overlay" id="overlay-settings" hidden>
+  <div class="overlay" id="overlay-theme" role="dialog" aria-modal="true" aria-labelledby="theme-title" hidden>
     <div class="sheet">
-      <h2 class="sheet-title">设置</h2>
-      <p class="sheet-text">结算过程中不能换主题，等棋盘稳定后再试。</p>
-      <div class="theme-cards" id="settings-themes"></div>
-      <label class="switch-row">
-        <span>音效</span>
-        <input type="checkbox" id="sound-toggle">
-      </label>
-      <p class="sheet-stats" id="settings-stats"></p>
-      <button type="button" class="btn btn-primary" id="settings-close">关闭</button>
+      <h2 class="sheet-title" id="theme-title">主题</h2>
+      <p class="sheet-text">两套主题各有 8 个品种。切换只换外观，棋盘、分数与步数都不变。</p>
+      <div class="theme-cards" id="theme-cards"></div>
+      <p class="sheet-stats" id="theme-stats"></p>
+      <button type="button" class="btn btn-primary" id="theme-close">关闭</button>
     </div>
   </div>
 
-  <div class="overlay" id="overlay-result" hidden>
+  <div class="overlay" id="overlay-difficulty" role="dialog" aria-modal="true" aria-labelledby="difficulty-title" hidden>
+    <div class="sheet">
+      <h2 class="sheet-title" id="difficulty-title">难度</h2>
+      <p class="sheet-text">难度决定目标分、步数上限与每关品种数，不改变棋盘与计分规则。</p>
+      <div class="difficulty-cards" id="difficulty-cards"></div>
+      <p class="sheet-stats" id="difficulty-stats"></p>
+      <button type="button" class="btn btn-primary" id="difficulty-close">关闭</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay-confirm" role="dialog" aria-modal="true" aria-labelledby="confirm-title" hidden>
+    <div class="sheet">
+      <h2 class="sheet-title" id="confirm-title">重开本关生效</h2>
+      <p class="sheet-text" id="confirm-text"></p>
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-primary" id="confirm-restart">重开本关</button>
+        <button type="button" class="btn" id="confirm-later">稍后</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay-result" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden>
     <div class="sheet">
       <h2 class="sheet-title" id="result-title">过关</h2>
       <p class="sheet-text" id="result-text"></p>
