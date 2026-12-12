@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="全国景点收集">
+  <rect width="512" height="512" rx="112" fill="#0f1f19"/>
+  <rect x="26" y="26" width="460" height="460" rx="90" fill="#163024"/>
+  <circle cx="256" cy="250" r="150" fill="#1e4033"/>
+  <path d="M256 96c-62 0-112 50-112 112 0 82 112 190 112 190s112-108 112-190c0-62-50-112-112-112z" fill="#f2b544"/>
+  <path d="M256 140c-38 0-68 30-68 68 0 50 68 116 68 116s68-66 68-116c0-38-30-68-68-68z" fill="#163024"/>
+  <path d="M256 178c-16 0-30 14-30 30 0 22 30 52 30 52s30-30 30-52c0-16-14-30-30-30z" fill="#f7d488"/>
+  <path d="M122 356c26 30 66 50 110 54" stroke="#4f9a72" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <circle cx="372" cy="150" r="42" fill="none" stroke="#4f9a72" stroke-width="12"/>
+  <path d="M372 128v24l16 10" stroke="#4f9a72" stroke-width="12" stroke-linecap="round" fill="none"/>
+</svg>

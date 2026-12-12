@@ -51,5 +51,15 @@ export const APPS = [
     color: '#F59E0B',
     icon: '🐾',
     tags: ['游戏', '消除']
+  },
+  {
+    id: 'travel-spots',
+    name: '全国景点收集',
+    subtitle: '5A 打卡小游戏',
+    description: '360 家 5A · 省份进度 · 成就徽章',
+    url: './travel-spots-pwa/',
+    color: '#2E8B57',
+    icon: '🧭',
+    tags: ['旅行', '收集']
   }
 ];
