@@ -1,7 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="112" fill="#007AFF"/>
-  <rect x="72" y="72" width="152" height="152" rx="36" fill="white" opacity="0.95"/>
-  <rect x="288" y="72" width="152" height="152" rx="36" fill="white" opacity="0.7"/>
-  <rect x="72" y="288" width="152" height="152" rx="36" fill="white" opacity="0.7"/>
-  <rect x="288" y="288" width="152" height="152" rx="36" fill="white" opacity="0.45"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="应用中心">
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#232B33"/>
+      <stop offset="1" stop-color="#0D1116"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="round"><rect width="512" height="512" rx="112"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#plate)"/>
+  <g clip-path="url(#round)">
+    <rect width="512" height="256" fill="url(#sheen)"/>
+  </g>
+  <rect x="94" y="94" width="150" height="150" rx="40" fill="#34C759"/>
+  <rect x="268" y="94" width="150" height="150" rx="40" fill="#007AFF"/>
+  <rect x="94" y="268" width="150" height="150" rx="40" fill="#E07A5F"/>
+  <rect x="268" y="268" width="150" height="150" rx="40" fill="#F59E0B"/>
 </svg>

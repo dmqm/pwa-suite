@@ -1,5 +1,10 @@
 /**
  * Monorepo 子应用配置（相对路径，适用于 GitHub Pages 子目录部署）
+ *
+ * 字段说明：
+ * - icon:  网格与 Dock 使用的主图标，独立 SVG 文件，加载失败时回退到 emoji
+ * - emoji: 图标资源异常时的回退字符，正常渲染时不显示
+ * - dock:  是否进入底部常用 Dock（Dock 条目同时保留在网格中，不隐藏任何应用）
  */
 export const APPS = [
   {
@@ -9,7 +14,9 @@ export const APPS = [
     description: '热力图统计 · 加密备份 · 通知提醒',
     url: './habit-tracker-pwa/',
     color: '#34C759',
-    icon: '☘️',
+    icon: './icons/apps/habit-tracker.svg',
+    emoji: '☘️',
+    dock: true,
     tags: ['习惯', '打卡']
   },
   {
@@ -19,7 +26,9 @@ export const APPS = [
     description: '层级空间 · 保质期预警 · 图片压缩',
     url: './my-things-pwa/',
     color: '#007AFF',
-    icon: '📦',
+    icon: './icons/apps/my-things.svg',
+    emoji: '📦',
+    dock: true,
     tags: ['收纳', '清单']
   },
   {
@@ -29,7 +38,9 @@ export const APPS = [
     description: '搜图生图 · 表情包 · 滤镜涂鸦',
     url: './image-hub-pwa/',
     color: '#6366F1',
-    icon: '🖼️',
+    icon: './icons/apps/image-hub.svg',
+    emoji: '🖼️',
+    dock: true,
     tags: ['图像', '创意']
   },
   {
@@ -39,7 +50,9 @@ export const APPS = [
     description: '心情天气 · 标签检索 · 本地备份',
     url: './diary-pwa/',
     color: '#E07A5F',
-    icon: '📔',
+    icon: './icons/apps/diary.svg',
+    emoji: '📔',
+    dock: true,
     tags: ['日记', '记录']
   },
   {
@@ -49,7 +62,9 @@ export const APPS = [
     description: '主题切换 · 无尽关卡 · 离线可玩',
     url: './animal-match-pwa/',
     color: '#F59E0B',
-    icon: '🐾',
+    icon: './icons/apps/animal-match.svg',
+    emoji: '🐾',
+    dock: false,
     tags: ['游戏', '消除']
   },
   {
@@ -59,7 +74,21 @@ export const APPS = [
     description: '360 家 5A · 省份进度 · 成就徽章',
     url: './travel-spots-pwa/',
     color: '#2E8B57',
-    icon: '🧭',
+    icon: './icons/apps/travel-spots.svg',
+    emoji: '🧭',
+    dock: false,
     tags: ['旅行', '收集']
+  },
+  {
+    id: 'space-odyssey',
+    name: '太空奥德赛',
+    subtitle: '3D 航天任务',
+    description: '星舰回收 · 阿波罗登月 · 暴风雪号',
+    url: './space-odyssey-pwa/',
+    color: '#0EA5E9',
+    icon: './icons/apps/space-odyssey.svg',
+    emoji: '🚀',
+    dock: false,
+    tags: ['游戏', '3D']
   }
 ];

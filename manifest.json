@@ -6,8 +6,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f2f2f7",
-  "theme_color": "#007aff",
+  "background_color": "#EDF0F3",
+  "theme_color": "#EDF0F3",
   "categories": ["utilities", "productivity"],
   "icons": [
     {
@@ -17,7 +17,7 @@
       "purpose": "any"
     },
     {
-      "src": "./icons/icon.svg",
+      "src": "./icons/icon-maskable.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "maskable"
