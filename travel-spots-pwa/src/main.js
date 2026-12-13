@@ -3,12 +3,24 @@
 import './styles.css';
 
 import { dataVersion, provinces, regions, source, spots } from './data/spots.js';
+import { spotExtras } from './data/spot-extras.js';
 import { createStore, loadState } from './js/store.js';
 import { buildStats } from './js/stats.js';
 import { evaluateAchievements } from './js/achievements.js';
 import { createUI } from './js/ui.js';
 
-const data = { dataVersion, source, provinces, regions, spots };
+/** 目录与坐标/简介按 id 合并；缺条目即视为坐标与简介缺失（降级展示，不编造） */
+const enrichedSpots = spots.map((spot) => {
+  const extra = spotExtras[spot.id] || {};
+  return {
+    ...spot,
+    lat: Number.isFinite(extra.lat) ? extra.lat : null,
+    lng: Number.isFinite(extra.lng) ? extra.lng : null,
+    intro: typeof extra.intro === 'string' ? extra.intro : '',
+  };
+});
+
+const data = { dataVersion, source, provinces, regions, spots: enrichedSpots };
 
 function boot() {
   const { state, issue } = loadState(dataVersion);

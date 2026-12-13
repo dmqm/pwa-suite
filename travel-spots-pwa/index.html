@@ -26,39 +26,71 @@
       </div>
       <nav class="tabs" role="tablist" aria-label="视图切换">
         <button type="button" class="tab is-active" data-view="catalog" role="tab" aria-selected="true">目录</button>
+        <button type="button" class="tab" data-view="map" role="tab" aria-selected="false">地图</button>
         <button type="button" class="tab" data-view="progress" role="tab" aria-selected="false">进度</button>
         <button type="button" class="tab" data-view="settings" role="tab" aria-selected="false">设置</button>
       </nav>
     </header>
 
     <main class="main">
+      <!-- 目录与地图共用的筛选栏 -->
+      <div class="filters" id="filters">
+        <label class="field">
+          <span>省份</span>
+          <select id="filter-province"></select>
+        </label>
+        <label class="field">
+          <span>状态</span>
+          <select id="filter-status">
+            <option value="all">全部状态</option>
+            <option value="todo">未去</option>
+            <option value="want">想去</option>
+            <option value="visited">去过</option>
+          </select>
+        </label>
+        <label class="field field-grow">
+          <span>搜索</span>
+          <input id="filter-keyword" type="search" placeholder="景点名或城市" autocomplete="off">
+        </label>
+      </div>
+
       <!-- 目录 -->
       <section id="view-catalog" class="view is-active" aria-label="景点目录">
-        <div class="filters">
-          <label class="field">
-            <span>省份</span>
-            <select id="filter-province"></select>
-          </label>
-          <label class="field">
-            <span>状态</span>
-            <select id="filter-status">
-              <option value="all">全部状态</option>
-              <option value="todo">未去</option>
-              <option value="want">想去</option>
-              <option value="visited">去过</option>
-            </select>
-          </label>
-          <label class="field field-grow">
-            <span>搜索</span>
-            <input id="filter-keyword" type="search" placeholder="景点名或城市" autocomplete="off">
-          </label>
-        </div>
         <p class="summary" id="catalog-summary"></p>
         <div class="spot-list" id="spot-list"></div>
         <div class="empty" id="catalog-empty" hidden>
           <strong>没有符合条件的景点</strong>
           <span>换个省份、状态或关键词再试试。</span>
         </div>
+      </section>
+
+      <!-- 地图 -->
+      <section id="view-map" class="view" aria-label="景点地图" hidden>
+        <div class="map-toolbar">
+          <p class="summary" id="map-summary"></p>
+          <div class="map-actions">
+            <button type="button" class="btn btn-icon" id="map-zoom-in" aria-label="放大">＋</button>
+            <button type="button" class="btn btn-icon" id="map-zoom-out" aria-label="缩小">－</button>
+            <button type="button" class="btn" id="map-reset">重置视图</button>
+          </div>
+        </div>
+
+        <div class="map-frame">
+          <svg id="map-svg" class="map-svg" role="img" aria-label="全国 5A 景点分布示意图" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="map-empty" id="map-empty" hidden>
+            <strong>当前筛选没有可显示的景点</strong>
+            <span>换省份、状态或关键词再试试。</span>
+          </div>
+          <p class="map-hint">拖动平移 · 滚轮或双指缩放 · 点击标记看详情</p>
+        </div>
+
+        <ul class="map-legend" id="map-legend">
+          <li><i class="legend-dot legend-todo"></i>未去 <b id="legend-todo">0</b></li>
+          <li><i class="legend-dot legend-want"></i>想去 <b id="legend-want">0</b></li>
+          <li><i class="legend-dot legend-visited"></i>去过 <b id="legend-visited">0</b></li>
+          <li class="legend-note" id="legend-note"></li>
+        </ul>
+        <p class="hint map-disclaimer">底图为简化示意，不作为标准地图或领土主张依据；数据来源见「设置 · 地图与数据来源」。</p>
       </section>
 
       <!-- 进度 -->
@@ -103,6 +135,17 @@
         </div>
 
         <div class="card">
+          <h2>地图与数据来源</h2>
+          <dl class="meta">
+            <dt>底图</dt><dd>Natural Earth 1:10m Admin-1（公有领域），按 Albers 等积投影简化后随应用打包</dd>
+            <dt>坐标</dt><dd>OpenStreetMap（Overpass 检索，ODbL）、GeoNames 中国地名数据（CC BY 4.0），以及第三方 5A 总览页的坐标锚点（仅取坐标，仅供参考），脚本校验经纬度范围、所属省份与地级市距离</dd>
+            <dt>简介</dt><dd>据公开事实概括，不复制百科或官网原文；缺失时显示「暂无简介」</dd>
+            <dt>覆盖率</dt><dd id="extras-coverage">—</dd>
+          </dl>
+          <p class="hint">底图为简化示意，不作为标准地图、边界认定或领土主张依据。公开部署如需合规地图，请改用带审图号的标准地图服务。</p>
+        </div>
+
+        <div class="card">
           <h2>关于</h2>
           <p class="hint">
             一个把旅行足迹当作收集来玩的小工具：内置全国国家5A级旅游景区目录，为每个景点记录「未去 / 想去 / 去过」，
@@ -120,6 +163,8 @@
       <button type="button" class="sheet-close" id="detail-close" aria-label="关闭">×</button>
       <p class="eyebrow" id="detail-meta"></p>
       <h2 id="detail-name" class="sheet-title"></h2>
+      <p class="detail-intro" id="detail-intro"></p>
+      <p class="hint detail-location" id="detail-location"></p>
 
       <div class="segmented" id="detail-status" role="group" aria-label="景点状态">
         <button type="button" data-status="todo">未去</button>

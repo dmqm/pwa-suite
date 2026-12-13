@@ -4,6 +4,8 @@ import { NOTE_LIMIT, statusOf, todayString, validateVisit } from './store.js';
 import { percent } from './stats.js';
 import { ACHIEVEMENTS } from './achievements.js';
 import { backupFileName, buildBackup, parseBackup } from './backup.js';
+import { createMap } from './map.js';
+import { extrasVersion } from '../data/spot-extras.js';
 
 const STATUS_LABEL = { todo: '未去', want: '想去', visited: '去过' };
 
@@ -29,6 +31,12 @@ export function createUI({ store, data }) {
   let lastStats = null;
   let toastTimer = null;
   const toastQueue = [];
+
+  const hasCoord = (spot) => Number.isFinite(spot.lat) && Number.isFinite(spot.lng);
+  const coordSpots = spots.filter(hasCoord).length;
+  const introSpots = spots.filter((spot) => spot.intro).length;
+
+  const map = createMap({ spots, provinces, statusOf, onSelect: (id) => openDetail(id) });
 
   /* ---------- 通用小部件 ---------- */
 
@@ -84,6 +92,9 @@ export function createUI({ store, data }) {
       view.classList.toggle('is-active', active);
       view.hidden = !active;
     }
+    // 筛选栏只服务目录与地图
+    $('filters').hidden = name !== 'catalog' && name !== 'map';
+    if (name === 'map') renderMap(store.getState());
   }
 
   /* ---------- 目录 ---------- */
@@ -125,10 +136,11 @@ export function createUI({ store, data }) {
         const rows = list
           .map((spot) => {
             const status = statusOf(state, spot.id);
+            const flag = hasCoord(spot) ? '' : '<span class="spot-flag">位置待补</span>';
             return `<button type="button" class="spot-row" data-spot="${spot.id}">
               <span class="spot-info">
                 <span class="spot-name">${escapeHtml(spot.name)}</span>
-                <span class="spot-meta">${escapeHtml(spot.city)} · ${spot.year} 年</span>
+                <span class="spot-meta">${escapeHtml(spot.city)} · ${spot.year} 年${flag}</span>
               </span>
               <span class="badge badge-${status}">${STATUS_LABEL[status]}</span>
             </button>`;
@@ -148,6 +160,30 @@ export function createUI({ store, data }) {
     $('catalog-summary').textContent = matched.length
       ? `匹配 ${matched.length} 个景点 · 已去过 ${stats.visited} / ${stats.total}`
       : '暂无匹配结果';
+  }
+
+  /* ---------- 地图 ---------- */
+
+  function renderMap(state) {
+    const matched = spots.filter((spot) => matchesFilters(spot, state));
+    map.render(state, matched);
+
+    const counts = { todo: 0, want: 0, visited: 0 };
+    let plotted = 0;
+    for (const spot of matched) {
+      counts[statusOf(state, spot.id)] += 1;
+      if (hasCoord(spot)) plotted += 1;
+    }
+    for (const status of ['todo', 'want', 'visited']) {
+      $(`legend-${status}`).textContent = String(counts[status]);
+    }
+
+    const mode = map.isAggregated() ? '按省聚合，放大地图查看单点' : '已展开单点标记';
+    $('map-summary').textContent = matched.length
+      ? `筛选结果 ${matched.length} 个 · 地图打点 ${plotted} 个（${mode}）`
+      : '筛选结果为空';
+    $('map-empty').hidden = matched.length > 0;
+    $('legend-note').textContent = `有效坐标 ${coordSpots} / ${spots.length} · 简介 ${introSpots} / ${spots.length}`;
   }
 
   /* ---------- 进度 ---------- */
@@ -198,6 +234,7 @@ export function createUI({ store, data }) {
       .join('<br>')}`;
     $('data-retrieved').textContent = source.retrievedAt;
     $('data-note').textContent = source.note;
+    $('extras-coverage').textContent = `坐标 ${coordSpots} / ${spots.length} · 简介 ${introSpots} / ${spots.length}（extras ${extrasVersion}）`;
   }
 
   /* ---------- 详情 ---------- */
@@ -222,6 +259,10 @@ export function createUI({ store, data }) {
 
     $('detail-meta').textContent = `${province ? province.name : ''} · ${spot.city} · ${spot.year} 年评定`;
     $('detail-name').textContent = spot.name;
+    $('detail-intro').textContent = spot.intro || '暂无简介';
+    $('detail-location').textContent = hasCoord(spot)
+      ? `位置：北纬 ${spot.lat.toFixed(4)}°，东经 ${spot.lng.toFixed(4)}°`
+      : '位置待补：暂无可靠坐标，地图上不显示该景点';
 
     for (const button of document.querySelectorAll('#detail-status button')) {
       button.classList.toggle('is-active', button.dataset.status === status);
@@ -321,21 +362,41 @@ export function createUI({ store, data }) {
   /* ---------- 事件绑定 ---------- */
 
   function bind() {
+    map.mount();
+
     for (const tab of document.querySelectorAll('.tab')) {
       tab.addEventListener('click', () => switchView(tab.dataset.view));
     }
 
+    const onFiltersChanged = () => {
+      renderCatalog(store.getState(), lastStats);
+      renderMap(store.getState());
+    };
+
     $('filter-province').addEventListener('change', (event) => {
       filters.province = event.target.value;
-      renderCatalog(store.getState(), lastStats);
+      onFiltersChanged();
     });
     $('filter-status').addEventListener('change', (event) => {
       filters.status = event.target.value;
-      renderCatalog(store.getState(), lastStats);
+      onFiltersChanged();
     });
     $('filter-keyword').addEventListener('input', (event) => {
       filters.keyword = event.target.value.trim();
-      renderCatalog(store.getState(), lastStats);
+      onFiltersChanged();
+    });
+
+    $('map-zoom-in').addEventListener('click', () => {
+      map.zoom(1.6);
+      renderMap(store.getState());
+    });
+    $('map-zoom-out').addEventListener('click', () => {
+      map.zoom(1 / 1.6);
+      renderMap(store.getState());
+    });
+    $('map-reset').addEventListener('click', () => {
+      map.reset();
+      renderMap(store.getState());
     });
 
     $('spot-list').addEventListener('click', (event) => {
@@ -385,6 +446,7 @@ export function createUI({ store, data }) {
     const head = `去过 ${stats.visited} / ${stats.total} · 走遍 ${stats.doneProvinces} / ${stats.coveredProvinces} 省`;
     $('top-progress').textContent = head;
     renderCatalog(state, stats);
+    renderMap(state);
     renderProgress(stats, state);
     renderSettings(stats);
     if (currentSpotId) renderDetail(state);
