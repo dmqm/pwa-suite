@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1220" />
+      <stop offset="1" stop-color="#020617" />
+    </linearGradient>
+    <linearGradient id="hull" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8fafc" />
+      <stop offset="0.55" stop-color="#cbd5e1" />
+      <stop offset="1" stop-color="#94a3b8" />
+    </linearGradient>
+    <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fde68a" />
+      <stop offset="0.5" stop-color="#f97316" />
+      <stop offset="1" stop-color="#ef4444" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)" />
+  <g fill="#e2e8f0" opacity="0.9">
+    <circle cx="96" cy="120" r="4" />
+    <circle cx="150" cy="72" r="3" />
+    <circle cx="420" cy="96" r="4" />
+    <circle cx="392" cy="168" r="2.5" />
+    <circle cx="86" cy="220" r="2.5" />
+    <circle cx="450" cy="240" r="3" />
+    <circle cx="120" cy="300" r="2" />
+  </g>
+  <path d="M256 64 L296 168 L296 320 L216 320 L216 168 Z" fill="url(#hull)" />
+  <path d="M256 64 L296 168 L256 168 Z" fill="#f1f5f9" />
+  <path d="M216 168 L256 168 L256 320 L216 320 Z" fill="#e2e8f0" />
+  <circle cx="256" cy="228" r="20" fill="#0ea5e9" />
+  <circle cx="256" cy="228" r="12" fill="#082f49" />
+  <path d="M214 320 L298 320 L290 348 L222 348 Z" fill="#64748b" />
+  <path d="M216 200 L176 268 L176 320 L216 320 Z" fill="#94a3b8" />
+  <path d="M296 200 L336 268 L336 320 L296 320 Z" fill="#94a3b8" />
+  <path d="M222 348 L290 348 L322 448 L256 400 L190 448 Z" fill="url(#flame)" />
+  <text x="256" y="492" text-anchor="middle" font-family="system-ui, sans-serif" font-size="30" fill="#38bdf8" letter-spacing="6">SPACE</text>
+</svg>
