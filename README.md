@@ -17,6 +17,7 @@
 | 山河集章 | https://dmqm.github.io/pwa-suite/travel-spots-pwa/ |
 | 太空奥德赛 | https://dmqm.github.io/pwa-suite/space-odyssey-pwa/ |
 | 光影簿 | https://dmqm.github.io/pwa-suite/video-log-pwa/ |
+| 健康簿 | https://dmqm.github.io/pwa-suite/health-log-pwa/ |
 
 ## 包含的应用
 
@@ -30,6 +31,7 @@
 | 山河集章 | `travel-spots-pwa/` | 全国 5A 景区收集打卡（省份进度、成就徽章、JSON 备份、离线可玩） |
 | 太空奥德赛 | `space-odyssey-pwa/` | 星舰／阿波罗 11 号／暴风雪号三关分阶段 3D 任务（three.js + TS，程序化场景，离线可玩） |
 | 光影簿 | `video-log-pwa/` | 本地优先的影视记录与年度统计（电影/剧集、追剧进度、评分短评，数据只存本机，离线可用） |
+| 健康簿 | `health-log-pwa/` | 本地优先的健康记录与梳理（指标趋势、语音日志、自动周报，数据只存本机，离线可用） |
 
 > `everyday-habit-pwa`（极简版习惯打卡）功能与 `habit-tracker-pwa` 重叠，未纳入本仓库。
 
@@ -52,7 +54,7 @@ pwa-suite/
 ├── manifest.json / sw.js   # 门户 PWA（安装图标仍为 SVG，不生成 PNG）
 ├── css/ js/
 ├── icons/                  # 门户图标：icon.svg + icon-maskable.svg
-│   └── apps/               # 8 个应用的 96×96 SVG 图标
+│   └── apps/               # 9 个应用的 96×96 SVG 图标
 ├── scripts/build-site.sh   # 统一构建脚本
 ├── habit-tracker-pwa/      # 子应用源码
 ├── image-hub-pwa/
@@ -62,6 +64,7 @@ pwa-suite/
 ├── travel-spots-pwa/
 ├── space-odyssey-pwa/
 ├── video-log-pwa/
+├── health-log-pwa/
 └── .github/workflows/deploy.yml
 ```
 
@@ -85,6 +88,7 @@ npm run dev:animal   # 喵汪消消乐 → :5173
 npm run dev:spots    # 山河集章 → :5173
 npm run dev:space    # 太空奥德赛 → :5173
 npm run dev:video    # 光影簿 → :5173
+npm run dev:health   # 健康簿 → :5173
 ```
 
 ### 完整构建（与 CI 一致）

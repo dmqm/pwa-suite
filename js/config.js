@@ -102,5 +102,17 @@ export const APPS = [
     emoji: '🎬',
     dock: false,
     tags: ['影视', '记录']
+  },
+  {
+    id: 'health-log',
+    name: '健康簿',
+    subtitle: '健康记录与梳理',
+    description: '指标趋势 · 语音日志 · 自动周报',
+    url: './health-log-pwa/',
+    color: '#10B981',
+    icon: './icons/apps/health-log.svg',
+    emoji: '💚',
+    dock: false,
+    tags: ['健康', '记录']
   }
 ];

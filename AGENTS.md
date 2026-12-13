@@ -1,6 +1,6 @@
 # AGENTS.md
 
-`pwa-suite` 是「1 个静态门户 + 7 个独立 Vite 子应用」的 **假 monorepo**：没有 npm workspaces、没有根级依赖、没有测试套件。根目录只负责聚合与部署，各子应用彼此独立。
+`pwa-suite` 是「1 个静态门户 + 9 个独立 Vite 子应用」的 **假 monorepo**：没有 npm workspaces、没有根级依赖、没有测试套件。根目录只负责聚合与部署，各子应用彼此独立。
 
 ## 关键事实（先看这些）
 
@@ -24,6 +24,7 @@
 | `travel-spots-pwa/` | 山河集章；5A 打卡，**单文件构建** | Vite 5 + 原生 JS |
 | `space-odyssey-pwa/` | 太空奥德赛；星舰/阿波罗/暴风雪三关分阶段 3D 任务，构建含 `tsc -b` | 无 React · three.js + TS + Vite 8 |
 | `video-log-pwa/` | 光影簿；电影/剧集记录、追剧进度、年度统计，构建含 `tsc -b` | React 19 + TS + Vite 8 + Dexie |
+| `health-log-pwa/` | 健康簿；指标趋势、语音日志（系统输入法）、规则汇总与可选 AI 摘要，构建含 `tsc -b` | React 19 + TS + Vite 8 + Dexie |
 
 ## 常用命令
 
@@ -35,19 +36,22 @@ npm run dev:things    # → my-things-pwa
 npm run dev:animal    # → animal-match-pwa
 npm run dev:space     # → space-odyssey-pwa
 npm run dev:video     # → video-log-pwa
+npm run dev:health    # → health-log-pwa
 
-# 单应用构建（推荐用于验证；my-things / image-hub / space-odyssey / video-log 会用 tsc -b 做类型检查）
+# 单应用构建（推荐用于验证；my-things / image-hub / space-odyssey / video-log / health-log 会用 tsc -b 做类型检查）
 npm --prefix my-things-pwa run build
 npm --prefix image-hub-pwa run build
 npm --prefix habit-tracker-pwa run build
 npm --prefix animal-match-pwa run build
 npm --prefix space-odyssey-pwa run build
 npm --prefix video-log-pwa run build
+npm --prefix health-log-pwa run build
 
-# lint 只存在于三个 React 应用（space-odyssey 的 `lint` 脚本就是 `tsc -b`）
+# lint 只存在于四个 React 应用（space-odyssey 的 `lint` 脚本就是 `tsc -b`）
 npm --prefix my-things-pwa run lint
 npm --prefix image-hub-pwa run lint
 npm --prefix video-log-pwa run lint
+npm --prefix health-log-pwa run lint
 
 # 门户本地预览（无依赖）
 python -m http.server 8000   # 打开 http://localhost:8000/

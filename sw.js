@@ -1,5 +1,5 @@
-const CACHE_NAME = 'pwa-hub-v9';
-const SUB_APPS = ['habit-tracker-pwa', 'image-hub-pwa', 'my-things-pwa', 'diary-pwa', 'animal-match-pwa', 'travel-spots-pwa', 'space-odyssey-pwa', 'video-log-pwa'];
+const CACHE_NAME = 'pwa-hub-v10';
+const SUB_APPS = ['habit-tracker-pwa', 'image-hub-pwa', 'my-things-pwa', 'diary-pwa', 'animal-match-pwa', 'travel-spots-pwa', 'space-odyssey-pwa', 'video-log-pwa', 'health-log-pwa'];
 const PRECACHE = [
   './',
   './index.html',
@@ -17,7 +17,8 @@ const PRECACHE = [
   './icons/apps/animal-match.svg',
   './icons/apps/travel-spots.svg',
   './icons/apps/space-odyssey.svg',
-  './icons/apps/video-log.svg'
+  './icons/apps/video-log.svg',
+  './icons/apps/health-log.svg'
 ];
 
 self.addEventListener('install', (event) => {
