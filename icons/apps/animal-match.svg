@@ -16,10 +16,12 @@
   </g>
   <rect x="2.5" y="2.5" width="91" height="91" rx="21.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.16"/>
   <g fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-    <ellipse cx="48" cy="58.5" rx="13" ry="10"/>
-    <ellipse cx="33.5" cy="43" rx="5.2" ry="6.6"/>
-    <ellipse cx="42.5" cy="33.5" rx="5.2" ry="6.6"/>
-    <ellipse cx="53.5" cy="33.5" rx="5.2" ry="6.6"/>
-    <ellipse cx="62.5" cy="43" rx="5.2" ry="6.6"/>
+    <rect x="29" y="37" width="31" height="31" rx="7.5"/>
+    <ellipse cx="44.5" cy="56.5" rx="6" ry="4.6"/>
+    <circle cx="39" cy="50" r="2.4"/>
+    <circle cx="44.5" cy="48" r="2.4"/>
+    <circle cx="50" cy="50" r="2.4"/>
   </g>
+  <rect x="65" y="24" width="12" height="12" rx="3.4" fill="#FFFFFF"/>
+  <rect x="19" y="60" width="12" height="12" rx="3.4" fill="#FFFFFF" fill-opacity="0.55"/>
 </svg>
