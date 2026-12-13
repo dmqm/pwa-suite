@@ -11,11 +11,13 @@
     "build:diary": "npm run build --prefix diary-pwa",
     "build:animal": "npm run build --prefix animal-match-pwa",
     "build:spots": "npm run build --prefix travel-spots-pwa",
+    "build:space": "npm run build --prefix space-odyssey-pwa",
     "dev:habit": "npm run dev --prefix habit-tracker-pwa",
     "dev:image": "npm run dev --prefix image-hub-pwa",
     "dev:things": "npm run dev --prefix my-things-pwa",
     "dev:diary": "npm run dev --prefix diary-pwa",
     "dev:animal": "npm run dev --prefix animal-match-pwa",
-    "dev:spots": "npm run dev --prefix travel-spots-pwa"
+    "dev:spots": "npm run dev --prefix travel-spots-pwa",
+    "dev:space": "npm run dev --prefix space-odyssey-pwa"
   }
 }
