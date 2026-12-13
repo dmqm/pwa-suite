@@ -16,7 +16,7 @@ export const Navbar: React.FC = () => {
     <nav className="sidebar">
       <div className="brand">
         <div className="brand-logo">IH</div>
-        <span className="brand-name">ImageHub</span>
+        <span className="brand-name">图像工坊</span>
       </div>
       <ul className="nav-links">
         {navItems.map((item) => {

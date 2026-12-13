@@ -50,7 +50,7 @@ export const Settings: React.FC<SettingsProps> = ({ theme, setTheme }) => {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `我的物品_备份_${new Date().toISOString().split('T')[0]}.json`;
+      link.download = `收纳簿_备份_${new Date().toISOString().split('T')[0]}.json`;
       link.click();
       URL.revokeObjectURL(url);
     } catch (err) {

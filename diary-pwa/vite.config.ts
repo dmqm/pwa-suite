@@ -11,8 +11,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: '小日记',
-        short_name: '小日记',
+        name: '一页日记',
+        short_name: '一页日记',
         description: '本地优先的个人日记：文字、心情、天气与图片，数据只留在本机浏览器',
         lang: 'zh-CN',
         start_url: './',

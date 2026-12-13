@@ -82,7 +82,7 @@ export function backupToMarkdown(backup: BackupFile): string {
   });
 
   const lines: string[] = [
-    '# 小日记导出',
+    '# 一页日记导出',
     '',
     `> 导出时间：${new Date(backup.exportedAt).toLocaleString('zh-CN')}，共 ${entries.length} 条`,
     '',
@@ -170,7 +170,7 @@ function parsePhoto(value: unknown, index: number): ParsedPhoto {
 /** 完整校验备份结构；任何一项不合格都在写入前抛出，数据库不受影响。 */
 export function validateBackup(input: unknown): ParsedBackup {
   if (!isRecord(input)) throw new Error('备份内容不是 JSON 对象');
-  if (input.format !== BACKUP_FORMAT) throw new Error('这不是小日记的备份文件（format 不匹配）');
+  if (input.format !== BACKUP_FORMAT) throw new Error('这不是一页日记的备份文件（format 不匹配）');
   if (input.version !== BACKUP_VERSION) throw new Error(`不支持的备份版本：${String(input.version)}`);
   if (!Array.isArray(input.entries)) throw new Error('备份缺少 entries 列表');
   if (!Array.isArray(input.photos)) throw new Error('备份缺少 photos 列表');

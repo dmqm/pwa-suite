@@ -164,7 +164,7 @@ export const pwa = {
   showTestNotification() {
     if ('serviceWorker' in navigator && 'Notification' in window) {
       navigator.serviceWorker.ready.then(reg => {
-        reg.showNotification('小日常打卡开启成功！', {
+        reg.showNotification('小日常通知开启成功！', {
           body: '每天我都会按时提醒您进行习惯打卡哦 🌱',
           icon: APP_ICON,
           badge: './assets/icons/badge.png',

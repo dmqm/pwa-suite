@@ -4,6 +4,9 @@ import { Upload, Copy, Download, Heart, Check, ArrowLeft, Image as ImageIcon } f
 import { PRESET_IMAGES } from '../data/presets';
 
 
+// 画布文字统一走系统字体栈，与 index.css 的 --font-family 保持一致，避免依赖外部字体
+const FONT_STACK = 'system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
+
 interface AvatarFrame {
   id: string;
   name: string;
@@ -145,7 +148,7 @@ export const CreatorSpace: React.FC = () => {
   const [uploadImg, setUploadImg] = useState<string | null>(currentImage);
 
   // Watermark Settings
-  const [wmText, setWmText] = useState('ImageHub 版权声明');
+  const [wmText, setWmText] = useState('图像工坊 版权声明');
   const [wmColor, setWmColor] = useState('#ffffff');
   const [wmOpacity, setWmOpacity] = useState(0.4);
   const [wmSize, setWmSize] = useState(24);
@@ -199,7 +202,7 @@ export const CreatorSpace: React.FC = () => {
 
         // Configure text style
         ctx.fillStyle = wmColor;
-        ctx.font = `bold ${wmSize}px "Noto Sans SC", sans-serif`;
+        ctx.font = `bold ${wmSize}px ${FONT_STACK}`;
         ctx.textBaseline = 'middle';
         ctx.textAlign = 'center';
 
@@ -296,7 +299,7 @@ export const CreatorSpace: React.FC = () => {
         ctx.textAlign = 'center';
         
         // Date / Header
-        ctx.font = 'bold 15px "Outfit", sans-serif';
+        ctx.font = `bold 15px ${FONT_STACK}`;
         ctx.letterSpacing = '2px';
         ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
         ctx.fillText(quoteHeader.toUpperCase(), 300, 270);
@@ -311,7 +314,7 @@ export const CreatorSpace: React.FC = () => {
 
         // Quote Content (wrapped)
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 24px "Noto Sans SC", sans-serif';
+        ctx.font = `bold 24px ${FONT_STACK}`;
         ctx.textBaseline = 'middle';
         
         const wrapText = (text: string, x: number, y: number, maxWidth: number, lineHeight: number) => {
@@ -335,15 +338,15 @@ export const CreatorSpace: React.FC = () => {
 
         // Author
         ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
-        ctx.font = 'italic 16px "Noto Sans SC", sans-serif';
+        ctx.font = `italic 16px ${FONT_STACK}`;
         ctx.textAlign = 'right';
         ctx.fillText(`—— ${quoteAuthor}`, 480, 500);
 
         // App logo watermark at the bottom of poster
         ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
-        ctx.font = '13px "Outfit"';
+        ctx.font = `13px ${FONT_STACK}`;
         ctx.textAlign = 'center';
-        ctx.fillText('DESIGNED IN IMAGEHUB PWA', 300, 750);
+        ctx.fillText('DESIGNED IN 图像工坊', 300, 750);
         ctx.restore();
 
       } else if (activeTool === 'avatar') {

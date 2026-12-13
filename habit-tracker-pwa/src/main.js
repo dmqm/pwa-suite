@@ -35,7 +35,7 @@ async function bootstrap() {
       }
     }
 
-    console.log('☘️ 小日常打卡应用已就绪');
+    console.log('☘️ 小日常应用已就绪');
   } catch (err) {
     console.error('应用启动失败:', err);
     showBootError('应用启动异常：' + (err?.message || '未知错误'));

@@ -2,6 +2,9 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import { Laugh, Copy, Download, Heart, Check, Plus, Trash2, ArrowLeft } from 'lucide-react';
 
+// 画布文字统一走系统字体栈，与 index.css 的 --font-family 保持一致，避免依赖外部字体
+const FONT_STACK = 'system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
+
 interface MemeTemplate {
   id: string;
   name: string;
@@ -237,7 +240,7 @@ const drawStickerOnCanvas = (ctx: CanvasRenderingContext2D, sticker: MemeSticker
     ctx.fillStyle = '#000000';
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 4;
-    ctx.font = `bold ${size * 1.2}px "Noto Sans SC"`;
+    ctx.font = `bold ${size * 1.2}px ${FONT_STACK}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.strokeText('？', 0, 0);
@@ -328,7 +331,7 @@ export const MemeMaker: React.FC = () => {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = txt.color;
-        ctx.font = `900 ${txt.size}px "Noto Sans SC", "Outfit", "Impact", sans-serif`;
+        ctx.font = `900 ${txt.size}px ${FONT_STACK}`;
         
         if (txt.strokeWidth > 0) {
           ctx.strokeStyle = txt.strokeColor;

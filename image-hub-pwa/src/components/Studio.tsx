@@ -52,6 +52,19 @@ export const Studio: React.FC = () => {
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // 绘制请求序号：异步解码回调只有在仍是最新请求时才允许落笔，防止旧图覆盖新图
+  const drawSeqRef = useRef(0);
+
+  // 复位微调与滤镜参数（旋转、翻转、撤销、重做后共用，避免滤镜在已烘焙的帧上重复叠加）
+  const resetAdjustments = () => {
+    setBrightness(100);
+    setContrast(100);
+    setSaturation(100);
+    setBlur(0);
+    setHueRotate(0);
+    setSelectedFilter(FILTER_PRESETS[0]);
+    setPixelate(false);
+  };
 
   // Load Image onto Canvas
   const loadImageToCanvas = useCallback((src: string, resetSettings = false) => {
@@ -60,8 +73,10 @@ export const Studio: React.FC = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const seq = ++drawSeqRef.current;
     const img = new Image();
     img.onload = () => {
+      if (seq !== drawSeqRef.current) return;
       // 参数复位放在图片解码后执行，避免在 effect 中同步 setState
       if (resetSettings) {
         setBrightness(100);
@@ -119,8 +134,16 @@ export const Studio: React.FC = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const seq = ++drawSeqRef.current;
     const img = new Image();
     img.onload = () => {
+      // 过期请求（例如快速连点撤销）直接丢弃
+      if (seq !== drawSeqRef.current) return;
+      // 撤销/重做后画布尺寸可能与历史帧不一致，统一以历史帧尺寸为准
+      if (canvas.width !== img.width || canvas.height !== img.height) {
+        canvas.width = img.width;
+        canvas.height = img.height;
+      }
       ctx.save();
       // Clear canvas
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -172,6 +195,31 @@ export const Studio: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 依赖列表即全部调参状态，见上方说明
   }, [brightness, contrast, saturation, blur, hueRotate, selectedFilter, pixelate, pixelSize]);
 
+  // 撤销/重做：以 historyIdx 为触发源，把目标历史帧重绘到画布。
+  // 每次绘制都占用一个序号，异步解码完成时若已不是最新请求则丢弃，避免快速连点时旧帧盖住新帧。
+  useEffect(() => {
+    if (historyIdx < 0) return;
+    const frame = history[historyIdx];
+    if (!frame) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const seq = ++drawSeqRef.current;
+    const img = new Image();
+    img.onload = () => {
+      if (seq !== drawSeqRef.current) return;
+      canvas.width = img.width;
+      canvas.height = img.height;
+      canvas.style.filter = 'none';
+      ctx.filter = 'none';
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0);
+    };
+    img.src = frame;
+  }, [history, historyIdx]);
+
   // Push new state to history stack (for drawing, rotation, crop)
   const pushHistoryState = (dataUrl: string) => {
     const newHistory = history.slice(0, historyIdx + 1);
@@ -183,12 +231,15 @@ export const Studio: React.FC = () => {
   // Undo/Redo
   const handleUndo = () => {
     if (historyIdx > 0) {
+      // 历史帧已烘焙像素，撤销时先复位滤镜参数，避免叠加产生双重滤镜
+      resetAdjustments();
       setHistoryIdx(historyIdx - 1);
     }
   };
 
   const handleRedo = () => {
     if (historyIdx < history.length - 1) {
+      resetAdjustments();
       setHistoryIdx(historyIdx + 1);
     }
   };
@@ -235,13 +286,7 @@ export const Studio: React.FC = () => {
         pushHistoryState(rotatedDataUrl);
         
         // Reset temporary sliders since they are now baked into the rotated state
-        setBrightness(100);
-        setContrast(100);
-        setSaturation(100);
-        setBlur(0);
-        setHueRotate(0);
-        setSelectedFilter(FILTER_PRESETS[0]);
-        setPixelate(false);
+        resetAdjustments();
       }
     };
     img.src = canvas.toDataURL();
@@ -271,13 +316,7 @@ export const Studio: React.FC = () => {
       pushHistoryState(flippedDataUrl);
       
       // Reset temporary sliders
-      setBrightness(100);
-      setContrast(100);
-      setSaturation(100);
-      setBlur(0);
-      setHueRotate(0);
-      setSelectedFilter(FILTER_PRESETS[0]);
-      setPixelate(false);
+      resetAdjustments();
     };
     img.src = canvas.toDataURL();
   };

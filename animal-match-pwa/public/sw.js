@@ -1,4 +1,4 @@
-/* 动物消除 Service Worker
+/* 喵汪消消乐 Service Worker
  * - 导航：network-first，3 秒时限覆盖响应体；成功时同时刷新离线壳（`./` 与 `./index.html` 两个键）
  * - 静态资源：cache-first；未命中时回源自愈，避免一次 5xx 之后永久毒化
  * - 预缓存：install / activate / 每次导航都会补抓缺失条目，服务器恢复后能自己补齐
@@ -181,7 +181,7 @@ self.addEventListener('activate', (event) => {
 
 function offlineResponse() {
   return new Response(
-    '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>动物消除</title></head><body style="font-family:-apple-system,sans-serif;background:#141019;color:#f6f1ea;padding:24px;text-align:center"><p>本地缓存未就绪</p><p style="color:#a99fb3;font-size:14px">请联网打开一次，等棋盘出现后再断网。</p><button onclick="location.reload()" style="margin-top:16px;padding:10px 20px">重试</button></body></html>',
+    '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>喵汪消消乐</title></head><body style="font-family:-apple-system,sans-serif;background:#141019;color:#f6f1ea;padding:24px;text-align:center"><p>本地缓存未就绪</p><p style="color:#a99fb3;font-size:14px">请联网打开一次，等棋盘出现后再断网。</p><button onclick="location.reload()" style="margin-top:16px;padding:10px 20px">重试</button></body></html>',
     { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
   );
 }

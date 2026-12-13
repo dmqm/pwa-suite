@@ -59,7 +59,7 @@ export const SettingsPanel: React.FC = () => {
       } else {
         setImportStatus('error');
         setTimeout(() => setImportStatus('idle'), 2000);
-        alert('导入失败！请确保上传了正确的 ImageHub 备份文件。');
+        alert('导入失败！请确保上传了正确的图像工坊备份文件。');
       }
     };
     reader.readAsText(file);

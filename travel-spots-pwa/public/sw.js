@@ -1,4 +1,4 @@
-/* 全国景点收集 Service Worker — Cache 优先（离线可用），构建时由 vite 插件生成 sw-precache.js */
+/* 山河集章 Service Worker — Cache 优先（离线可用），构建时由 vite 插件生成 sw-precache.js */
 
 importScripts('sw-precache.js');
 
@@ -102,7 +102,7 @@ self.addEventListener('activate', (event) => {
 
 function offlineResponse() {
   return new Response(
-    '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>全国景点收集</title></head><body style="font-family:-apple-system,sans-serif;background:#0f1f19;color:#f2f6f3;padding:24px;text-align:center"><p>本地缓存未就绪</p><p style="color:#9ab3a7;font-size:14px">请联网打开一次，等景点列表出现后再断网。</p><button onclick="location.reload()" style="margin-top:16px;padding:10px 20px">重试</button></body></html>',
+    '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>山河集章</title></head><body style="font-family:-apple-system,sans-serif;background:#0f1f19;color:#f2f6f3;padding:24px;text-align:center"><p>本地缓存未就绪</p><p style="color:#9ab3a7;font-size:14px">请联网打开一次，等景点列表出现后再断网。</p><button onclick="location.reload()" style="margin-top:16px;padding:10px 20px">重试</button></body></html>',
     { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
   );
 }

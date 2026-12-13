@@ -1,7 +1,7 @@
 {
   "name": "应用中心 - PWA Hub",
   "short_name": "应用中心",
-  "description": "聚合小日常、我的物品、ImageHub 等本地 PWA 应用的一站式入口",
+  "description": "聚合小日常、收纳簿、图像工坊等本地 PWA 应用的一站式入口",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

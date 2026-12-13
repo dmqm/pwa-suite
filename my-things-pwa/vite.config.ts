@@ -11,8 +11,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: '我的物品',
-        short_name: '我的物品',
+        name: '收纳簿',
+        short_name: '收纳簿',
         description: '渐进式个人物品与清单整理工具 (PWA)',
         theme_color: '#ffffff',
         background_color: '#f2f2f7',

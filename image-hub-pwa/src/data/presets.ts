@@ -15,21 +15,29 @@ export const PRESET_IMAGES: PresetImage[] = [
   {
     id: 'preset_sunset',
     url: createSvgUrl(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="100%" height="100%">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
         <defs>
-          <linearGradient id="sunset-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <radialGradient id="sunset-grad">
             <stop offset="0%" stop-color="#ff453a" />
-            <stop offset="50%" stop-color="#ff9f0a" />
-            <stop offset="100%" stop-color="#bf5af2" />
-          </linearGradient>
-          <filter id="blur-effect">
-            <feGaussianBlur stdDeviation="60" />
-          </filter>
+            <stop offset="45%" stop-color="#ff9f0a" />
+            <stop offset="85%" stop-color="#bf5af2" stop-opacity="0.6" />
+            <stop offset="100%" stop-color="#bf5af2" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="sunset-halo">
+            <stop offset="0%" stop-color="#ff2d55" />
+            <stop offset="55%" stop-color="#ff2d55" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#ff2d55" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="sunset-core">
+            <stop offset="0%" stop-color="#ffd60a" />
+            <stop offset="55%" stop-color="#ffd60a" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#ffd60a" stop-opacity="0" />
+          </radialGradient>
         </defs>
         <rect width="100%" height="100%" fill="#1a0b2e" />
-        <circle cx="200" cy="200" r="250" fill="url(#sunset-grad)" filter="url(#blur-effect)" opacity="0.8" />
-        <circle cx="600" cy="400" r="300" fill="#ff2d55" filter="url(#blur-effect)" opacity="0.6" />
-        <circle cx="400" cy="300" r="150" fill="#ffd60a" filter="url(#blur-effect)" opacity="0.5" />
+        <circle cx="200" cy="200" r="250" fill="url(#sunset-grad)" opacity="0.8" />
+        <circle cx="600" cy="400" r="300" fill="url(#sunset-halo)" opacity="0.6" />
+        <circle cx="400" cy="300" r="150" fill="url(#sunset-core)" opacity="0.5" />
         <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="48" fill="rgba(255,255,255,0.15)">SUNSET GLOW</text>
       </svg>
     `),
@@ -40,20 +48,23 @@ export const PRESET_IMAGES: PresetImage[] = [
   {
     id: 'preset_ocean',
     url: createSvgUrl(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="100%" height="100%">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
         <defs>
-          <linearGradient id="ocean-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+          <radialGradient id="ocean-grad">
             <stop offset="0%" stop-color="#0a84ff" />
-            <stop offset="60%" stop-color="#64d2ff" />
-            <stop offset="100%" stop-color="#0df5e3" />
-          </linearGradient>
-          <filter id="ocean-blur">
-            <feGaussianBlur stdDeviation="80" />
-          </filter>
+            <stop offset="55%" stop-color="#64d2ff" />
+            <stop offset="85%" stop-color="#0df5e3" stop-opacity="0.6" />
+            <stop offset="100%" stop-color="#0df5e3" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="ocean-halo">
+            <stop offset="0%" stop-color="#30d158" />
+            <stop offset="55%" stop-color="#30d158" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#30d158" stop-opacity="0" />
+          </radialGradient>
         </defs>
         <rect width="100%" height="100%" fill="#051c33" />
-        <circle cx="300" cy="400" r="280" fill="url(#ocean-grad)" filter="url(#ocean-blur)" opacity="0.75" />
-        <circle cx="500" cy="150" r="200" fill="#30d158" filter="url(#ocean-blur)" opacity="0.4" />
+        <circle cx="300" cy="400" r="280" fill="url(#ocean-grad)" opacity="0.75" />
+        <circle cx="500" cy="150" r="200" fill="url(#ocean-halo)" opacity="0.4" />
         <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="48" fill="rgba(255,255,255,0.12)">DEEP OCEAN</text>
       </svg>
     `),
@@ -64,16 +75,28 @@ export const PRESET_IMAGES: PresetImage[] = [
   {
     id: 'preset_cyberpunk',
     url: createSvgUrl(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="100%" height="100%">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
         <defs>
-          <filter id="neon-glow">
-            <feGaussianBlur stdDeviation="90" />
-          </filter>
+          <radialGradient id="neon-purple">
+            <stop offset="0%" stop-color="#bf5af2" />
+            <stop offset="55%" stop-color="#bf5af2" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#bf5af2" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="neon-pink">
+            <stop offset="0%" stop-color="#ff375f" />
+            <stop offset="55%" stop-color="#ff375f" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#ff375f" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="neon-indigo">
+            <stop offset="0%" stop-color="#5e5ce6" />
+            <stop offset="55%" stop-color="#5e5ce6" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#5e5ce6" stop-opacity="0" />
+          </radialGradient>
         </defs>
         <rect width="100%" height="100%" fill="#030008" />
-        <ellipse cx="250" cy="300" rx="200" ry="350" fill="#bf5af2" filter="url(#neon-glow)" opacity="0.7" />
-        <ellipse cx="550" cy="300" rx="250" ry="200" fill="#ff375f" filter="url(#neon-glow)" opacity="0.6" />
-        <circle cx="400" cy="200" r="150" fill="#5e5ce6" filter="url(#neon-glow)" opacity="0.8" />
+        <ellipse cx="250" cy="300" rx="200" ry="350" fill="url(#neon-purple)" opacity="0.7" />
+        <ellipse cx="550" cy="300" rx="250" ry="200" fill="url(#neon-pink)" opacity="0.6" />
+        <circle cx="400" cy="200" r="150" fill="url(#neon-indigo)" opacity="0.8" />
         <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="48" fill="rgba(255,255,255,0.18)">CYBERPUNK NEON</text>
       </svg>
     `),
@@ -84,16 +107,28 @@ export const PRESET_IMAGES: PresetImage[] = [
   {
     id: 'preset_forest',
     url: createSvgUrl(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="100%" height="100%">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
         <defs>
-          <filter id="forest-blur">
-            <feGaussianBlur stdDeviation="70" />
-          </filter>
+          <radialGradient id="forest-green">
+            <stop offset="0%" stop-color="#30d158" />
+            <stop offset="55%" stop-color="#30d158" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#30d158" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="forest-lime">
+            <stop offset="0%" stop-color="#acfd43" />
+            <stop offset="55%" stop-color="#acfd43" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#acfd43" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="forest-teal">
+            <stop offset="0%" stop-color="#00a389" />
+            <stop offset="55%" stop-color="#00a389" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#00a389" stop-opacity="0" />
+          </radialGradient>
         </defs>
         <rect width="100%" height="100%" fill="#02140d" />
-        <circle cx="350" cy="350" r="300" fill="#30d158" filter="url(#forest-blur)" opacity="0.65" />
-        <circle cx="550" cy="200" r="220" fill="#acfd43" filter="url(#forest-blur)" opacity="0.45" />
-        <circle cx="200" cy="150" r="180" fill="#00a389" filter="url(#forest-blur)" opacity="0.5" />
+        <circle cx="350" cy="350" r="300" fill="url(#forest-green)" opacity="0.65" />
+        <circle cx="550" cy="200" r="220" fill="url(#forest-lime)" opacity="0.45" />
+        <circle cx="200" cy="150" r="180" fill="url(#forest-teal)" opacity="0.5" />
         <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="48" fill="rgba(255,255,255,0.1)">FOREST MIST</text>
       </svg>
     `),
@@ -104,16 +139,28 @@ export const PRESET_IMAGES: PresetImage[] = [
   {
     id: 'preset_desert',
     url: createSvgUrl(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="100%" height="100%">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
         <defs>
-          <filter id="desert-blur">
-            <feGaussianBlur stdDeviation="80" />
-          </filter>
+          <radialGradient id="desert-orange">
+            <stop offset="0%" stop-color="#ff9f0a" />
+            <stop offset="55%" stop-color="#ff9f0a" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#ff9f0a" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="desert-yellow">
+            <stop offset="0%" stop-color="#ffd60a" />
+            <stop offset="55%" stop-color="#ffd60a" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#ffd60a" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="desert-red">
+            <stop offset="0%" stop-color="#ff453a" />
+            <stop offset="55%" stop-color="#ff453a" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#ff453a" stop-opacity="0" />
+          </radialGradient>
         </defs>
         <rect width="100%" height="100%" fill="#1f1402" />
-        <circle cx="400" cy="400" r="300" fill="#ff9f0a" filter="url(#desert-blur)" opacity="0.7" />
-        <circle cx="250" cy="200" r="200" fill="#ffd60a" filter="url(#desert-blur)" opacity="0.5" />
-        <circle cx="600" cy="250" r="150" fill="#ff453a" filter="url(#desert-blur)" opacity="0.4" />
+        <circle cx="400" cy="400" r="300" fill="url(#desert-orange)" opacity="0.7" />
+        <circle cx="250" cy="200" r="200" fill="url(#desert-yellow)" opacity="0.5" />
+        <circle cx="600" cy="250" r="150" fill="url(#desert-red)" opacity="0.4" />
         <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="48" fill="rgba(255,255,255,0.15)">GOLDEN DESERT</text>
       </svg>
     `),
@@ -124,16 +171,28 @@ export const PRESET_IMAGES: PresetImage[] = [
   {
     id: 'preset_aurora',
     url: createSvgUrl(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="100%" height="100%">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
         <defs>
-          <filter id="aurora-blur">
-            <feGaussianBlur stdDeviation="75" />
-          </filter>
+          <radialGradient id="aurora-green">
+            <stop offset="0%" stop-color="#30d158" />
+            <stop offset="55%" stop-color="#30d158" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#30d158" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="aurora-blue">
+            <stop offset="0%" stop-color="#0a84ff" />
+            <stop offset="55%" stop-color="#0a84ff" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#0a84ff" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="aurora-purple">
+            <stop offset="0%" stop-color="#bf5af2" />
+            <stop offset="55%" stop-color="#bf5af2" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#bf5af2" stop-opacity="0" />
+          </radialGradient>
         </defs>
         <rect width="100%" height="100%" fill="#07021c" />
-        <ellipse cx="400" cy="200" rx="350" ry="100" fill="#30d158" filter="url(#aurora-blur)" opacity="0.6" />
-        <ellipse cx="300" cy="350" rx="280" ry="120" fill="#0a84ff" filter="url(#aurora-blur)" opacity="0.5" />
-        <circle cx="600" cy="300" r="180" fill="#bf5af2" filter="url(#aurora-blur)" opacity="0.5" />
+        <ellipse cx="400" cy="200" rx="350" ry="100" fill="url(#aurora-green)" opacity="0.6" />
+        <ellipse cx="300" cy="350" rx="280" ry="120" fill="url(#aurora-blue)" opacity="0.5" />
+        <circle cx="600" cy="300" r="180" fill="url(#aurora-purple)" opacity="0.5" />
         <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="48" fill="rgba(255,255,255,0.12)">AURORA BOREALIS</text>
       </svg>
     `),
@@ -144,16 +203,28 @@ export const PRESET_IMAGES: PresetImage[] = [
   {
     id: 'preset_cosmic',
     url: createSvgUrl(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="100%" height="100%">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
         <defs>
-          <filter id="cosmic-blur">
-            <feGaussianBlur stdDeviation="90" />
-          </filter>
+          <radialGradient id="cosmic-indigo">
+            <stop offset="0%" stop-color="#5e5ce6" />
+            <stop offset="55%" stop-color="#5e5ce6" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#5e5ce6" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="cosmic-purple">
+            <stop offset="0%" stop-color="#bf5af2" />
+            <stop offset="55%" stop-color="#bf5af2" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#bf5af2" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="cosmic-red">
+            <stop offset="0%" stop-color="#ff375f" />
+            <stop offset="55%" stop-color="#ff375f" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#ff375f" stop-opacity="0" />
+          </radialGradient>
         </defs>
         <rect width="100%" height="100%" fill="#020205" />
-        <circle cx="200" cy="150" r="150" fill="#5e5ce6" filter="url(#cosmic-blur)" opacity="0.5" />
-        <circle cx="650" cy="450" r="220" fill="#bf5af2" filter="url(#cosmic-blur)" opacity="0.4" />
-        <ellipse cx="400" cy="300" rx="150" ry="80" fill="#ff375f" filter="url(#cosmic-blur)" opacity="0.3" />
+        <circle cx="200" cy="150" r="150" fill="url(#cosmic-indigo)" opacity="0.5" />
+        <circle cx="650" cy="450" r="220" fill="url(#cosmic-purple)" opacity="0.4" />
+        <ellipse cx="400" cy="300" rx="150" ry="80" fill="url(#cosmic-red)" opacity="0.3" />
         <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="48" fill="rgba(255,255,255,0.08)">COSMIC VOID</text>
       </svg>
     `),
@@ -164,16 +235,28 @@ export const PRESET_IMAGES: PresetImage[] = [
   {
     id: 'preset_sakura',
     url: createSvgUrl(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="100%" height="100%">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
         <defs>
-          <filter id="sakura-blur">
-            <feGaussianBlur stdDeviation="60" />
-          </filter>
+          <radialGradient id="sakura-pink">
+            <stop offset="0%" stop-color="#ff2d55" />
+            <stop offset="55%" stop-color="#ff2d55" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#ff2d55" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="sakura-light">
+            <stop offset="0%" stop-color="#ffb3c6" />
+            <stop offset="55%" stop-color="#ffb3c6" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#ffb3c6" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="sakura-rose">
+            <stop offset="0%" stop-color="#ff6b8b" />
+            <stop offset="55%" stop-color="#ff6b8b" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#ff6b8b" stop-opacity="0" />
+          </radialGradient>
         </defs>
         <rect width="100%" height="100%" fill="#29121a" />
-        <circle cx="300" cy="250" r="200" fill="#ff2d55" filter="url(#sakura-blur)" opacity="0.6" />
-        <circle cx="500" cy="350" r="250" fill="#ffb3c6" filter="url(#sakura-blur)" opacity="0.7" />
-        <circle cx="400" cy="150" r="100" fill="#ff6b8b" filter="url(#sakura-blur)" opacity="0.5" />
+        <circle cx="300" cy="250" r="200" fill="url(#sakura-pink)" opacity="0.6" />
+        <circle cx="500" cy="350" r="250" fill="url(#sakura-light)" opacity="0.7" />
+        <circle cx="400" cy="150" r="100" fill="url(#sakura-rose)" opacity="0.5" />
         <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="48" fill="rgba(255,255,255,0.15)">SAKURA DREAMS</text>
       </svg>
     `),

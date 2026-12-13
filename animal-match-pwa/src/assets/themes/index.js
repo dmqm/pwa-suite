@@ -45,7 +45,7 @@ export function normalizeThemes(list) {
   for (const theme of list || []) {
     const error = validateTheme(theme);
     if (error) {
-      console.warn('[动物消除] 忽略非法主题:', error);
+      console.warn('[喵汪消消乐] 忽略非法主题:', error);
       continue;
     }
     valid.push(theme);

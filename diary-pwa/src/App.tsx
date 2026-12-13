@@ -40,7 +40,7 @@ export function App() {
     <div className="app-shell">
       <header className="app-header">
         <div>
-          <h1 className="app-title">小日记</h1>
+          <h1 className="app-title">一页日记</h1>
           <p className="app-subtitle">
             {formatDateCN(today)} {weekdayCN(today)} · 数据只存本机
           </p>

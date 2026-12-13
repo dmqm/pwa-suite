@@ -172,7 +172,7 @@ export const ui = {
         a.href = url;
         
         const suffix = isEncrypted ? '_encrypted' : '';
-        a.download = `小日常打卡数据备份${suffix}_${formatDate(new Date())}.json`;
+        a.download = `小日常数据备份${suffix}_${formatDate(new Date())}.json`;
         a.click();
         URL.revokeObjectURL(url);
       });

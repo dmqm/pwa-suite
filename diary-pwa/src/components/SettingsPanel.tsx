@@ -81,7 +81,7 @@ export function SettingsPanel() {
     try {
       const backup = await buildBackup();
       downloadFile(
-        `小日记备份-${todayISO()}.json`,
+        `一页日记备份-${todayISO()}.json`,
         'application/json',
         JSON.stringify(backup, null, 2),
       );
@@ -102,7 +102,7 @@ export function SettingsPanel() {
     try {
       const backup = await buildBackup();
       downloadFile(
-        `小日记导出-${todayISO()}.md`,
+        `一页日记导出-${todayISO()}.md`,
         'text/markdown',
         backupToMarkdown(backup),
       );
@@ -196,7 +196,7 @@ export function SettingsPanel() {
           />
         </div>
         <p className="settings-warning">
-          限制：应用关闭时无法后台提醒。提醒只会在「小日记」处于打开状态（含安装到桌面后打开）时检查并弹出通知，请不要把它当作闹钟使用。
+          限制：应用关闭时无法后台提醒。提醒只会在「一页日记」处于打开状态（含安装到桌面后打开）时检查并弹出通知，请不要把它当作闹钟使用。
         </p>
       </div>
 
@@ -241,7 +241,7 @@ export function SettingsPanel() {
       <div className="settings-card">
         <h2 className="settings-title">关于</h2>
         <p className="settings-desc">
-          小日记是一个本地优先的 PWA。所有日记、标签与图片只保存在本机浏览器的 IndexedDB 中，不会上传到任何服务器，也不需要账号。
+          一页日记是一个本地优先的 PWA。所有日记、标签与图片只保存在本机浏览器的 IndexedDB 中，不会上传到任何服务器，也不需要账号。
         </p>
         <p className="settings-desc">数据只存在当前浏览器：换浏览器、换设备或清除站点数据都会丢失，请定期导出 JSON 备份。</p>
       </div>
