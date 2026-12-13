@@ -1,0 +1,27 @@
+{
+  "id": "three-body-explorer-local",
+  "name": "三体 · 纪元回响",
+  "short_name": "纪元回响",
+  "description": "沿《三体》三部曲的时间线探索、解谜并收集档案：本地存档、离线可玩。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#05070d",
+  "theme_color": "#05070d",
+  "orientation": "any",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

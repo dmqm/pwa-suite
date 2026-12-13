@@ -14,6 +14,7 @@
     "build:space": "npm run build --prefix space-odyssey-pwa",
     "build:video": "npm run build --prefix video-log-pwa",
     "build:health": "npm run build --prefix health-log-pwa",
+    "build:three-body": "npm run build --prefix three-body-pwa",
     "dev:habit": "npm run dev --prefix habit-tracker-pwa",
     "dev:image": "npm run dev --prefix image-hub-pwa",
     "dev:things": "npm run dev --prefix my-things-pwa",
@@ -22,6 +23,7 @@
     "dev:spots": "npm run dev --prefix travel-spots-pwa",
     "dev:space": "npm run dev --prefix space-odyssey-pwa",
     "dev:video": "npm run dev --prefix video-log-pwa",
-    "dev:health": "npm run dev --prefix health-log-pwa"
+    "dev:health": "npm run dev --prefix health-log-pwa",
+    "dev:three-body": "npm run dev --prefix three-body-pwa"
   }
 }

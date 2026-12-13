@@ -18,6 +18,7 @@
 | 太空奥德赛 | https://dmqm.github.io/pwa-suite/space-odyssey-pwa/ |
 | 光影簿 | https://dmqm.github.io/pwa-suite/video-log-pwa/ |
 | 健康簿 | https://dmqm.github.io/pwa-suite/health-log-pwa/ |
+| 三体 · 纪元回响 | https://dmqm.github.io/pwa-suite/three-body-pwa/ |
 
 ## 包含的应用
 
@@ -32,6 +33,7 @@
 | 太空奥德赛 | `space-odyssey-pwa/` | 星舰／阿波罗 11 号／暴风雪号三关分阶段 3D 任务（three.js + TS，程序化场景，离线可玩） |
 | 光影簿 | `video-log-pwa/` | 本地优先的影视记录与年度统计（电影/剧集、追剧进度、评分短评，数据只存本机，离线可用） |
 | 健康簿 | `health-log-pwa/` | 本地优先的健康记录与梳理（指标趋势、语音日志、自动周报，数据只存本机，离线可用） |
+| 三体 · 纪元回响 | `three-body-pwa/` | 《三体》三部曲主题叙事探索（六大纪元、三类解谜、43 条档案图鉴，本地存档，离线可玩） |
 
 > `everyday-habit-pwa`（极简版习惯打卡）功能与 `habit-tracker-pwa` 重叠，未纳入本仓库。
 
@@ -54,7 +56,7 @@ pwa-suite/
 ├── manifest.json / sw.js   # 门户 PWA（安装图标仍为 SVG，不生成 PNG）
 ├── css/ js/
 ├── icons/                  # 门户图标：icon.svg + icon-maskable.svg
-│   └── apps/               # 9 个应用的 96×96 SVG 图标
+│   └── apps/               # 10 个应用的 96×96 SVG 图标
 ├── scripts/build-site.sh   # 统一构建脚本
 ├── habit-tracker-pwa/      # 子应用源码
 ├── image-hub-pwa/
@@ -65,6 +67,7 @@ pwa-suite/
 ├── space-odyssey-pwa/
 ├── video-log-pwa/
 ├── health-log-pwa/
+├── three-body-pwa/
 └── .github/workflows/deploy.yml
 ```
 

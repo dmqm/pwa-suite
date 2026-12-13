@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>三体 · 纪元回响</title>
+  <meta name="description" content="沿《三体》三部曲的时间线探索、解谜并收集档案：序章与五个纪元、三类交互、图鉴收集，本地存档，离线可玩。">
+  <meta name="theme-color" content="#05070d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="纪元回响">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+</head>
+<body>
+  <div class="app" id="app"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <noscript>
+    <div style="padding: 24px; color: #e8eef9; text-align: center">
+      这个应用需要启用 JavaScript 才能运行。
+    </div>
+  </noscript>
+
+  <script type="module" src="./src/main.js"></script>
+  <script>
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      navigator.serviceWorker
+        .register(new URL('./sw.js', document.baseURI).href, { updateViaCache: 'none' })
+        .catch(function () {});
+    })();
+  </script>
+</body>
+</html>

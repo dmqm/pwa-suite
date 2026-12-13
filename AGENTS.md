@@ -1,6 +1,6 @@
 # AGENTS.md
 
-`pwa-suite` 是「1 个静态门户 + 9 个独立 Vite 子应用」的 **假 monorepo**：没有 npm workspaces、没有根级依赖、没有测试套件。根目录只负责聚合与部署，各子应用彼此独立。
+`pwa-suite` 是「1 个静态门户 + 10 个独立 Vite 子应用」的 **假 monorepo**：没有 npm workspaces、没有根级依赖、没有测试套件。根目录只负责聚合与部署，各子应用彼此独立。
 
 ## 关键事实（先看这些）
 
@@ -25,6 +25,7 @@
 | `space-odyssey-pwa/` | 太空奥德赛；星舰/阿波罗/暴风雪三关分阶段 3D 任务，构建含 `tsc -b` | 无 React · three.js + TS + Vite 8 |
 | `video-log-pwa/` | 光影簿；电影/剧集记录、追剧进度、年度统计，构建含 `tsc -b` | React 19 + TS + Vite 8 + Dexie |
 | `health-log-pwa/` | 健康簿；指标趋势、语音日志（系统输入法）、规则汇总与可选 AI 摘要，构建含 `tsc -b` | React 19 + TS + Vite 8 + Dexie |
+| `three-body-pwa/` | 三体 · 纪元回响；六大纪元叙事解谜与 43 条档案图鉴，**单文件构建** | Vite 5 + 原生 JS |
 
 ## 常用命令
 
@@ -37,6 +38,7 @@ npm run dev:animal    # → animal-match-pwa
 npm run dev:space     # → space-odyssey-pwa
 npm run dev:video     # → video-log-pwa
 npm run dev:health    # → health-log-pwa
+npm run dev:three-body # → three-body-pwa
 
 # 单应用构建（推荐用于验证；my-things / image-hub / space-odyssey / video-log / health-log 会用 tsc -b 做类型检查）
 npm --prefix my-things-pwa run build
@@ -46,6 +48,7 @@ npm --prefix animal-match-pwa run build
 npm --prefix space-odyssey-pwa run build
 npm --prefix video-log-pwa run build
 npm --prefix health-log-pwa run build
+npm --prefix three-body-pwa run build
 
 # lint 只存在于四个 React 应用（space-odyssey 的 `lint` 脚本就是 `tsc -b`）
 npm --prefix my-things-pwa run lint
@@ -60,6 +63,7 @@ python -m http.server 8000   # 打开 http://localhost:8000/
 - `habit-tracker-pwa` 的 `npm run start` / `preview` 用 **8787** 端口，和同级工作区的 `agent-gateway` 冲突（它也是 8787）。要预览习惯应用先确认 8787 空闲。
 - `animal-match-pwa` 的 `preview` 用 **8789**，dev 端口与其他子应用一样是 5173（一次只能起一个）。
 - `space-odyssey-pwa` 与 `travel-spots-pwa` 的 `preview` 都用 **8791**（space-odyssey 还要求 `strictPort`），两个同时预览会撞端口；space-odyssey 的 dev 端口同样是 5173。
+- `three-body-pwa` 的 `preview` 用 **8793**，dev 端口同样是 5173。
 - `_site/` 与各 `dist/` 都是 gitignore 的构建产物，不要提交、不要手改（尤其 `dist/` 里的 `sw-precache.js` 由 `habit-tracker-pwa/vite.config.js` 的 `closeBundle` 生成）。
 
 ## 部署（GitHub Pages）
@@ -80,5 +84,5 @@ python -m http.server 8000   # 打开 http://localhost:8000/
 
 ## 服务缓存
 
-- 门户 `sw.js` 是 stale-while-revalidate，`CACHE_NAME = 'pwa-hub-v9'`：**改了门户 `css/`、`js/`、`index.html` 要递增这个版本号**，否则老缓存不失效。`SUB_APPS` 里列出的子应用路径会被门户 SW 直接放行（不接管子应用自己的缓存）。
+- 门户 `sw.js` 是 stale-while-revalidate，`CACHE_NAME = 'pwa-hub-v13'`：**改了门户 `css/`、`js/`、`index.html` 要递增这个版本号**，否则老缓存不失效。`SUB_APPS` 里列出的子应用路径会被门户 SW 直接放行（不接管子应用自己的缓存）。
 - 各子应用的 SW 由自身构建生成（habit 是 cache-only；my-things 用 `vite-plugin-pwa` 自动更新），不要在门户层去改它们。

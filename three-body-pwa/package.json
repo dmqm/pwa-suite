@@ -1,0 +1,17 @@
+{
+  "name": "three-body-pwa",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "三体 · 纪元回响：叙事解谜与图鉴收集探索游戏（原生 JS + 单文件构建）",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 8793 --host",
+    "verify:content": "node scripts/verify-content.mjs"
+  },
+  "devDependencies": {
+    "vite": "^5.2.11",
+    "vite-plugin-singlefile": "^2.3.3"
+  }
+}

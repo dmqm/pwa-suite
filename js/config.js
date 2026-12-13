@@ -114,5 +114,17 @@ export const APPS = [
     emoji: '💚',
     dock: false,
     tags: ['健康', '记录']
+  },
+  {
+    id: 'three-body',
+    name: '三体 · 纪元回响',
+    subtitle: '叙事解谜探索',
+    description: '六大纪元 · 三类谜题 · 档案图鉴',
+    url: './three-body-pwa/',
+    color: '#5FD4FF',
+    icon: './icons/apps/three-body.svg',
+    emoji: '🌌',
+    dock: false,
+    tags: ['探索', '解谜']
   }
 ];

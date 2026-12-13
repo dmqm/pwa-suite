@@ -1,0 +1,5 @@
+node_modules/
+dist/
+
+# 并行调试的临时截图/脚本
+.tmp-*
