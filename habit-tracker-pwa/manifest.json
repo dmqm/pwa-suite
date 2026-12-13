@@ -1,6 +1,6 @@
 {
   "id": "habit-tracker-local",
-  "name": "小日常打卡",
+  "name": "小日常",
   "short_name": "小日常",
   "description": "纯本地习惯打卡：无服务器，加载一次后可断网使用。",
   "start_url": "./index.html",

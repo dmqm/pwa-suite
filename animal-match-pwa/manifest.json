@@ -1,7 +1,7 @@
 {
   "id": "animal-match-local",
-  "name": "动物消除",
-  "short_name": "动物消除",
+  "name": "喵汪消消乐",
+  "short_name": "喵汪消消乐",
   "description": "猫狗主题交换式三消：无尽关卡、本地存档、离线可玩。",
   "start_url": "./index.html",
   "scope": "./",

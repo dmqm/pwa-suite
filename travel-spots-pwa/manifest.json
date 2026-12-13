@@ -1,7 +1,7 @@
 {
   "id": "travel-spots-local",
-  "name": "全国景点收集",
-  "short_name": "景点收集",
+  "name": "山河集章",
+  "short_name": "山河集章",
   "description": "内置全国 5A 景区目录，记录到访状态、笔记与成就，纯本地、可离线。",
   "start_url": "./index.html",
   "scope": "./",
