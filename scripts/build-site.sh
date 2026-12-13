@@ -26,6 +26,7 @@ build_app "diary-pwa"
 build_app "animal-match-pwa"
 build_app "travel-spots-pwa"
 build_app "space-odyssey-pwa"
+build_app "video-log-pwa"
 
 echo "==> 构建完成: $SITE"
 find "$SITE" -maxdepth 2 -type f | head -20

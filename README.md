@@ -9,31 +9,33 @@
 | 入口 | 地址 |
 |------|------|
 | **应用中心（门户）** | https://dmqm.github.io/pwa-suite/ |
-| 小日常打卡 | https://dmqm.github.io/pwa-suite/habit-tracker-pwa/ |
-| 我的物品 | https://dmqm.github.io/pwa-suite/my-things-pwa/ |
-| ImageHub | https://dmqm.github.io/pwa-suite/image-hub-pwa/ |
-| 小日记 | https://dmqm.github.io/pwa-suite/diary-pwa/ |
-| 动物消除 | https://dmqm.github.io/pwa-suite/animal-match-pwa/ |
-| 全国景点收集 | https://dmqm.github.io/pwa-suite/travel-spots-pwa/ |
+| 小日常 | https://dmqm.github.io/pwa-suite/habit-tracker-pwa/ |
+| 收纳簿 | https://dmqm.github.io/pwa-suite/my-things-pwa/ |
+| 图像工坊 | https://dmqm.github.io/pwa-suite/image-hub-pwa/ |
+| 一页日记 | https://dmqm.github.io/pwa-suite/diary-pwa/ |
+| 喵汪消消乐 | https://dmqm.github.io/pwa-suite/animal-match-pwa/ |
+| 山河集章 | https://dmqm.github.io/pwa-suite/travel-spots-pwa/ |
 | 太空奥德赛 | https://dmqm.github.io/pwa-suite/space-odyssey-pwa/ |
+| 光影簿 | https://dmqm.github.io/pwa-suite/video-log-pwa/ |
 
 ## 包含的应用
 
 | 应用 | 目录 | 说明 |
 |------|------|------|
-| 小日常打卡 | `habit-tracker-pwa/` | 习惯追踪（保留较新版本，含热力图、加密备份） |
-| 我的物品 | `my-things-pwa/` | 物品收纳与保质期管理 |
-| ImageHub | `image-hub-pwa/` | 搜图、AI 生图、图像处理 |
-| 小日记 | `diary-pwa/` | 本地优先的私人日记（心情天气、标签检索、图片、备份） |
-| 动物消除 | `animal-match-pwa/` | 猫狗主题交换式三消（无尽关卡、主题切换、离线可玩） |
-| 全国景点收集 | `travel-spots-pwa/` | 全国 5A 景区收集打卡（省份进度、成就徽章、JSON 备份、离线可玩） |
+| 小日常 | `habit-tracker-pwa/` | 习惯追踪（保留较新版本，含热力图、加密备份） |
+| 收纳簿 | `my-things-pwa/` | 物品收纳与保质期管理 |
+| 图像工坊 | `image-hub-pwa/` | 搜图、AI 生图、图像处理 |
+| 一页日记 | `diary-pwa/` | 本地优先的私人日记（心情天气、标签检索、图片、备份） |
+| 喵汪消消乐 | `animal-match-pwa/` | 猫狗主题交换式三消（无尽关卡、主题切换、离线可玩） |
+| 山河集章 | `travel-spots-pwa/` | 全国 5A 景区收集打卡（省份进度、成就徽章、JSON 备份、离线可玩） |
 | 太空奥德赛 | `space-odyssey-pwa/` | 星舰／阿波罗 11 号／暴风雪号三关分阶段 3D 任务（three.js + TS，程序化场景，离线可玩） |
+| 光影簿 | `video-log-pwa/` | 本地优先的影视记录与年度统计（电影/剧集、追剧进度、评分短评，数据只存本机，离线可用） |
 
 > `everyday-habit-pwa`（极简版习惯打卡）功能与 `habit-tracker-pwa` 重叠，未纳入本仓库。
 
 ## 应用中心（门户）
 
-门户是一个零依赖的静态启动器：iOS 桌面式的 **4 列圆角图标网格 + 底部常驻「常用 Dock」**。Dock 默认放小日常打卡、我的物品、小日记、ImageHub，这 4 个应用同时保留在网格里（快捷方式与全部应用的关系，不隐藏任何应用）。
+门户是一个零依赖的静态启动器：iOS 桌面式的 **4 列圆角图标网格 + 底部常驻「常用 Dock」**。Dock 默认放小日常、收纳簿、一页日记、图像工坊，这 4 个应用同时保留在网格里（快捷方式与全部应用的关系，不隐藏任何应用）。
 
 - 图标下只显示应用名称；副标题、描述与标签收在详情浮层里——点图标角上的 ⓘ 或长按图标打开，浮层里有「打开应用」按钮。
 - 页头「关于」浮层承接离线优先、数据保存在本机、可添加到主屏幕的说明。
@@ -50,7 +52,7 @@ pwa-suite/
 ├── manifest.json / sw.js   # 门户 PWA（安装图标仍为 SVG，不生成 PNG）
 ├── css/ js/
 ├── icons/                  # 门户图标：icon.svg + icon-maskable.svg
-│   └── apps/               # 7 个应用的 96×96 SVG 图标
+│   └── apps/               # 8 个应用的 96×96 SVG 图标
 ├── scripts/build-site.sh   # 统一构建脚本
 ├── habit-tracker-pwa/      # 子应用源码
 ├── image-hub-pwa/
@@ -59,6 +61,7 @@ pwa-suite/
 ├── animal-match-pwa/
 ├── travel-spots-pwa/
 ├── space-odyssey-pwa/
+├── video-log-pwa/
 └── .github/workflows/deploy.yml
 ```
 
@@ -74,13 +77,14 @@ python -m http.server 8000
 ### 子应用（独立开发）
 
 ```bash
-npm run dev:habit    # 习惯打卡 → :5173
-npm run dev:image    # ImageHub → :5173
-npm run dev:things   # 我的物品 → :5173
-npm run dev:diary    # 小日记 → :5173
-npm run dev:animal   # 动物消除 → :5173
-npm run dev:spots    # 全国景点收集 → :5173
+npm run dev:habit    # 小日常 → :5173
+npm run dev:image    # 图像工坊 → :5173
+npm run dev:things   # 收纳簿 → :5173
+npm run dev:diary    # 一页日记 → :5173
+npm run dev:animal   # 喵汪消消乐 → :5173
+npm run dev:spots    # 山河集章 → :5173
 npm run dev:space    # 太空奥德赛 → :5173
+npm run dev:video    # 光影簿 → :5173
 ```
 
 ### 完整构建（与 CI 一致）
