@@ -74,16 +74,21 @@ export function swapCreatesMatch(board, a, b) {
   return found;
 }
 
-/** 是否至少存在一步能产生消除的合法交换 */
-export function hasMove(board) {
+/** 找一步能产生消除的合法交换；没有时返回 null */
+export function findMove(board) {
   for (let r = 0; r < SIZE; r += 1) {
     for (let c = 0; c < SIZE; c += 1) {
       const i = indexOf(r, c);
-      if (c + 1 < SIZE && swapCreatesMatch(board, i, i + 1)) return true;
-      if (r + 1 < SIZE && swapCreatesMatch(board, i, i + SIZE)) return true;
+      if (c + 1 < SIZE && swapCreatesMatch(board, i, i + 1)) return { from: i, to: i + 1 };
+      if (r + 1 < SIZE && swapCreatesMatch(board, i, i + SIZE)) return { from: i, to: i + SIZE };
     }
   }
-  return false;
+  return null;
+}
+
+/** 是否至少存在一步能产生消除的合法交换 */
+export function hasMove(board) {
+  return findMove(board) !== null;
 }
 
 /** 保留各品种数量随机重排，直到「无三连且至少一步可行」 */

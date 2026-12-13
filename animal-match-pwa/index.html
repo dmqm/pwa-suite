@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>喵汪消消乐 · 猫狗主题三消</title>
-  <meta name="description" content="猫狗主题交换式三消：三档难度、无尽关卡、本地存档、离线可玩。">
-  <meta name="theme-color" content="#141019">
+  <meta name="description" content="猫狗主题交换式三消：现实感动物头像、无尽关卡、三种难度、本地存档、离线可玩。">
+  <meta name="theme-color" content="#214438">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="喵汪消消乐">
   <link rel="manifest" href="./manifest.json">
@@ -15,52 +15,90 @@
 <body>
   <div class="app">
     <header class="topbar">
-      <button type="button" class="chip" id="btn-difficulty" aria-haspopup="dialog">
-        <span class="chip-label">难度</span>
-        <span id="difficulty-name">轻松</span>
-        <span class="chip-caret" aria-hidden="true">▾</span>
-      </button>
-      <button type="button" class="chip" id="btn-theme" aria-haspopup="dialog">
-        <span id="theme-icon" aria-hidden="true">🐱</span>
-        <span id="theme-name">猫</span>
-        <span class="chip-caret" aria-hidden="true">▾</span>
-      </button>
-      <button type="button" class="chip chip-icon" id="btn-sound" aria-pressed="true" aria-label="音效">
-        <span id="sound-icon" aria-hidden="true">🔊</span>
-      </button>
+      <div class="brand" aria-label="喵汪消消乐">
+        <span class="brand-mark" aria-hidden="true">🐾</span>
+        <span class="brand-copy">
+          <strong>喵汪消消乐</strong>
+          <small>林间配对</small>
+        </span>
+      </div>
+      <div class="settings" aria-label="游戏设置">
+        <button type="button" class="chip" id="btn-difficulty" aria-haspopup="dialog" aria-label="修改难度">
+          <span class="chip-symbol" aria-hidden="true">◇</span>
+          <span id="difficulty-name">轻松</span>
+        </button>
+        <button type="button" class="chip" id="btn-theme" aria-haspopup="dialog" aria-label="切换主题">
+          <span id="theme-icon" aria-hidden="true">🐱</span>
+          <span id="theme-name">猫</span>
+        </button>
+        <button type="button" class="chip chip-icon" id="btn-sound" aria-pressed="true" aria-label="音效">
+          <span id="sound-icon" aria-hidden="true">🔊</span>
+        </button>
+      </div>
     </header>
 
+    <section class="mission-strip" aria-label="关卡信息">
+      <div class="mission-level">
+        <span class="mission-kicker">第</span>
+        <strong class="mission-level-value" id="hud-level">1</strong>
+        <span class="mission-kicker">关</span>
+      </div>
+      <div class="mission-score">
+        <div class="mission-score-row">
+          <span class="mission-kicker">目标 <b id="hud-target">0</b> 分</span>
+          <span class="mission-current"><strong id="hud-score">0</strong><span>分</span></span>
+        </div>
+        <div class="score-bar" role="progressbar" aria-label="关卡进度" aria-valuemin="0" aria-valuemax="100" id="score-bar">
+          <i id="score-fill"></i>
+        </div>
+      </div>
+      <div class="mission-moves">
+        <span class="mission-kicker">剩余</span>
+        <strong id="hud-moves">0</strong>
+        <span class="mission-kicker">步</span>
+      </div>
+    </section>
+
     <main class="stage">
-      <div class="board" id="board" aria-label="消除棋盘"></div>
+      <div class="board-shell">
+        <div class="board" id="board" aria-label="消除棋盘" role="grid"></div>
+      </div>
       <div class="combo" id="combo" aria-live="polite"></div>
       <div class="toast" id="toast" aria-live="polite"></div>
     </main>
 
+    <section class="guide" aria-label="本关动物图鉴">
+      <div class="guide-head">
+        <span class="guide-title">本关动物</span>
+        <span class="guide-count" id="guide-count">5 种</span>
+      </div>
+      <div class="guide-list" id="species-guide"></div>
+    </section>
+
+    <aside class="field-notes" aria-label="游戏小贴士">
+      <div class="note">
+        <strong>三连</strong>
+        <span>同品种横竖连成 3 只即可消除</span>
+      </div>
+      <div class="note">
+        <strong>连锁</strong>
+        <span>第 2 层起翻倍，最高 ×8</span>
+      </div>
+      <div class="note">
+        <strong>提示</strong>
+        <span>不扣步数，卡住时点一下</span>
+      </div>
+    </aside>
+
     <footer class="hud">
-      <div class="hud-row">
-        <div class="hud-cell">
-          <span class="hud-label">关卡</span>
-          <span class="hud-value" id="hud-level">1</span>
-        </div>
-        <div class="hud-cell">
-          <span class="hud-label">目标</span>
-          <span class="hud-value" id="hud-target">0</span>
-        </div>
-        <div class="hud-cell">
-          <span class="hud-label">分数</span>
-          <span class="hud-value" id="hud-score">0</span>
-        </div>
-        <div class="hud-cell">
-          <span class="hud-label">剩余步数</span>
-          <span class="hud-value" id="hud-moves">0</span>
-        </div>
-      </div>
-      <div class="score-bar" role="progressbar" aria-label="关卡进度" aria-valuemin="0" aria-valuemax="100" id="score-bar">
-        <i id="score-fill"></i>
-      </div>
+      <p class="play-tip" id="play-tip">点击相邻两枚动物，或直接滑动交换</p>
       <div class="hud-actions">
         <span class="hud-best" id="hud-best">最高分 0 · 已通关 0 关</span>
-        <button type="button" class="btn btn-primary" id="btn-restart">重开本关</button>
+        <button type="button" class="btn btn-hint" id="btn-hint" aria-label="显示一步可消除的交换">
+          <span aria-hidden="true">✦</span>
+          提示
+        </button>
+        <button type="button" class="btn btn-primary" id="btn-restart">重开</button>
       </div>
     </footer>
   </div>
@@ -68,7 +106,7 @@
   <div class="overlay" id="overlay-pick" role="dialog" aria-modal="true" aria-labelledby="pick-title" hidden>
     <div class="sheet">
       <h2 class="sheet-title" id="pick-title">先选一套动物</h2>
-      <p class="sheet-text">猫或狗，各有 8 个品种，每关从中抽 5 个（挑战档 6 个）。随时可以在顶部换，只换外观，不影响进度。</p>
+      <p class="sheet-text">猫或狗，各有 8 个品种，每关从中挑 5 个（挑战档 6 个）。随时可在顶部更换，只换外观，不影响进度。</p>
       <div class="theme-cards" id="pick-cards"></div>
     </div>
   </div>

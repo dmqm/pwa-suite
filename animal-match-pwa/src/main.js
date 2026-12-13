@@ -5,10 +5,11 @@
 
 import './styles.css';
 import { isAdjacent, planSwap, swapCells } from './game/board.js';
-import { generateBoard, hasMove, shuffleBoard } from './game/level.js';
+import { findMove, generateBoard, hasMove, shuffleBoard } from './game/level.js';
 import { getDifficulty, levelParams } from './game/difficulty.js';
 import { layerScore } from './game/scoring.js';
 import { THEMES, activeSpecies, getTheme, themeIds } from './assets/themes/index.js';
+import { speciesSvg } from './assets/svg.js';
 import { loadProgress, loadSettings, saveProgress, saveSettings } from './storage.js';
 import { createRenderer } from './ui/render.js';
 import { bindBoardInput } from './ui/input.js';
@@ -27,6 +28,10 @@ const el = {
   scoreBar: document.getElementById('score-bar'),
   scoreFill: document.getElementById('score-fill'),
   best: document.getElementById('hud-best'),
+  guideCount: document.getElementById('guide-count'),
+  speciesGuide: document.getElementById('species-guide'),
+  playTip: document.getElementById('play-tip'),
+  btnHint: document.getElementById('btn-hint'),
   combo: document.getElementById('combo'),
   toast: document.getElementById('toast'),
   btnRestart: document.getElementById('btn-restart'),
@@ -77,11 +82,15 @@ const state = {
   bestScore: progress.bestScore,
   cleared: progress.cleared,
   theme: null,
+  activeSpecies: [],
   selection: null,
 };
 
 let comboTimer = 0;
 let toastTimer = 0;
+let hintTimer = 0;
+let guideSeq = 0;
+let hasSwapped = false;
 
 /* ---------- 展示 ---------- */
 
@@ -114,6 +123,38 @@ function updateChips() {
   el.btnSound.setAttribute('aria-label', prefs.sound ? '音效已开启' : '音效已关闭');
 }
 
+/** 本关图鉴：用与棋盘相同的 SVG 生成器，保证小头像和棋子完全一致 */
+function updateGuide() {
+  const list = Array.isArray(state.activeSpecies) ? state.activeSpecies : [];
+  const themeId = state.theme ? state.theme.id : 'cat';
+  el.guideCount.textContent = `${list.length} 种`;
+  const cards = list.map((species) => {
+    const chip = document.createElement('span');
+    chip.className = 'species-chip';
+    chip.title = species.name;
+
+    const art = document.createElement('span');
+    art.className = 'species-mini';
+    guideSeq += 1;
+    art.innerHTML = speciesSvg(species, themeId, `guide${guideSeq}`);
+
+    const name = document.createElement('span');
+    name.className = 'species-name';
+    name.textContent = species.name;
+    chip.append(art, name);
+    return chip;
+  });
+  el.speciesGuide.replaceChildren(...cards);
+}
+
+function basePlayTip() {
+  return hasSwapped ? '三只同品种连成一线就会消除；连锁越高分越多' : '点击相邻两枚动物，或直接滑动交换';
+}
+
+function setPlayTip(text = basePlayTip()) {
+  el.playTip.textContent = text;
+}
+
 function showToast(text) {
   el.toast.textContent = text;
   el.toast.classList.add('show');
@@ -131,6 +172,51 @@ function showCombo(layer) {
 function setSelection(index) {
   state.selection = Number.isInteger(index) ? index : null;
   renderer.setSelection(state.selection);
+}
+
+/* ---------- 提示 ---------- */
+
+function clearHint() {
+  clearTimeout(hintTimer);
+  hintTimer = 0;
+  renderer.setHint(null);
+}
+
+function scheduleHint(delay = 5000) {
+  clearHint();
+  if (
+    !state.board ||
+    state.phase !== 'idle' ||
+    state.selection !== null ||
+    activeModal ||
+    document.hidden
+  ) {
+    return;
+  }
+  hintTimer = setTimeout(() => {
+    hintTimer = 0;
+    if (state.phase !== 'idle' || state.selection !== null || activeModal || document.hidden) return;
+    const pair = findMove(state.board);
+    if (!pair) return;
+    renderer.setHint(pair);
+    setPlayTip('没有头绪时，亮起的动物就是一步可消交换');
+  }, delay);
+}
+
+function showManualHint() {
+  clearHint();
+  if (state.phase !== 'idle' || !state.board) {
+    showToast('等棋盘结算完再看提示');
+    return;
+  }
+  const pair = findMove(state.board);
+  if (!pair) {
+    showToast('这一步暂时没有可消除交换，棋盘会自动洗牌');
+    return;
+  }
+  renderer.setHint(pair);
+  setPlayTip('已标出一组可消除交换，不扣步数');
+  showToast('亮起的动物可以交换，不扣步数');
 }
 
 /* ---------- 存档 ---------- */
@@ -160,10 +246,13 @@ function applyTheme(id, { silent = false } = {}) {
   state.theme = theme;
   renderer.setTheme(theme);
   if (state.board && state.params) {
-    renderer.setActiveSpecies(activeSpecies(theme, state.level, state.params.kinds));
+    state.activeSpecies = activeSpecies(theme, state.level, state.params.kinds);
+    renderer.setActiveSpecies(state.activeSpecies);
     renderer.render(state.board);
+    updateGuide();
   }
   updateChips();
+  if (state.phase === 'idle') scheduleHint();
   return true;
 }
 
@@ -182,6 +271,7 @@ function focusableIn(root) {
 }
 
 function openOverlay(target, { onEscape = null } = {}) {
+  clearHint();
   // 只在焦点位于页面本体时记录「关闭后该回到哪」；若焦点已在本层/其它层内，
   // 保留上一次记录的入口，避免关闭后把焦点还给已经被隐藏的按钮。
   const current = document.activeElement;
@@ -205,6 +295,7 @@ function closeOverlay(target) {
   // 先解锁再还焦点：inert 子树里的元素聚焦会被浏览器忽略
   if (!OVERLAYS().some((overlay) => !overlay.hidden)) appRoot.inert = false;
   if (wasActive && lastFocused && document.contains(lastFocused)) lastFocused.focus();
+  if (!OVERLAYS().some((overlay) => !overlay.hidden) && state.phase === 'idle') scheduleHint();
 }
 
 function handleModalKeydown(event) {
@@ -335,14 +426,19 @@ function startLevel(level) {
   state.phase = 'idle';
   setSelection(null);
   renderer.lock(false);
-  renderer.setActiveSpecies(activeSpecies(state.theme, state.level, state.params.kinds));
+  state.activeSpecies = activeSpecies(state.theme, state.level, state.params.kinds);
+  renderer.setActiveSpecies(state.activeSpecies);
   renderer.render(state.board);
   if (!el.result.hidden) closeOverlay(el.result);
   updateHud();
   updateChips();
+  updateGuide();
+  setPlayTip();
+  scheduleHint();
 }
 
 function onWin() {
+  clearHint();
   state.phase = 'levelEnd';
   state.cleared = Math.max(state.cleared, state.level);
   // 立刻把关卡推进记录下来，避免过关后关掉应用又回到本关
@@ -374,6 +470,7 @@ function onWin() {
 }
 
 function onLose() {
+  clearHint();
   state.phase = 'levelEnd';
   persist();
   audio.play('fail');
@@ -402,6 +499,7 @@ function onLose() {
  * 结算本身（层数上限、消除与补货）全部由 board.js 的 planSwap 决定，这里只负责表现与计分。
  */
 async function playPlan(plan) {
+  clearHint();
   state.phase = 'resolving';
   let layer = 1;
   for (const step of plan.layers) {
@@ -450,10 +548,13 @@ async function resolveBoard(plan) {
 
   state.phase = 'idle';
   renderer.lock(false);
+  scheduleHint();
 }
 
 async function attemptSwap(a, b) {
   if (state.phase !== 'idle' || !state.board) return;
+  clearHint();
+  setPlayTip();
   if (!isAdjacent(a, b)) {
     setSelection(null);
     return;
@@ -477,9 +578,12 @@ async function attemptSwap(a, b) {
     showToast('这一步没有消除，换个方向试试');
     state.phase = 'idle';
     renderer.lock(false);
+    scheduleHint(3200);
     return;
   }
 
+  hasSwapped = true;
+  setPlayTip();
   swapCells(state.board, a, b);
   state.movesLeft = Math.max(0, state.movesLeft - 1);
   audio.play('swap');
@@ -491,12 +595,15 @@ async function attemptSwap(a, b) {
 
 function handleTap(index) {
   if (state.phase !== 'idle' || !state.theme) return;
+  clearHint();
+  setPlayTip();
   if (state.selection === null) {
     setSelection(index);
     return;
   }
   if (state.selection === index) {
     setSelection(null);
+    scheduleHint();
     return;
   }
   if (isAdjacent(state.selection, index)) {
@@ -507,6 +614,7 @@ function handleTap(index) {
   }
   // 非相邻：按规格只取消选中，棋盘与步数都不变
   setSelection(null);
+  scheduleHint();
 }
 
 /* ---------- 首次主题选择 ---------- */
@@ -535,9 +643,12 @@ function bindEvents() {
     onFirstGesture: () => audio.unlock(),
     onTap: handleTap,
     onSwipe: (from, to) => {
+      clearHint();
       attemptSwap(from, to);
     },
   });
+
+  el.btnHint.addEventListener('click', showManualHint);
 
   el.btnRestart.addEventListener('click', () => {
     if (state.phase !== 'idle' && state.phase !== 'levelEnd') return;
@@ -596,6 +707,10 @@ function bindEvents() {
   });
 
   document.addEventListener('keydown', handleModalKeydown);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearHint();
+    else if (state.phase === 'idle') scheduleHint();
+  });
 }
 
 function refreshThemePanel() {

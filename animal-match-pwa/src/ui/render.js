@@ -39,9 +39,11 @@ export function createRenderer(boardEl) {
   for (let i = 0; i < CELLS; i += 1) {
     const el = document.createElement('div');
     el.className = 'tile';
+    el.classList.toggle('alt', (rowOf(i) + colOf(i)) % 2 === 1);
     el.dataset.index = String(i);
     el.style.setProperty('--row', String(rowOf(i)));
     el.style.setProperty('--col', String(colOf(i)));
+    el.setAttribute('role', 'gridcell');
     const art = document.createElement('div');
     art.className = 'art';
     el.appendChild(art);
@@ -89,6 +91,7 @@ export function createRenderer(boardEl) {
 
   /** 整盘对齐数据：位置与内容一次性同步，不触发过渡 */
   function render(board) {
+    setHint(null);
     boardEl.classList.add('no-anim');
     for (let i = 0; i < CELLS; i += 1) {
       const tile = tiles[i];
@@ -183,6 +186,17 @@ export function createRenderer(boardEl) {
     }
   }
 
+  /** 用描边与角标标出一组提示交换；传 null 清除 */
+  function setHint(pair) {
+    for (const tile of tiles) tile.el.classList.remove('hint');
+    if (!pair) return;
+    for (const index of [pair.from, pair.to]) {
+      if (Number.isInteger(index) && index >= 0 && index < CELLS) {
+        tiles[index].el.classList.add('hint');
+      }
+    }
+  }
+
   function lock(on) {
     boardEl.classList.toggle('locked', Boolean(on));
   }
@@ -199,6 +213,7 @@ export function createRenderer(boardEl) {
     animateShuffle,
     shake,
     setSelection,
+    setHint,
     lock,
   };
 }

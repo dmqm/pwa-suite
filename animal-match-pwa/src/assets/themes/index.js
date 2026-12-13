@@ -29,6 +29,9 @@ export function validateTheme(theme) {
     seen.add(species.id);
     if (typeof species.name !== 'string' || !species.name) return `品种 ${species.id} 缺少 name`;
     if (typeof species.color !== 'string' || !species.color) return `品种 ${species.id} 缺少 color`;
+    if (species.face != null && !['round', 'wide', 'wedge', 'fluff'].includes(species.face)) {
+      return `品种 ${species.id} 的 face 非法: ${species.face}`;
+    }
     if (typeof species.pattern !== 'string' || !species.pattern) return `品种 ${species.id} 缺少 pattern`;
     if (typeof species.ear !== 'string' || !species.ear) return `品种 ${species.id} 缺少 ear`;
     if (!species.eye || typeof species.eye !== 'object' || typeof species.eye.color !== 'string') {
