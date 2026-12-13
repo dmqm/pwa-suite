@@ -16,8 +16,10 @@
   </g>
   <rect x="2.5" y="2.5" width="91" height="91" rx="21.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.16"/>
   <g fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M36 26.5h23.5a4.5 4.5 0 0 1 4.5 4.5v34a4.5 4.5 0 0 1-4.5 4.5H36z"/>
-    <path d="M36 26.5v43"/>
-    <path d="M43 41h14M43 49.5h14M43 58h8.5"/>
+    <path d="M32 23.5h22l8.5 8.5v35a6.5 6.5 0 0 1-6.5 6.5H32a6.5 6.5 0 0 1-6.5-6.5V30a6.5 6.5 0 0 1 6.5-6.5z"/>
+    <path d="M54 23.5V32h8.5"/>
+    <path d="M35.5 45.5h19M35.5 53h19M35.5 60.5h11"/>
+    <path d="M75 23.5L62 36.5" stroke-width="3.6"/>
+    <path d="M59.5 39l3.5-3.5 3 3L62.5 42z" fill="#FFFFFF" stroke="none"/>
   </g>
 </svg>

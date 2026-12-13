@@ -7,7 +7,7 @@
 
 importScripts('sw-precache.js');
 
-const CACHE_NAME = 'animal-match-cache-v2';
+const CACHE_NAME = 'animal-match-cache-v3';
 const CACHE_PREFIX = 'animal-match-cache-';
 const NAVIGATE_TIMEOUT = 3000;
 /** 离线壳的别名键：目录 URL 与 index.html 必须指向同一份最新壳 */
@@ -181,7 +181,7 @@ self.addEventListener('activate', (event) => {
 
 function offlineResponse() {
   return new Response(
-    '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>喵汪消消乐</title></head><body style="font-family:-apple-system,sans-serif;background:#141019;color:#f6f1ea;padding:24px;text-align:center"><p>本地缓存未就绪</p><p style="color:#a99fb3;font-size:14px">请联网打开一次，等棋盘出现后再断网。</p><button onclick="location.reload()" style="margin-top:16px;padding:10px 20px">重试</button></body></html>',
+    '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>喵汪消消乐</title></head><body style="font-family:-apple-system,sans-serif;background:#f6efdf;color:#2b2a24;padding:24px;text-align:center"><p>本地缓存未就绪</p><p style="color:#716d60;font-size:14px">请联网打开一次，等棋盘出现后再断网。</p><button onclick="location.reload()" style="margin-top:16px;padding:10px 20px">重试</button></body></html>',
     { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
   );
 }
