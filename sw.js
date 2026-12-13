@@ -1,5 +1,5 @@
-const CACHE_NAME = 'pwa-hub-v5';
-const SUB_APPS = ['habit-tracker-pwa', 'image-hub-pwa', 'my-things-pwa', 'diary-pwa', 'animal-match-pwa', 'travel-spots-pwa'];
+const CACHE_NAME = 'pwa-hub-v7';
+const SUB_APPS = ['habit-tracker-pwa', 'image-hub-pwa', 'my-things-pwa', 'diary-pwa', 'animal-match-pwa', 'travel-spots-pwa', 'space-odyssey-pwa'];
 const PRECACHE = [
   './',
   './index.html',
@@ -7,7 +7,16 @@ const PRECACHE = [
   './css/style.css',
   './js/app.js',
   './js/config.js',
-  './icons/icon.svg'
+  './icons/icon.svg',
+  './icons/icon-maskable.svg',
+  // 应用图标：新增应用时在此补一行（cache.addAll 是原子的，写错路径会让 SW 安装失败）
+  './icons/apps/habit-tracker.svg',
+  './icons/apps/my-things.svg',
+  './icons/apps/image-hub.svg',
+  './icons/apps/diary.svg',
+  './icons/apps/animal-match.svg',
+  './icons/apps/travel-spots.svg',
+  './icons/apps/space-odyssey.svg'
 ];
 
 self.addEventListener('install', (event) => {

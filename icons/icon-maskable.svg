@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="应用中心">
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#232B33"/>
+      <stop offset="1" stop-color="#0D1116"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- maskable：背景全出血（无圆角），内容收在中心 80% 安全区内 -->
+  <rect width="512" height="512" fill="url(#plate)"/>
+  <rect width="512" height="256" fill="url(#sheen)"/>
+  <rect x="118" y="118" width="128" height="128" rx="34" fill="#34C759"/>
+  <rect x="266" y="118" width="128" height="128" rx="34" fill="#007AFF"/>
+  <rect x="118" y="266" width="128" height="128" rx="34" fill="#E07A5F"/>
+  <rect x="266" y="266" width="128" height="128" rx="34" fill="#F59E0B"/>
+</svg>

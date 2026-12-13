@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" id="theme-color" content="#EDF0F3" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="应用中心" />
@@ -12,59 +12,144 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icons/icon.svg" />
+  <!-- 防闪烁：样式表绘制前先决定主题，避免暗色首屏白闪 -->
+  <script>
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('pwa_hub_theme'); } catch (e) {}
+      var theme = saved === 'light' || saved === 'dark'
+        ? saved
+        : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.dataset.theme = theme;
+      var meta = document.getElementById('theme-color');
+      if (meta) meta.setAttribute('content', theme === 'dark' ? '#0D1116' : '#EDF0F3');
+    })();
+  </script>
   <link rel="stylesheet" href="./css/style.css" />
   <title>应用中心</title>
 </head>
 <body>
-  <div class="bg-gradient" aria-hidden="true"></div>
+  <div class="ambient" aria-hidden="true"></div>
 
-  <header class="header">
+  <header class="site-header">
     <div class="header-inner">
       <div class="brand">
-        <div class="brand-icon" aria-hidden="true">
-          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="4" y="4" width="18" height="18" rx="5" fill="currentColor" opacity="0.9"/>
-            <rect x="26" y="4" width="18" height="18" rx="5" fill="currentColor" opacity="0.65"/>
-            <rect x="4" y="26" width="18" height="18" rx="5" fill="currentColor" opacity="0.65"/>
-            <rect x="26" y="26" width="18" height="18" rx="5" fill="currentColor" opacity="0.45"/>
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="48" height="48" rx="10.5" fill="#171D24" />
+            <rect x="8.8" y="8.8" width="14" height="14" rx="3.7" fill="#34C759" />
+            <rect x="25.2" y="8.8" width="14" height="14" rx="3.7" fill="#007AFF" />
+            <rect x="8.8" y="25.2" width="14" height="14" rx="3.7" fill="#E07A5F" />
+            <rect x="25.2" y="25.2" width="14" height="14" rx="3.7" fill="#F59E0B" />
           </svg>
-        </div>
-        <div>
-          <h1 class="brand-title">应用中心</h1>
-          <p class="brand-subtitle">本地 PWA 工具集</p>
-        </div>
+        </span>
+        <h1 class="brand-title">应用中心</h1>
       </div>
-      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="切换主题">
-        <span class="theme-icon theme-icon-light" aria-hidden="true">☀️</span>
-        <span class="theme-icon theme-icon-dark" aria-hidden="true">🌙</span>
-      </button>
+      <div class="header-actions">
+        <button type="button" class="icon-button" id="about-button" aria-label="关于应用中心" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.6" />
+            <path d="M12 11.2v5.3" />
+            <circle cx="12" cy="7.9" r="0.95" fill="currentColor" stroke="none" />
+          </svg>
+        </button>
+        <button type="button" class="icon-button theme-toggle" id="theme-toggle" aria-label="切换到暗色主题" aria-pressed="false">
+          <svg class="theme-icon theme-icon-light" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.2" />
+            <path d="M12 2.8v2.1M12 19.1v2.1M2.8 12h2.1M19.1 12h2.1M5.6 5.6l1.5 1.5M16.9 16.9l1.5 1.5M18.4 5.6l-1.5 1.5M7.1 16.9l-1.5 1.5" />
+          </svg>
+          <svg class="theme-icon theme-icon-dark" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15.6 3.4a8.7 8.7 0 1 0 5 15.5 8.9 8.9 0 0 1-5-15.5z" />
+          </svg>
+        </button>
+      </div>
     </div>
   </header>
 
   <main class="main">
-    <section class="hero glass-panel">
-      <p class="hero-label">离线优先 · 隐私本地</p>
-      <p class="hero-text">所有应用数据保存在您的设备上，无需账号，支持离线使用。</p>
-    </section>
-
-    <section class="apps-section" aria-labelledby="apps-heading">
-      <h2 id="apps-heading" class="section-title">我的应用</h2>
-      <div class="app-grid" id="app-grid" role="list"></div>
-    </section>
-
-    <section class="tips glass-panel" aria-labelledby="tips-heading">
-      <h2 id="tips-heading" class="tips-title">使用提示</h2>
-      <ul class="tips-list">
-        <li>点击应用卡片即可打开对应 PWA</li>
-        <li>在各应用内可「添加到主屏幕」获得独立图标</li>
-        <li>也可将本页添加到主屏幕，作为统一入口</li>
-      </ul>
-    </section>
+    <h2 class="visually-hidden" id="apps-heading">全部应用</h2>
+    <div class="app-grid" id="app-grid" role="list" aria-labelledby="apps-heading"></div>
+    <div class="page-dots" id="page-dots" role="group" aria-label="应用分页" hidden></div>
   </main>
 
-  <footer class="footer">
-    <p>PWA Hub · 纯静态门户</p>
-  </footer>
+  <nav class="app-dock" id="app-dock" aria-label="常用应用" hidden></nav>
+
+  <dialog class="sheet" id="app-dialog" aria-labelledby="app-dialog-title">
+    <div class="sheet-panel">
+      <form method="dialog" class="sheet-close-form">
+        <button type="submit" class="sheet-close" aria-label="关闭应用详情">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </form>
+      <div class="sheet-head">
+        <span class="sheet-icon" id="app-dialog-icon-wrap">
+          <img id="app-dialog-icon" src="./icons/icon.svg" alt="" width="96" height="96" />
+          <span class="sheet-emoji" id="app-dialog-emoji" aria-hidden="true"></span>
+        </span>
+        <div class="sheet-heading">
+          <h2 class="sheet-title" id="app-dialog-title"></h2>
+          <p class="sheet-subtitle" id="app-dialog-subtitle"></p>
+        </div>
+      </div>
+      <p class="sheet-desc" id="app-dialog-desc"></p>
+      <ul class="sheet-tags" id="app-dialog-tags"></ul>
+      <a class="sheet-primary" id="app-dialog-open" href="#">打开应用</a>
+    </div>
+  </dialog>
+
+  <dialog class="sheet" id="about-dialog" aria-labelledby="about-title">
+    <div class="sheet-panel">
+      <form method="dialog" class="sheet-close-form">
+        <button type="submit" class="sheet-close" aria-label="关闭关于">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </form>
+      <h2 class="sheet-title" id="about-title">关于应用中心</h2>
+      <p class="sheet-desc">7 个本地优先的小工具，共用一个入口。点图标直接打开，点图标角上的 ⓘ 或长按图标可以看应用说明。</p>
+      <ul class="about-list">
+        <li class="about-item">
+          <span class="about-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 17.5a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.6 1.4A3.6 3.6 0 0 1 17.4 17.5z" />
+              <path d="M12 12v4.5M12 9.4v.1" />
+            </svg>
+          </span>
+          <div class="about-body">
+            <h3 class="about-title">离线优先</h3>
+            <p class="about-text">门户和每个应用都会缓存自己的资源，断网后依然可以打开使用。</p>
+          </div>
+        </li>
+        <li class="about-item">
+          <span class="about-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3.8" y="10.6" width="16.4" height="9.6" rx="2.6" />
+              <path d="M7.6 10.6V7.9a4.4 4.4 0 0 1 8.8 0v2.7" />
+            </svg>
+          </span>
+          <div class="about-body">
+            <h3 class="about-title">数据保存在本机</h3>
+            <p class="about-text">没有账号，也不上传云端。记录都留在当前设备的浏览器存储里，清空站点数据就会丢失。</p>
+          </div>
+        </li>
+        <li class="about-item">
+          <span class="about-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="6.2" y="2.8" width="11.6" height="18.4" rx="2.6" />
+              <path d="M10.4 18.4h3.2" />
+            </svg>
+          </span>
+          <div class="about-body">
+            <h3 class="about-title">可添加到主屏幕</h3>
+            <p class="about-text">在本页的浏览器菜单里选择“添加到主屏幕”，就能像原生应用一样从桌面启动。</p>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </dialog>
 
   <script type="module" src="./js/app.js"></script>
 </body>
