@@ -29,7 +29,7 @@ export default defineConfig({
             src: 'icon.svg',
             sizes: '192x192',
             type: 'image/svg+xml',
-            purpose: 'maskable'
+            purpose: 'any'
           }
         ]
       }
