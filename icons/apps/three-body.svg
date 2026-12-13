@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-label="三体 · 纪元回响">
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#101d36"/>
+      <stop offset="1" stop-color="#04070e"/>
+    </linearGradient>
+    <radialGradient id="sunA" cx="0.35" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#FFE0A3"/>
+      <stop offset="0.45" stop-color="#FFB347"/>
+      <stop offset="1" stop-color="#FF7A18"/>
+    </radialGradient>
+    <radialGradient id="sunB" cx="0.35" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#FFD37A"/>
+      <stop offset="1" stop-color="#E08A12"/>
+    </radialGradient>
+    <radialGradient id="sunC" cx="0.35" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#FF9A6B"/>
+      <stop offset="1" stop-color="#D63E22"/>
+    </radialGradient>
+    <linearGradient id="signal" x1="20" y1="58" x2="48" y2="82" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8FE6FF"/>
+      <stop offset="1" stop-color="#5FD4FF" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="round"><rect x="2" y="2" width="92" height="92" rx="22"/></clipPath>
+  </defs>
+
+  <rect x="2" y="2" width="92" height="92" rx="22" fill="url(#plate)"/>
+  <g clip-path="url(#round)">
+    <circle cx="48" cy="48" r="34" fill="#5FD4FF" fill-opacity="0.06"/>
+    <rect x="2" y="2" width="92" height="40" fill="#FFFFFF" fill-opacity="0.035"/>
+  </g>
+  <rect x="2.5" y="2.5" width="91" height="91" rx="21.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.12"/>
+
+  <g transform="rotate(-22 48 48)">
+    <ellipse cx="48" cy="48" rx="34" ry="14.5" fill="none" stroke="#5FD4FF" stroke-opacity="0.42" stroke-width="1.4"/>
+    <ellipse cx="48" cy="48" rx="24" ry="10" fill="none" stroke="#5FD4FF" stroke-opacity="0.16" stroke-width="1"/>
+  </g>
+
+  <circle cx="50" cy="29" r="8.4" fill="#FF7A18" fill-opacity="0.22"/>
+  <circle cx="50" cy="29" r="7.2" fill="url(#sunA)"/>
+  <circle cx="32" cy="59" r="6.1" fill="#E08A12" fill-opacity="0.22"/>
+  <circle cx="32" cy="59" r="5.2" fill="url(#sunB)"/>
+  <circle cx="65.5" cy="60.5" r="4.5" fill="#D63E22" fill-opacity="0.25"/>
+  <circle cx="65.5" cy="60.5" r="4" fill="url(#sunC)"/>
+
+  <circle cx="19" cy="54" r="2.6" fill="#BFEFFF"/>
+  <circle cx="19" cy="54" r="4.6" fill="none" stroke="#5FD4FF" stroke-opacity="0.45" stroke-width="1"/>
+
+  <g fill="none" stroke="url(#signal)" stroke-width="1.8" stroke-linecap="round">
+    <path d="M23 65 Q 28 71 36 72"/>
+    <path d="M21 70 Q 26 77 35 78"/>
+  </g>
+</svg>
