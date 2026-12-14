@@ -7,7 +7,7 @@
 
 importScripts('sw-precache.js');
 
-const CACHE_NAME = 'three-body-cache-v1';
+const CACHE_NAME = 'three-body-cache-v2';
 const CACHE_PREFIX = 'three-body-cache-';
 const NAVIGATE_TIMEOUT = 3000;
 /** 离线壳的别名键：目录 URL 与 index.html 必须指向同一份最新壳 */
