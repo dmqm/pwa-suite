@@ -1,16 +1,11 @@
 /**
- * 「末日之战」过场动画：Canvas 2D，零依赖、无网络请求。
- *
- * 设计要点：
- * - 只由过场时钟 t（秒）驱动，暂停即停止累加，重播从头开始；
- * - 舰队是 50×40 = 2000 个点，用针孔投影绘制成有纵深的阵列；
- * - 每艘战舰的死亡时间在打开时预计算，爆炸从水滴经过的走廊向外扩散；
- * - 粒子使用固定容量的环形槽位，长时间播放不会增长内存。
- *
- * 需求见 openspec/changes/add-doomsday-cutscene/specs/three-body-explorer-cutscene/spec.md。
+ * 末日之战过场场景：2000 艘战舰组成的舰墙、镜面水滴与连锁爆炸。
+ * 只负责画面与数据；播放器见 player.js。
  */
 
-const TOTAL_SECONDS = 25;
+import { TAU, clamp, lerp, createRandom, formatCount } from './shared.js';
+
+const DURATION = 25;
 const FLEET_COLS = 50;
 const FLEET_ROWS = 40;
 const SHIP_COUNT = FLEET_COLS * FLEET_ROWS;
@@ -21,9 +16,7 @@ const MAX_SPARKS = 2400;
 const MAX_RINGS = 320;
 const TRAIL_SAMPLES = 52;
 const TRAIL_STEP = 0.022;
-const TAU = Math.PI * 2;
 
-/** 水滴路径：远处高处切入 → 四次横穿舰墙 → 拉高离场 */
 const PATH = [
   { t: 3.6, x: 1120, y: 620, z: 2300 },
   { t: 6.9, x: 560, y: 90, z: 1040 },
@@ -44,133 +37,25 @@ const CAPTIONS = [
   { at: 20.8, text: '只有提前进入深海状态的少数战舰，逃向了深空。' },
 ];
 
-/** 幸存者：舰墙中上部的一排战舰，提前进入深海状态并脱离舰队 */
 const ESCAPE_COLS = [10, 19, 28, 37, 45];
 const ESCAPE_ROW = 8;
-
 const STAR_COLORS = ['#dfeaff', '#9fd8ff', '#ffd9a3', '#ffffff'];
 
-function clamp(value, min, max) {
-  return Math.min(max, Math.max(min, value));
-}
-
-function lerp(a, b, u) {
-  return a + (b - a) * u;
-}
-
-function formatCount(value) {
-  return String(Math.max(0, Math.round(value))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-}
-
-function createRandom(seed) {
-  let state = seed >>> 0;
-  return function random() {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
-
-/** 取路径上 t 时刻的位置（首尾段自动夹住） */
 function samplePath(t) {
-  if (t <= PATH[0].t) {
-    return { x: PATH[0].x, y: PATH[0].y, z: PATH[0].z };
-  }
+  if (t <= PATH[0].t) return { x: PATH[0].x, y: PATH[0].y, z: PATH[0].z };
   for (let i = 1; i < PATH.length; i += 1) {
     const a = PATH[i - 1];
     const b = PATH[i];
     if (t <= b.t) {
       const u = b.t === a.t ? 0 : (t - a.t) / (b.t - a.t);
-      return {
-        x: lerp(a.x, b.x, u),
-        y: lerp(a.y, b.y, u),
-        z: lerp(a.z, b.z, u),
-      };
+      return { x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), z: lerp(a.z, b.z, u) };
     }
   }
   const last = PATH[PATH.length - 1];
   return { x: last.x, y: last.y, z: last.z };
 }
 
-function prefersReducedMotion() {
-  return Boolean(
-    typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
-
-/**
- * 打开末日之战过场。
- * @param {{ reducedMotion?: boolean, onClose?: () => void }} options
- * @returns {{ close: () => void }}
- */
-export function openDoomsdayCutscene(options = {}) {
-  const reduceMotion = options.reducedMotion ?? prefersReducedMotion();
-  const previousFocus = typeof document !== 'undefined' ? document.activeElement : null;
-
-  const overlay = document.createElement('div');
-  overlay.className = 'cutscene';
-  overlay.setAttribute('role', 'dialog');
-  overlay.setAttribute('aria-modal', 'true');
-  overlay.setAttribute('aria-label', '末日之战过场动画');
-  overlay.innerHTML = `
-    <canvas class="cutscene-canvas" aria-hidden="true"></canvas>
-    <div class="cutscene-vignette" aria-hidden="true"></div>
-    <div class="cutscene-hud">
-      <header class="cutscene-top">
-        <div class="cutscene-title">
-          <p>危机纪元 208 年 · 太阳系边缘</p>
-          <h2>末日之战</h2>
-        </div>
-        <div class="cutscene-count" data-count>联合舰队 · ${formatCount(SHIP_COUNT)} 艘</div>
-      </header>
-      <div class="cutscene-tags" aria-hidden="true">
-        <span class="cutscene-tag" data-tag="droplet">探测器 · 水滴</span>
-        <span class="cutscene-tag" data-tag="escape">蓝色空间号 · 深海状态</span>
-      </div>
-      <footer class="cutscene-bottom">
-        <p class="cutscene-caption" data-caption aria-live="polite"></p>
-        <div class="cutscene-bar" aria-hidden="true"><i data-progress></i></div>
-        <div class="cutscene-controls">
-          <button type="button" data-cutscene="toggle">暂停</button>
-          <button type="button" data-cutscene="restart">重播</button>
-          <button type="button" data-cutscene="skip">跳过</button>
-          <button type="button" data-cutscene="close">关闭</button>
-        </div>
-      </footer>
-    </div>
-  `;
-  document.body.appendChild(overlay);
-  document.body.classList.add('cutscene-open');
-
-  const canvas = overlay.querySelector('canvas');
-  const ctx = canvas.getContext('2d');
-  const countEl = overlay.querySelector('[data-count]');
-  const captionEl = overlay.querySelector('[data-caption]');
-  const progressEl = overlay.querySelector('[data-progress]');
-  const toggleEl = overlay.querySelector('[data-cutscene="toggle"]');
-  const tagDroplet = overlay.querySelector('[data-tag="droplet"]');
-  const tagEscape = overlay.querySelector('[data-tag="escape"]');
-
-  if (!ctx) {
-    overlay.remove();
-    document.body.classList.remove('cutscene-open');
-    return { close() {} };
-  }
-
-  // ---------- 状态 ----------
-
-  let closed = false;
-  let clock = 0;
-  let playing = false;
-  let raf = 0;
-  let lastTs = 0;
-  let frameTick = 0;
-  let lastAlive = -1;
-  let captionIndex = -1;
-  let captionTimer = 0;
-  let resumeOnVisible = false;
-
+export function createDoomsdayScene({ ctx, size }) {
   const random = createRandom(208208);
   const view = {
     w: 0,
@@ -187,8 +72,6 @@ export function openDoomsdayCutscene(options = {}) {
 
   let backgroundGradient = null;
   const stars = [];
-
-  // ---------- 舰队 ----------
 
   const ships = [];
   for (let row = 0; row < FLEET_ROWS; row += 1) {
@@ -220,8 +103,7 @@ export function openDoomsdayCutscene(options = {}) {
 
   const pathSamples = [];
   for (let t = PATH_START; t <= PATH_END; t += 0.06) {
-    const pos = samplePath(t);
-    pathSamples.push({ t, ...pos });
+    pathSamples.push({ t, ...samplePath(t) });
   }
 
   for (const ship of ships) {
@@ -250,8 +132,6 @@ export function openDoomsdayCutscene(options = {}) {
     const startDist = hitT >= 0 ? hitDist : Math.sqrt(nearest);
     ship.deathAt = startT + Math.min(4.5, startDist * 0.005) + ship.seed * 0.22;
   }
-
-  // ---------- 粒子（固定容量环形槽位） ----------
 
   const sparks = new Array(MAX_SPARKS).fill(null);
   const rings = new Array(MAX_RINGS).fill(null);
@@ -305,8 +185,6 @@ export function openDoomsdayCutscene(options = {}) {
     }
   }
 
-  // ---------- 画布与投影 ----------
-
   function project(x, y, z) {
     const vy = y - view.camH;
     const cosP = Math.cos(view.pitch);
@@ -337,29 +215,19 @@ export function openDoomsdayCutscene(options = {}) {
   }
 
   function resize() {
-    const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    view.w = Math.max(320, Math.round(rect.width));
-    view.h = Math.max(240, Math.round(rect.height));
-    view.dpr = dpr;
-    canvas.width = Math.round(view.w * dpr);
-    canvas.height = Math.round(view.h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!size.w) return;
+    view.w = size.w;
+    view.h = size.h;
+    view.dpr = size.dpr;
     view.cx = view.w / 2;
     view.cy = view.h / 2;
     view.focal = Math.min(view.h * 1.25, view.w * 1.12);
-
     if (!stars.length) buildStars();
-
     backgroundGradient = ctx.createLinearGradient(0, 0, 0, view.h);
     backgroundGradient.addColorStop(0, '#03050a');
     backgroundGradient.addColorStop(0.55, '#050a15');
     backgroundGradient.addColorStop(1, '#02040a');
-
-    if (!playing) drawFrame(clock);
   }
-
-  // ---------- 绘制：背景 ----------
 
   function drawBackground(t) {
     const { w, h } = view;
@@ -367,7 +235,6 @@ export function openDoomsdayCutscene(options = {}) {
     ctx.globalAlpha = 1;
     ctx.fillStyle = backgroundGradient || '#04060c';
     ctx.fillRect(0, 0, w, h);
-
     for (const star of stars) {
       const twinkle = 0.62 + 0.38 * Math.sin(t * star.twinkle + star.phase);
       ctx.globalAlpha = star.alpha * twinkle;
@@ -376,8 +243,6 @@ export function openDoomsdayCutscene(options = {}) {
     }
     ctx.globalAlpha = 1;
   }
-
-  // ---------- 绘制：舰队 ----------
 
   function updateDeaths(t) {
     for (const ship of ships) {
@@ -396,12 +261,10 @@ export function openDoomsdayCutscene(options = {}) {
       for (let col = 0; col < FLEET_COLS; col += 1) {
         const ship = ships[base + col];
         if (ship.escapeAt >= 0 && t >= ship.escapeAt) continue;
-
         const driftX = Math.sin(t * 0.35 + ship.seed * TAU) * 1.5;
         const driftY = Math.cos(t * 0.29 + ship.seed * 5) * 1.2;
         const p = project(ship.x + driftX, ship.y + driftY, ship.z);
         if (!p || p.x < -24 || p.x > view.w + 24 || p.y < -24 || p.y > view.h + 24) continue;
-
         if (t < ship.deathAt) {
           const len = clamp(p.s * 9, 1.2, 8);
           const shimmer = 0.72 + 0.28 * Math.sin(t * 2.1 + ship.seed * TAU);
@@ -419,11 +282,8 @@ export function openDoomsdayCutscene(options = {}) {
     ctx.globalAlpha = 1;
   }
 
-  // ---------- 绘制：爆炸 ----------
-
   function drawExplosions(t) {
     ctx.globalCompositeOperation = 'lighter';
-
     for (const ring of rings) {
       if (!ring) continue;
       const u = (t - ring.born) / ring.life;
@@ -454,14 +314,11 @@ export function openDoomsdayCutscene(options = {}) {
       if (!p || p.x < -20 || p.x > view.w + 20 || p.y < -20 || p.y > view.h + 20) continue;
       ctx.globalAlpha = (1 - u) * (1 - u) * (spark.flash ? 0.95 : 0.9);
       ctx.fillStyle = spark.flash || u < 0.35 ? '#fff4d6' : u < 0.72 ? '#ffb347' : '#ff6b3d';
-      const size = Math.max(0.6, spark.size * Math.min(p.s * 2.2, 1.5));
-      ctx.fillRect(p.x, p.y, size, size);
+      const sparkSize = Math.max(0.6, spark.size * Math.min(p.s * 2.2, 1.5));
+      ctx.fillRect(p.x, p.y, sparkSize, sparkSize);
     }
-
     ctx.globalAlpha = 1;
   }
-
-  // ---------- 绘制：水滴与切痕 ----------
 
   function drawScar(t) {
     if (t <= PATH_START + 0.25) return;
@@ -511,46 +368,43 @@ export function openDoomsdayCutscene(options = {}) {
     const pos = samplePath(t);
     const p = project(pos.x, pos.y, pos.z);
     if (!p) return;
-    const size = clamp(p.s * 11, 2.4, 12);
-
+    const bodySize = clamp(p.s * 11, 2.4, 12);
     const before = samplePath(t - 0.06);
     const pb = project(before.x, before.y, before.z);
     const angle = pb ? Math.atan2(p.y - pb.y, p.x - pb.x) : 0;
 
     ctx.globalCompositeOperation = 'lighter';
-    const halo = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, size * 6.5);
+    const halo = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, bodySize * 6.5);
     halo.addColorStop(0, 'rgba(230, 245, 255, 0.92)');
     halo.addColorStop(0.28, 'rgba(150, 210, 255, 0.34)');
     halo.addColorStop(1, 'rgba(80, 160, 255, 0)');
     ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, size * 6.5, 0, TAU);
+    ctx.arc(p.x, p.y, bodySize * 6.5, 0, TAU);
     ctx.fill();
 
     ctx.globalCompositeOperation = 'source-over';
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(angle);
-    const body = ctx.createLinearGradient(-size, -size, size, size);
+    const body = ctx.createLinearGradient(-bodySize, -bodySize, bodySize, bodySize);
     body.addColorStop(0, '#ffffff');
     body.addColorStop(0.45, '#d7ecff');
     body.addColorStop(0.75, '#8fb8dc');
     body.addColorStop(1, '#5d86ad');
     ctx.fillStyle = body;
     ctx.beginPath();
-    ctx.moveTo(size * 1.9, 0);
-    ctx.quadraticCurveTo(-size * 0.2, -size * 0.95, -size * 1.5, 0);
-    ctx.quadraticCurveTo(-size * 0.2, size * 0.95, size * 1.9, 0);
+    ctx.moveTo(bodySize * 1.9, 0);
+    ctx.quadraticCurveTo(-bodySize * 0.2, -bodySize * 0.95, -bodySize * 1.5, 0);
+    ctx.quadraticCurveTo(-bodySize * 0.2, bodySize * 0.95, bodySize * 1.9, 0);
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
     ctx.beginPath();
-    ctx.ellipse(size * 0.35, -size * 0.32, size * 0.34, size * 0.18, -0.4, 0, TAU);
+    ctx.ellipse(bodySize * 0.35, -bodySize * 0.32, bodySize * 0.34, bodySize * 0.18, -0.4, 0, TAU);
     ctx.fill();
     ctx.restore();
   }
-
-  // ---------- 绘制：幸存者 ----------
 
   function escapePosition(ship, t) {
     const dt = Math.max(0, t - ship.escapeAt);
@@ -569,7 +423,6 @@ export function openDoomsdayCutscene(options = {}) {
       const head = escapePosition(ship, t);
       const p = project(head.x, head.y, head.z);
       if (!p) continue;
-
       let prev = p;
       for (let i = 1; i <= 4; i += 1) {
         const past = escapePosition(ship, Math.max(ship.escapeAt, t - i * 0.14));
@@ -583,7 +436,6 @@ export function openDoomsdayCutscene(options = {}) {
         ctx.stroke();
         prev = pp;
       }
-
       const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 18);
       glow.addColorStop(0, 'rgba(220, 255, 255, 0.9)');
       glow.addColorStop(0.35, 'rgba(95, 212, 255, 0.35)');
@@ -598,81 +450,13 @@ export function openDoomsdayCutscene(options = {}) {
     ctx.globalAlpha = 1;
   }
 
-  // ---------- HUD ----------
-
-  function setCaption(index) {
-    if (index === captionIndex) return;
-    captionIndex = index;
-    clearTimeout(captionTimer);
-    captionEl.classList.remove('show');
-    if (index < 0) {
-      captionEl.textContent = '';
-      return;
-    }
-    captionTimer = setTimeout(() => {
-      if (closed) return;
-      captionEl.textContent = CAPTIONS[index].text;
-      captionEl.classList.add('show');
-    }, 200);
-  }
-
-  function updateCaption(t) {
-    let index = -1;
-    for (let i = CAPTIONS.length - 1; i >= 0; i -= 1) {
-      if (t >= CAPTIONS[i].at) {
-        index = i;
-        break;
-      }
-    }
-    setCaption(index);
-  }
-
-  function placeTag(el, p, offsetX, offsetY, visible) {
-    const onScreen = p && p.x > 40 && p.x < view.w - 40 && p.y > 32 && p.y < view.h - 32;
-    if (!onScreen || !visible) {
-      el.classList.remove('show');
-      return;
-    }
-    const x = clamp(p.x + offsetX, 64, view.w - 64);
-    const y = clamp(p.y + offsetY, 36, view.h - 36);
-    el.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0) translate(-50%, -50%)`;
-    el.classList.add('show');
-  }
-
-  function updateTags(t) {
-    const dropletPos = samplePath(t);
-    const droplet = t > PATH_START + 0.5 && t < PATH_END ? project(dropletPos.x, dropletPos.y, dropletPos.z) : null;
-    placeTag(tagDroplet, droplet, 34, -30, Boolean(droplet));
-
-    const lead = escapeShips[0];
-    const escapeVisible = t > lead.escapeAt + 0.5 && t < 22.5;
-    const head = escapePosition(lead, t);
-    placeTag(tagEscape, escapeVisible ? project(head.x, head.y, head.z) : null, 44, -26, escapeVisible);
-  }
-
-  function updateHud(t, force = false) {
-    updateCaption(t);
-    progressEl.style.transform = `scaleX(${clamp(t / TOTAL_SECONDS, 0, 1)})`;
-
-    frameTick += 1;
-    if (force || frameTick % 6 === 0) {
-      let alive = 0;
-      for (const ship of ships) if (!ship.blown) alive += 1;
-      if (alive !== lastAlive) {
-        lastAlive = alive;
-        countEl.textContent = `联合舰队 · ${formatCount(alive)} 艘`;
-      }
-    }
-  }
-
-  // ---------- 主循环 ----------
-
   function updateCamera(t) {
     view.camX = Math.sin(t * 0.11) * 24;
     view.zoom = 1 + 0.06 * clamp(t / 24, 0, 1);
   }
 
-  function drawFrame(t) {
+  function draw(t) {
+    if (!view.w) return;
     updateCamera(t);
     drawBackground(t);
     updateDeaths(t);
@@ -684,52 +468,39 @@ export function openDoomsdayCutscene(options = {}) {
       drawTrail(t);
       drawDroplet(t);
     }
-    updateTags(t);
-    updateHud(t);
   }
 
-  function updateToggle() {
-    if (clock >= TOTAL_SECONDS) toggleEl.textContent = '重播';
-    else toggleEl.textContent = playing ? '暂停' : '播放';
+  function hud(t) {
+    let alive = 0;
+    for (const ship of ships) if (!ship.blown) alive += 1;
+    return `联合舰队 · ${formatCount(alive)} 艘`;
   }
 
-  function loop(ts) {
-    raf = 0;
-    if (closed || !playing) return;
-    if (!lastTs) lastTs = ts;
-    const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
-    lastTs = ts;
-    clock = Math.min(TOTAL_SECONDS, clock + dt);
-    drawFrame(clock);
-    if (clock >= TOTAL_SECONDS) {
-      playing = false;
-      updateToggle();
-      return;
-    }
-    raf = requestAnimationFrame(loop);
+  function tags(t) {
+    const dropletPos = samplePath(t);
+    const droplet =
+      t > PATH_START + 0.5 && t < PATH_END ? project(dropletPos.x, dropletPos.y, dropletPos.z) : null;
+    const lead = escapeShips[0];
+    const escapeVisible = t > lead.escapeAt + 0.5 && t < 22.5;
+    const head = escapePosition(lead, t);
+    const escape = escapeVisible ? project(head.x, head.y, head.z) : null;
+    return [
+      {
+        text: '探测器 · 水滴',
+        x: droplet ? droplet.x + 34 : 0,
+        y: droplet ? droplet.y - 30 : 0,
+        visible: Boolean(droplet),
+      },
+      {
+        text: '蓝色空间号 · 深海状态',
+        x: escape ? escape.x + 44 : 0,
+        y: escape ? escape.y - 26 : 0,
+        visible: Boolean(escape),
+      },
+    ];
   }
 
-  function play() {
-    if (closed) return;
-    if (clock >= TOTAL_SECONDS) {
-      clock = 0;
-      resetScene();
-    }
-    playing = true;
-    lastTs = 0;
-    updateToggle();
-    if (!raf) raf = requestAnimationFrame(loop);
-  }
-
-  function pause() {
-    playing = false;
-    if (raf) cancelAnimationFrame(raf);
-    raf = 0;
-    updateToggle();
-    drawFrame(clock);
-  }
-
-  function resetScene() {
+  function reset() {
     for (const ship of ships) {
       if (ship.escapeAt < 0) ship.blown = false;
     }
@@ -737,114 +508,19 @@ export function openDoomsdayCutscene(options = {}) {
     rings.fill(null);
     sparkCursor = 0;
     ringCursor = 0;
-    lastAlive = -1;
-    captionIndex = -1;
-    clearTimeout(captionTimer);
-    captionEl.textContent = '';
-    captionEl.classList.remove('show');
-    countEl.textContent = `联合舰队 · ${formatCount(SHIP_COUNT)} 艘`;
   }
 
-  function restart() {
-    clock = 0;
-    resetScene();
-    play();
-  }
-
-  function skip() {
-    clock = Math.min(TOTAL_SECONDS, 20.6);
-    if (playing) {
-      lastTs = 0;
-    } else {
-      drawFrame(clock);
-    }
-    updateToggle();
-  }
-
-  function toggle() {
-    if (playing) pause();
-    else play();
-  }
-
-  // ---------- 事件 ----------
-
-  function onKey(event) {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      close();
-      return;
-    }
-    if ((event.key === ' ' || event.code === 'Space') && event.target === document.body) {
-      event.preventDefault();
-      toggle();
-    }
-  }
-
-  function onVisibility() {
-    if (document.visibilityState === 'hidden') {
-      if (playing) {
-        resumeOnVisible = true;
-        pause();
-      }
-    } else if (resumeOnVisible) {
-      resumeOnVisible = false;
-      play();
-    }
-  }
-
-  function close() {
-    if (closed) return;
-    closed = true;
-    playing = false;
-    if (raf) cancelAnimationFrame(raf);
-    raf = 0;
-    clearTimeout(captionTimer);
-    document.removeEventListener('keydown', onKey);
-    document.removeEventListener('visibilitychange', onVisibility);
-    window.removeEventListener('resize', resize);
-    overlay.remove();
-    document.body.classList.remove('cutscene-open');
-    if (previousFocus && typeof previousFocus.focus === 'function') {
-      try {
-        previousFocus.focus({ preventScroll: true });
-      } catch (error) {
-        try {
-          previousFocus.focus();
-        } catch (ignored) {
-          // 焦点元素已从文档移除时静默忽略
-        }
-      }
-    }
-    if (options.onClose) options.onClose();
-  }
-
-  overlay.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-cutscene]');
-    if (!button) return;
-    const action = button.dataset.cutscene;
-    if (action === 'toggle') toggle();
-    else if (action === 'restart') restart();
-    else if (action === 'skip') skip();
-    else if (action === 'close') close();
-  });
-
-  document.addEventListener('keydown', onKey);
-  document.addEventListener('visibilitychange', onVisibility);
-  window.addEventListener('resize', resize);
-
-  // ---------- 启动 ----------
-
-  resize();
-  updateToggle();
-  if (reduceMotion) {
-    // 减少动态：先给一帧静态画面，由玩家手动开始
-    clock = 8.6;
-    drawFrame(clock);
-    updateToggle();
-  } else {
-    play();
-  }
-  toggleEl.focus({ preventScroll: true });
-
-  return { close };
+  return {
+    title: '末日之战',
+    kicker: '危机纪元 208 年 · 太阳系边缘',
+    duration: DURATION,
+    captions: CAPTIONS,
+    posterTime: 8.6,
+    skipTo: 20.6,
+    resize,
+    reset,
+    draw,
+    hud,
+    tags,
+  };
 }

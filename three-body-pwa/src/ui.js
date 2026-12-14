@@ -22,7 +22,7 @@ import {
   unlockedCodexIds,
 } from './logic.js';
 import { parseRoute, go } from './router.js';
-import { openDoomsdayCutscene } from './cutscene/doomsday.js';
+import { getCutsceneInfo, openCutscene } from './cutscene/catalog.js';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => {
@@ -327,11 +327,13 @@ export function createUI({ store }) {
   }
 
   function renderCutsceneInvite(scene) {
+    const info = getCutsceneInfo(scene.cutscene);
+    if (!info) return '';
     return `
       <section class="cutscene-invite">
         <div class="cutscene-invite-copy">
-          <p class="eyebrow">过场动画 · 末日之战</p>
-          <p>两千艘战舰的阵列、一滴水银般的探测器，以及它穿过之后熄灭的几分钟。</p>
+          <p class="eyebrow">过场动画 · ${escapeHtml(info.title)}</p>
+          <p>${escapeHtml(info.blurb)}</p>
         </div>
         <button type="button" class="btn btn-primary" data-action="cutscene" data-cutscene="${escapeHtml(scene.cutscene)}">播放过场</button>
       </section>
@@ -739,8 +741,10 @@ export function createUI({ store }) {
         break;
       }
       case 'cutscene': {
-        if (cutscene || target.dataset.cutscene !== 'doomsday') break;
-        cutscene = openDoomsdayCutscene({
+        if (cutscene) break;
+        const cutsceneId = target.dataset.cutscene;
+        if (!getCutsceneInfo(cutsceneId)) break;
+        cutscene = openCutscene(cutsceneId, {
           onClose: () => {
             cutscene = null;
           },
