@@ -2,7 +2,7 @@
 
 importScripts('sw-precache.js');
 
-const CACHE_NAME = 'travel-spots-cache-v2';
+const CACHE_NAME = 'travel-spots-cache-v3';
 
 const DEFAULT_PRECACHE = [
   './',
@@ -56,7 +56,7 @@ async function hasCriticalShell(cache) {
     const hit = await cache.match(resolveUrl(u));
     if (hit) {
       const html = await hit.text();
-      if (html.includes('id="view-catalog"') && html.length > 4000) return true;
+      if (html.includes('id="map-svg"') && html.length > 4000) return true;
     }
   }
 
@@ -102,7 +102,7 @@ self.addEventListener('activate', (event) => {
 
 function offlineResponse() {
   return new Response(
-    '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>山河集章</title></head><body style="font-family:-apple-system,sans-serif;background:#0f1f19;color:#f2f6f3;padding:24px;text-align:center"><p>本地缓存未就绪</p><p style="color:#9ab3a7;font-size:14px">请联网打开一次，等景点列表出现后再断网。</p><button onclick="location.reload()" style="margin-top:16px;padding:10px 20px">重试</button></body></html>',
+    '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>山河集章</title></head><body style="font-family:-apple-system,sans-serif;background:#0b1a13;color:#f2f6f3;padding:24px;text-align:center"><p>本地缓存未就绪</p><p style="color:#9ab3a7;font-size:14px">请联网打开一次，等景点列表出现后再断网。</p><button onclick="location.reload()" style="margin-top:16px;padding:10px 20px">重试</button></body></html>',
     { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
   );
 }
