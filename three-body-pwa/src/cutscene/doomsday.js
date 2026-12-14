@@ -14,23 +14,23 @@ const TOTAL_SECONDS = 25;
 const FLEET_COLS = 50;
 const FLEET_ROWS = 40;
 const SHIP_COUNT = FLEET_COLS * FLEET_ROWS;
-const SHIP_SPACING_X = 20;
-const SHIP_Z_NEAR = 850;
-const SHIP_SPACING_Z = 37;
-const MAX_SPARKS = 1800;
+const WALL_HALF_WIDTH = 510;
+const WALL_HALF_HEIGHT = 270;
+const WALL_CENTER_Z = 980;
+const MAX_SPARKS = 2400;
 const MAX_RINGS = 320;
 const TRAIL_SAMPLES = 52;
 const TRAIL_STEP = 0.022;
 const TAU = Math.PI * 2;
 
-/** 水滴路径：远处高处切入 → 四次穿透 → 拉高离场 */
+/** 水滴路径：远处高处切入 → 四次横穿舰墙 → 拉高离场 */
 const PATH = [
-  { t: 3.6, x: -980, y: 430, z: 2900 },
-  { t: 6.9, x: 620, y: 34, z: 1760 },
-  { t: 9.7, x: -660, y: 26, z: 1500 },
-  { t: 12.5, x: 680, y: 20, z: 1240 },
-  { t: 15.3, x: -720, y: 16, z: 1010 },
-  { t: 19.4, x: 920, y: 760, z: 2650 },
+  { t: 3.6, x: 1120, y: 620, z: 2300 },
+  { t: 6.9, x: 560, y: 90, z: 1040 },
+  { t: 9.7, x: -640, y: -60, z: 990 },
+  { t: 12.5, x: 700, y: 140, z: 980 },
+  { t: 15.3, x: -720, y: -170, z: 990 },
+  { t: 19.4, x: -120, y: 980, z: 2200 },
 ];
 const PATH_START = PATH[0].t;
 const PATH_END = PATH[PATH.length - 1].t;
@@ -44,9 +44,9 @@ const CAPTIONS = [
   { at: 20.8, text: '只有提前进入深海状态的少数战舰，逃向了深空。' },
 ];
 
-/** 幸存者：第 3 行上的 5 艘战舰，提前进入深海状态并脱离舰队 */
+/** 幸存者：舰墙中上部的一排战舰，提前进入深海状态并脱离舰队 */
 const ESCAPE_COLS = [10, 19, 28, 37, 45];
-const ESCAPE_ROW = 3;
+const ESCAPE_ROW = 8;
 
 const STAR_COLORS = ['#dfeaff', '#9fd8ff', '#ffd9a3', '#ffffff'];
 
@@ -151,7 +151,6 @@ export function openDoomsdayCutscene(options = {}) {
   const toggleEl = overlay.querySelector('[data-cutscene="toggle"]');
   const tagDroplet = overlay.querySelector('[data-tag="droplet"]');
   const tagEscape = overlay.querySelector('[data-tag="escape"]');
-  const closeEl = overlay.querySelector('[data-cutscene="close"]');
 
   if (!ctx) {
     overlay.remove();
@@ -180,8 +179,8 @@ export function openDoomsdayCutscene(options = {}) {
     cx: 0,
     cy: 0,
     focal: 0,
-    camH: 210,
-    pitch: 0.23,
+    camH: 20,
+    pitch: 0.04,
     camX: 0,
     zoom: 1,
   };
@@ -195,8 +194,9 @@ export function openDoomsdayCutscene(options = {}) {
   for (let row = 0; row < FLEET_ROWS; row += 1) {
     for (let col = 0; col < FLEET_COLS; col += 1) {
       ships.push({
-        x: (col - (FLEET_COLS - 1) / 2) * SHIP_SPACING_X,
-        z: SHIP_Z_NEAR + row * SHIP_SPACING_Z,
+        x: ((col - (FLEET_COLS - 1) / 2) * WALL_HALF_WIDTH) / ((FLEET_COLS - 1) / 2),
+        y: ((FLEET_ROWS - 1) / 2 - row) * (WALL_HALF_HEIGHT / ((FLEET_ROWS - 1) / 2)),
+        z: WALL_CENTER_Z + (random() - 0.5) * 34,
         seed: random(),
         warm: random() > 0.82,
         deathAt: Infinity,
@@ -210,9 +210,9 @@ export function openDoomsdayCutscene(options = {}) {
   const escapeShips = [];
   for (let i = 0; i < ESCAPE_COLS.length; i += 1) {
     const ship = ships[ESCAPE_ROW * FLEET_COLS + ESCAPE_COLS[i]];
-    ship.escapeAt = 13.2 + i * 0.32;
+    ship.escapeAt = 13.2 + i * 0.45;
     const side = ship.x >= 0 ? 1 : -1;
-    const raw = { x: side * 0.52 + ship.seed * 0.18, y: 0.5, z: -0.58 };
+    const raw = { x: side * 0.52 + ship.seed * 0.18, y: 0.38 + ship.seed * 0.36, z: -0.58 };
     const len = Math.hypot(raw.x, raw.y, raw.z) || 1;
     ship.dir = { x: raw.x / len, y: raw.y / len, z: raw.z / len };
     escapeShips.push(ship);
@@ -226,20 +226,29 @@ export function openDoomsdayCutscene(options = {}) {
 
   for (const ship of ships) {
     if (ship.escapeAt >= 0) continue;
-    let best = Infinity;
-    let bestT = 0;
+    let nearest = Infinity;
+    let nearestT = 0;
+    let hitT = -1;
+    let hitDist = Infinity;
     for (const point of pathSamples) {
       const dx = ship.x - point.x;
-      const dy = point.y;
+      const dy = ship.y - point.y;
       const dz = ship.z - point.z;
       const d2 = dx * dx + dy * dy + dz * dz;
-      if (d2 < best) {
-        best = d2;
-        bestT = point.t;
+      const dist = Math.sqrt(d2);
+      if (d2 < nearest) {
+        nearest = d2;
+        nearestT = point.t;
+      }
+      // 取「第一次进入杀伤半径」的穿透作为死亡起点，让每一趟都切出可见的走廊
+      if (hitT < 0 && dist < 110) {
+        hitT = point.t;
+        hitDist = dist;
       }
     }
-    const dist = Math.sqrt(best);
-    ship.deathAt = bestT + Math.min(6.5, dist * 0.0062) + ship.seed * 0.22;
+    const startT = hitT >= 0 ? hitT : nearestT;
+    const startDist = hitT >= 0 ? hitDist : Math.sqrt(nearest);
+    ship.deathAt = startT + Math.min(4.5, startDist * 0.005) + ship.seed * 0.22;
   }
 
   // ---------- 粒子（固定容量环形槽位） ----------
@@ -250,14 +259,31 @@ export function openDoomsdayCutscene(options = {}) {
   let ringCursor = 0;
 
   function spawnDebris(ship, born) {
-    rings[ringCursor] = {
+    if (random() < 0.32) {
+      rings[ringCursor] = {
+        x: ship.x,
+        y: ship.y,
+        z: ship.z,
+        born,
+        life: 0.55 + random() * 0.45,
+        max: 16 + random() * 38,
+      };
+      ringCursor = (ringCursor + 1) % MAX_RINGS;
+    }
+
+    sparks[sparkCursor] = {
       x: ship.x,
+      y: ship.y,
       z: ship.z,
+      vx: 0,
+      vy: 0,
+      vz: 0,
       born,
-      life: 0.8 + random() * 0.6,
-      max: 36 + random() * 58,
+      life: 0.3,
+      size: 3.2,
+      flash: true,
     };
-    ringCursor = (ringCursor + 1) % MAX_RINGS;
+    sparkCursor = (sparkCursor + 1) % MAX_SPARKS;
 
     const count = 4 + Math.floor(random() * 3);
     for (let i = 0; i < count; i += 1) {
@@ -265,14 +291,15 @@ export function openDoomsdayCutscene(options = {}) {
       const speed = 16 + random() * 72;
       sparks[sparkCursor] = {
         x: ship.x,
-        y: 3 + random() * 12,
+        y: ship.y + random() * 8,
         z: ship.z,
         vx: Math.cos(angle) * speed,
-        vy: 4 + random() * 34,
+        vy: 4 + random() * 30,
         vz: Math.sin(angle) * speed,
         born,
         life: 0.9 + random() * 1.6,
         size: 0.8 + random() * 1.9,
+        flash: false,
       };
       sparkCursor = (sparkCursor + 1) % MAX_SPARKS;
     }
@@ -320,7 +347,7 @@ export function openDoomsdayCutscene(options = {}) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     view.cx = view.w / 2;
     view.cy = view.h / 2;
-    view.focal = Math.min(view.h * 1.15, view.w * 0.82);
+    view.focal = Math.min(view.h * 1.25, view.w * 1.12);
 
     if (!stars.length) buildStars();
 
@@ -371,8 +398,8 @@ export function openDoomsdayCutscene(options = {}) {
         if (ship.escapeAt >= 0 && t >= ship.escapeAt) continue;
 
         const driftX = Math.sin(t * 0.35 + ship.seed * TAU) * 1.5;
-        const driftZ = Math.cos(t * 0.27 + ship.seed * 7) * 1.2;
-        const p = project(ship.x + driftX, 0, ship.z + driftZ);
+        const driftY = Math.cos(t * 0.29 + ship.seed * 5) * 1.2;
+        const p = project(ship.x + driftX, ship.y + driftY, ship.z);
         if (!p || p.x < -24 || p.x > view.w + 24 || p.y < -24 || p.y > view.h + 24) continue;
 
         if (t < ship.deathAt) {
@@ -383,9 +410,9 @@ export function openDoomsdayCutscene(options = {}) {
           ctx.fillRect(p.x, p.y - len / 2, p.s > 0.8 ? 1.4 : 1, len);
         } else {
           const age = t - ship.deathAt;
-          ctx.globalAlpha = age < 5 ? 0.5 * (1 - age / 5) : 0.16;
-          ctx.fillStyle = age < 5 ? '#ff9b63' : '#8b9bb4';
-          ctx.fillRect(p.x - 0.75, p.y - 0.75, 1.5, 1.5);
+          ctx.globalAlpha = age < 5 ? 0.5 * (1 - age / 5) : 0.26;
+          ctx.fillStyle = age < 5 ? '#ff9b63' : '#9fb0c8';
+          ctx.fillRect(p.x - 0.8, p.y - 0.8, 1.6, 1.6);
         }
       }
     }
@@ -401,13 +428,13 @@ export function openDoomsdayCutscene(options = {}) {
       if (!ring) continue;
       const u = (t - ring.born) / ring.life;
       if (u < 0 || u > 1) continue;
-      const p = project(ring.x, 0, ring.z);
+      const p = project(ring.x, ring.y, ring.z);
       if (!p) continue;
       const radius = ring.max * (1 - Math.pow(1 - u, 3)) * p.s;
       if (radius < 0.5) continue;
-      ctx.globalAlpha = (1 - u) * 0.75;
-      ctx.strokeStyle = u < 0.3 ? '#ffe3b0' : '#ff9f5f';
-      ctx.lineWidth = Math.max(0.6, (1 - u) * 1.6);
+      ctx.globalAlpha = (1 - u) * (1 - u) * 0.5;
+      ctx.strokeStyle = u < 0.3 ? '#fff1cf' : '#ffb168';
+      ctx.lineWidth = Math.max(0.6, (1 - u) * 1.1);
       ctx.beginPath();
       ctx.arc(p.x, p.y, radius, 0, TAU);
       ctx.stroke();
@@ -425,8 +452,8 @@ export function openDoomsdayCutscene(options = {}) {
         spark.z + spark.vz * drag
       );
       if (!p || p.x < -20 || p.x > view.w + 20 || p.y < -20 || p.y > view.h + 20) continue;
-      ctx.globalAlpha = (1 - u) * (1 - u) * 0.9;
-      ctx.fillStyle = u < 0.35 ? '#fff4d6' : u < 0.72 ? '#ffb347' : '#ff6b3d';
+      ctx.globalAlpha = (1 - u) * (1 - u) * (spark.flash ? 0.95 : 0.9);
+      ctx.fillStyle = spark.flash || u < 0.35 ? '#fff4d6' : u < 0.72 ? '#ffb347' : '#ff6b3d';
       const size = Math.max(0.6, spark.size * Math.min(p.s * 2.2, 1.5));
       ctx.fillRect(p.x, p.y, size, size);
     }
@@ -452,7 +479,7 @@ export function openDoomsdayCutscene(options = {}) {
       else ctx.moveTo(p.x, p.y);
       started = true;
     }
-    ctx.strokeStyle = 'rgba(120, 200, 255, 0.16)';
+    ctx.strokeStyle = 'rgba(120, 200, 255, 0.12)';
     ctx.lineWidth = 1;
     ctx.stroke();
   }
@@ -527,10 +554,10 @@ export function openDoomsdayCutscene(options = {}) {
 
   function escapePosition(ship, t) {
     const dt = Math.max(0, t - ship.escapeAt);
-    const dist = 16 * dt + 9 * dt * dt;
+    const dist = 14 * dt + 5 * dt * dt;
     return {
       x: ship.x + ship.dir.x * dist,
-      y: ship.dir.y * dist,
+      y: ship.y + ship.dir.y * dist,
       z: ship.z + ship.dir.z * dist,
     };
   }
@@ -601,12 +628,13 @@ export function openDoomsdayCutscene(options = {}) {
   }
 
   function placeTag(el, p, offsetX, offsetY, visible) {
-    if (!p || !visible) {
+    const onScreen = p && p.x > 40 && p.x < view.w - 40 && p.y > 32 && p.y < view.h - 32;
+    if (!onScreen || !visible) {
       el.classList.remove('show');
       return;
     }
-    const x = clamp(p.x + offsetX, 72, view.w - 72);
-    const y = clamp(p.y + offsetY, 40, view.h - 40);
+    const x = clamp(p.x + offsetX, 64, view.w - 64);
+    const y = clamp(p.y + offsetY, 36, view.h - 36);
     el.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0) translate(-50%, -50%)`;
     el.classList.add('show');
   }
@@ -780,7 +808,11 @@ export function openDoomsdayCutscene(options = {}) {
       try {
         previousFocus.focus({ preventScroll: true });
       } catch (error) {
-        previousFocus.focus();
+        try {
+          previousFocus.focus();
+        } catch (ignored) {
+          // 焦点元素已从文档移除时静默忽略
+        }
       }
     }
     if (options.onClose) options.onClose();
@@ -812,7 +844,7 @@ export function openDoomsdayCutscene(options = {}) {
   } else {
     play();
   }
-  closeEl.focus({ preventScroll: true });
+  toggleEl.focus({ preventScroll: true });
 
   return { close };
 }
