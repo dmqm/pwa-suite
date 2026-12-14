@@ -97,7 +97,7 @@ health-log-pwa/
 
 ## 与门户的约定
 
-作为 pwa-suite 子应用从门户卡片进入：路径 `./health-log-pwa/`，主题色 `#10B981`。门户侧需要在 `js/config.js`、`sw.js`（`SUB_APPS` + 预缓存 + `CACHE_NAME` 递增）、`scripts/build-site.sh`、根 `package.json`、`README.md` 同步登记，并在 `icons/apps/` 放一份图标；这些改动不在本目录内。
+作为 pwa-suite 子应用从门户卡片进入：路径 `./health-log-pwa/`，主题色 `#10B981`。门户侧需要在 `portal/js/config.js`、`portal/sw.js`（`SUB_APPS` + 预缓存 + `CACHE_NAME` 递增）、`scripts/build-site.sh`、根 `package.json`、`README.md` 同步登记，并在 `portal/icons/apps/` 放一份图标；这些改动不在本目录内。
 
 ## 已知边界
 

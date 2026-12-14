@@ -43,20 +43,21 @@
 
 - 每张卡片直接显示图标、名称、副标题、一句话描述与标签，整张卡片就是打开应用的链接；点卡片即进入子应用，没有独立详情浮层。
 - 页头「关于」浮层承接离线优先、数据保存在本机、可添加到主屏幕的说明。
-- 应用清单与图标路径的唯一数据源是 `js/config.js`（`icon` / `emoji` / `tags` 字段）；`emoji` 只在 SVG 加载失败时兜底。
-- 应用图标在 `icons/apps/<id>.svg`，统一「应用色圆角底板 + 白色线性符号 + 顶部内高光」。
-- 门户安装图标仍是 SVG（`icons/icon.svg` 为 `any`、`icons/icon-maskable.svg` 为 `maskable`），**不生成 PNG**。
-- 新增应用：在 `js/config.js` 加条目 → 在 `icons/apps/` 放一个同构 SVG → 在 `sw.js` 的 `PRECACHE` 补一行。
+- 应用清单与图标路径的唯一数据源是 `portal/js/config.js`（`icon` / `emoji` / `tags` 字段）；`emoji` 只在 SVG 加载失败时兜底。
+- 应用图标在 `portal/icons/apps/<id>.svg`，统一「应用色圆角底板 + 白色线性符号 + 顶部内高光」。
+- 门户安装图标仍是 SVG（`portal/icons/icon.svg` 为 `any`、`portal/icons/icon-maskable.svg` 为 `maskable`），**不生成 PNG**。
+- 新增应用：在 `portal/js/config.js` 加条目 → 在 `portal/icons/apps/` 放一个同构 SVG → 在 `portal/sw.js` 的 `PRECACHE` 补一行。
 
 ## 仓库结构
 
 ```text
 pwa-suite/
-├── index.html              # 应用中心门户（自适应卡片目录）
-├── manifest.json / sw.js   # 门户 PWA（安装图标仍为 SVG，不生成 PNG）
-├── css/ js/
-├── icons/                  # 门户图标：icon.svg + icon-maskable.svg
-│   └── apps/               # 10 个应用的 96×96 SVG 图标
+├── portal/                 # 应用中心门户（纯静态，构建时复制到 _site/ 根目录）
+│   ├── index.html          # 自适应卡片目录
+│   ├── manifest.json / sw.js # 门户 PWA（安装图标仍为 SVG，不生成 PNG）
+│   ├── css/ js/
+│   └── icons/              # 门户图标：icon.svg + icon-maskable.svg
+│       └── apps/           # 10 个应用的 96×96 SVG 图标
 ├── scripts/build-site.sh   # 统一构建脚本
 ├── habit-tracker-pwa/      # 子应用源码
 ├── image-hub-pwa/
@@ -76,8 +77,9 @@ pwa-suite/
 ### 门户（静态）
 
 ```bash
-python -m http.server 8000
+python -m http.server 8000 --directory portal
 # 打开 http://localhost:8000/（macOS/Linux 也可用 python3）
+# 注：此方式只预览门户界面，卡片链接指向的子应用需完整构建后预览 _site/
 ```
 
 ### 子应用（独立开发）

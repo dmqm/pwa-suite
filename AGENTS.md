@@ -13,8 +13,8 @@
 
 | 路径 | 是什么 | 技术栈 |
 |---|---|---|
-| `index.html` `css/` `js/` `manifest.json` `sw.js` | 门户（纯静态、零依赖） | 原生 ES module |
-| `js/config.js` | **门户的应用清单**，卡片唯一数据源 | — |
+| `portal/` | 门户（纯静态、零依赖）：`index.html` `css/` `js/` `icons/` `manifest.json` `sw.js`；构建时整体复制到 `_site/` 根 | 原生 ES module |
+| `portal/js/config.js` | **门户的应用清单**，卡片唯一数据源 | — |
 | `scripts/build-site.sh` | 全量构建：逐个子应用 `npm ci && npm run build`，产物汇总到 `_site/` | bash |
 | `habit-tracker-pwa/` | 小日常；**单文件构建**（`vite-plugin-singlefile`） | Vite 5 + 原生 JS |
 | `my-things-pwa/` | 收纳簿；构建含 `tsc -b` 类型检查 | React 19 + TS + Vite 8 + Dexie |
@@ -56,8 +56,8 @@ npm --prefix image-hub-pwa run lint
 npm --prefix video-log-pwa run lint
 npm --prefix health-log-pwa run lint
 
-# 门户本地预览（无依赖）
-python -m http.server 8000   # 打开 http://localhost:8000/
+# 门户本地预览（无依赖；只预览门户界面）
+python -m http.server 8000 --directory portal   # 打开 http://localhost:8000/
 ```
 
 - `habit-tracker-pwa` 的 `npm run start` / `preview` 用 **8787** 端口，和同级工作区的 `agent-gateway` 冲突（它也是 8787）。要预览习惯应用先确认 8787 空闲。
@@ -70,19 +70,19 @@ python -m http.server 8000   # 打开 http://localhost:8000/
 
 - `.github/workflows/deploy.yml`：push 到 `main` → Node 20 构建 → `peaceiris/actions-gh-pages` 把 `_site/` 推到 `gh-pages` 分支。站点从 `gh-pages` 分支的根目录服务。
 - **相对路径 `base: './'` 是承重的**：所有子应用都靠它才能在 `/pwa-suite/<app>/` 子目录下工作。不要改成绝对 `/`。（`image-hub-pwa` 用 `NODE_ENV` 判断，dev 时才是 `/`。）
-- 每个子应用的 `dist` 被复制成 `_site/<目录名>/`，所以门户里 `js/config.js` 的 `url` 是 `./<目录名>/`。
+- 每个子应用的 `dist` 被复制成 `_site/<目录名>/`，所以门户里 `portal/js/config.js` 的 `url` 是 `./<目录名>/`。
 
 ## 增删子应用时要同步改的地方
 
 新增/移除一个应用会牵动 4~5 处，漏一处就出现「卡片指向 404」或「门户 SW 抢缓存」：
 
-1. `js/config.js` 的 `APPS`（门户卡片）
-2. `sw.js` 的 `SUB_APPS`（让门户 Service Worker **不拦截**子应用路径，否则子应用被门户缓存覆盖）
+1. `portal/js/config.js` 的 `APPS`（门户卡片）
+2. `portal/sw.js` 的 `SUB_APPS`（让门户 Service Worker **不拦截**子应用路径，否则子应用被门户缓存覆盖）
 3. `scripts/build-site.sh` 的 `build_app` 调用
 4. 根 `package.json` 的 `dev:*` / `build:*` 脚本
 5. `README.md` 的访问地址表
 
 ## 服务缓存
 
-- 门户 `sw.js` 是 stale-while-revalidate，`CACHE_NAME = 'pwa-hub-v13'`：**改了门户 `css/`、`js/`、`index.html` 要递增这个版本号**，否则老缓存不失效。`SUB_APPS` 里列出的子应用路径会被门户 SW 直接放行（不接管子应用自己的缓存）。
+- 门户 `portal/sw.js` 是 stale-while-revalidate，`CACHE_NAME = 'pwa-hub-v16'`：**改了门户 `portal/css/`、`portal/js/`、`portal/index.html` 要递增这个版本号**，否则老缓存不失效。`SUB_APPS` 里列出的子应用路径会被门户 SW 直接放行（不接管子应用自己的缓存）。
 - 各子应用的 SW 由自身构建生成（habit 是 cache-only；my-things 用 `vite-plugin-pwa` 自动更新），不要在门户层去改它们。

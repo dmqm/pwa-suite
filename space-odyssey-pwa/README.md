@@ -95,4 +95,4 @@ api.setTimeScale(20);              // 时间倍率（验证用，正常玩法只
 
 - 独立安装依赖、独立构建；不依赖根目录 `node_modules`。
 - `base: './'` 是承重条件：产物部署在门户的 `space-odyssey-pwa/` 子目录下。
-- 不修改其他子应用；门户接入见根 `README.md` 与 `js/config.js`。
+- 不修改其他子应用；门户接入见根 `README.md` 与 `portal/js/config.js`。

@@ -9,8 +9,7 @@ rm -rf "$SITE"
 mkdir -p "$SITE"
 
 echo "==> 复制门户静态资源"
-cp "$ROOT/index.html" "$ROOT/manifest.json" "$ROOT/sw.js" "$SITE/"
-cp -r "$ROOT/css" "$ROOT/js" "$ROOT/icons" "$SITE/"
+cp -r "$ROOT/portal/." "$SITE/"
 
 build_app() {
   local name="$1"
