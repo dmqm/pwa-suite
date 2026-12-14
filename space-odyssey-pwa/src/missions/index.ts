@@ -3,10 +3,18 @@ import type { Mission, MissionId } from './types.ts';
 import { starshipMission } from './starship.ts';
 import { apolloMission } from './apollo.ts';
 import { buranMission } from './buran.ts';
+import { tianwenMission } from './tianwen.ts';
+import { shenzhouMission } from './shenzhou.ts';
+import { jwstMission } from './jwst.ts';
 
-export const MISSIONS: Mission[] = [starshipMission, apolloMission, buranMission].sort(
-  (a, b) => a.order - b.order
-);
+export const MISSIONS: Mission[] = [
+  starshipMission,
+  apolloMission,
+  buranMission,
+  tianwenMission,
+  shenzhouMission,
+  jwstMission
+].sort((a, b) => a.order - b.order);
 
 export function getMission(id: MissionId): Mission {
   const mission = MISSIONS.find((m) => m.id === id);

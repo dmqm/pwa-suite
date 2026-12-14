@@ -3,7 +3,16 @@
  * 便于在 Node 中直接对判定逻辑做断言。
  */
 
-export type MissionId = 'starship' | 'apollo' | 'buran';
+export type MissionId = 'starship' | 'apollo' | 'buran' | 'tianwen' | 'shenzhou' | 'jwst';
+
+/** 每关三枚固定挑战勋章的稳定标识 */
+export type ChallengeId = 'precision' | 'decisive' | 'special';
+
+export interface MissionChallenge {
+  id: ChallengeId;
+  name: string;
+  description: string;
+}
 
 /** 机位：跟随 / 追尾 / 塔架固定 / 舱内 / 电影（按阶段预设）/ 结构物固定（同时容纳塔架与飞行器） */
 export type CameraShot = 'follow' | 'chase' | 'pad' | 'cockpit' | 'cinematic' | 'tower';
@@ -30,7 +39,9 @@ export type StageAction =
   | 'orbit'
   | 'deorbit'
   | 'approach'
-  | 'flare';
+  | 'flare'
+  // 扩展动作：新关卡可使用自定义动作字面量，由本关场景解释
+  | (string & {});
 
 export interface ParamField {
   id: string;
@@ -117,6 +128,25 @@ export interface FlightProfile {
   frames: Keyframe[];
 }
 
+/** 任务专精判定的输入：只要求 MissionSummary 的结构子集 */
+export interface SpecialContext {
+  results: ReadonlyArray<{
+    stageId: string;
+    kind: 'command' | 'param';
+    status: 'resolved' | 'failed';
+    factor: number;
+    weight: number;
+    score: number;
+  }>;
+  interventions: number;
+  practice: boolean;
+}
+
+export interface SpecialCheckResult {
+  earned: boolean;
+  reason: string;
+}
+
 export interface Mission {
   id: MissionId;
   order: number;
@@ -131,6 +161,16 @@ export interface Mission {
   /** 2 星 / 3 星阈值（总分 0~100） */
   starThresholds: [number, number];
   stages: Stage[];
+  /** 三枚可选挑战勋章；不改变总分与星级 */
+  challenges: MissionChallenge[];
+  /** 任务专精判定（纯函数）：缺省时 challenges.ts 返回未获得 */
+  specialCheck?: (summary: SpecialContext) => SpecialCheckResult;
+  /** HUD 阶段标签：clock < until 时显示该标签，最后一项覆盖之后的时间 */
+  phases?: Array<{ until: number; label: string }>;
+  /** 起飞前（clock < 0）HUD 阶段标签，缺省按既有分支回退 */
+  preLabel?: string;
+  /** 发动机音效推力等级时间窗（秒），命中后返回 level */
+  thrust?: Array<{ from: number; to: number; level: number }>;
   callouts: MissionCallout[];
   /** 视觉尺度压缩说明，结算页展示 */
   scaleNote: string;

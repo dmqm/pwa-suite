@@ -10,6 +10,11 @@
  */
 
 import type { Mission } from './types.ts';
+import {
+  DECISIVE_CHALLENGE,
+  PRECISION_CHALLENGE,
+  specialChallenge
+} from './challenges.ts';
 
 export const buranMission: Mission = {
   id: 'buran',
@@ -20,8 +25,17 @@ export const buranMission: Mission = {
   pilotRole: '你是任务控制中心的监控员：自动程序全程可用，你的工作是逐节点放行、复核遥测；不必要的接管会扣分。',
   units: { altitude: 'km', velocity: 'km/h' },
   startTime: -30,
-  endTime: 915,
+  endTime: 920,
   starThresholds: [70, 90],
+  challenges: [
+    PRECISION_CHALLENGE,
+    DECISIVE_CHALLENGE,
+    specialChallenge('全程放行自动程序，手动干预次数为 0')
+  ],
+  specialCheck: (summary) => ({
+    earned: summary.interventions === 0,
+    reason: `手动干预 ${summary.interventions} 次 / 需要 0 次`
+  }),
   scaleNote: '轨道高度与地面距离按比例压缩（暴风雪号 36 m 机身按 1/10 缩放），遥测为真实量级参考值。',
   timelineNote:
     '玩法压缩时钟：点火→着陆约 15 分钟。历史参考：1988-11-15 03:00 UTC 发射、约 T+02:20 四助推器分离、约 T+08:30 入轨、绕地两圈后自动再入、全程约 3 小时 25 分、侧风 15–20 m/s 自动着陆。绕地两圈在游戏里用 ×20 快进表示，放行后保持快进直到再入节点。',
@@ -267,7 +281,7 @@ export const buranMission: Mission = {
       prompt: '拉平、放减速伞；等主轮接地后确认着陆。',
       hint: '等字幕出现「接地」（约 T+15:02）或高度降到 0.00 km 后再确认；接地前确认算未完成着陆。',
       enterAt: 890,
-      windowSec: 20,
+      windowSec: 26,
       camera: 'cinematic',
       shot: 'landing',
       weight: 14,

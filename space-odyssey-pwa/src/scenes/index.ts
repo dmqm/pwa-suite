@@ -8,7 +8,10 @@ export type SceneFactory = (options: SceneBuildOptions) => LevelScene;
 const loaders: Record<MissionId, () => Promise<SceneFactory>> = {
   starship: () => import('./starship.ts').then((m) => m.createStarshipScene),
   apollo: () => import('./apollo.ts').then((m) => m.createApolloScene),
-  buran: () => import('./buran.ts').then((m) => m.createBuranScene)
+  buran: () => import('./buran.ts').then((m) => m.createBuranScene),
+  tianwen: () => import('./tianwen.ts').then((m) => m.createTianwenScene),
+  shenzhou: () => import('./shenzhou.ts').then((m) => m.createShenzhouScene),
+  jwst: () => import('./jwst.ts').then((m) => m.createJwstScene)
 };
 
 export async function loadScene(id: MissionId, options: SceneBuildOptions): Promise<LevelScene> {

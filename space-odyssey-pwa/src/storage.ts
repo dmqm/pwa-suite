@@ -3,7 +3,7 @@
  * 键名沿用「应用名.用途.v1」惯例。
  */
 
-import type { MissionId } from './missions/types.ts';
+import type { ChallengeId, MissionId } from './missions/types.ts';
 import { MISSIONS } from './missions/index.ts';
 
 export const PROGRESS_KEY = 'spaceOdyssey.progress.v1';
@@ -19,9 +19,11 @@ export interface MissionBest {
 }
 
 export interface Progress {
-  /** 已解锁关卡数 1~3 */
+  /** 已解锁关卡数 1..关卡总数 */
   unlocked: number;
   best: Partial<Record<MissionId, MissionBest>>;
+  /** 每关已获得的挑战勋章；只保存已获得项 */
+  medals: Partial<Record<MissionId, ChallengeId[]>>;
   updatedAt: number;
 }
 
@@ -36,7 +38,10 @@ export interface StorageLike {
   setItem(key: string, value: string): void;
 }
 
-const MISSION_IDS: MissionId[] = ['starship', 'apollo', 'buran'];
+/** 合法关卡集合与解锁上限跟随关卡注册表，新增关卡无需改这里 */
+const MISSION_IDS: MissionId[] = MISSIONS.map((mission) => mission.id);
+const MAX_UNLOCKED = Math.max(1, MISSIONS.length);
+const CHALLENGE_IDS: ChallengeId[] = ['precision', 'decisive', 'special'];
 const QUALITY_VALUES: QualityPref[] = ['auto', 'high', 'low'];
 
 function starsFor(score: number, thresholds: [number, number]): number {
@@ -46,7 +51,7 @@ function starsFor(score: number, thresholds: [number, number]): number {
 }
 
 export function defaultProgress(): Progress {
-  return { unlocked: 1, best: {}, updatedAt: 0 };
+  return { unlocked: 1, best: {}, medals: {}, updatedAt: 0 };
 }
 
 export function defaultSettings(): Settings {
@@ -70,6 +75,25 @@ function decodeBest(value: unknown): MissionBest | null {
   return { score: Math.round(score), stars, at };
 }
 
+function decodeMedals(value: unknown): Progress['medals'] | null {
+  if (!isRecord(value)) return null;
+  const decoded: Progress['medals'] = {};
+  for (const key of Object.keys(value)) {
+    if (!MISSION_IDS.includes(key as MissionId)) return null;
+    const list = value[key];
+    if (!Array.isArray(list)) return null;
+    const ids: ChallengeId[] = [];
+    for (const item of list) {
+      if (typeof item !== 'string' || !CHALLENGE_IDS.includes(item as ChallengeId)) return null;
+      const id = item as ChallengeId;
+      if (ids.includes(id)) return null;
+      ids.push(id);
+    }
+    decoded[key as MissionId] = ids;
+  }
+  return decoded;
+}
+
 /** 解析进度；任何字段非法都整体回退默认值 */
 export function decodeProgress(text: string | null | undefined): Progress {
   if (!text) return defaultProgress();
@@ -81,12 +105,19 @@ export function decodeProgress(text: string | null | undefined): Progress {
   }
   if (!isRecord(parsed)) return defaultProgress();
 
-  const { unlocked, best, updatedAt } = parsed;
-  if (!isFiniteNumber(unlocked) || !Number.isInteger(unlocked) || unlocked < 1 || unlocked > 3) {
+  const { unlocked, best, medals, updatedAt } = parsed;
+  if (
+    !isFiniteNumber(unlocked) ||
+    !Number.isInteger(unlocked) ||
+    unlocked < 1 ||
+    unlocked > MAX_UNLOCKED
+  ) {
     return defaultProgress();
   }
   if (!isRecord(best)) return defaultProgress();
   if (!isFiniteNumber(updatedAt) || updatedAt < 0) return defaultProgress();
+  const decodedMedals = medals === undefined ? {} : decodeMedals(medals);
+  if (!decodedMedals) return defaultProgress();
 
   const decodedBest: Partial<Record<MissionId, MissionBest>> = {};
   for (const key of Object.keys(best)) {
@@ -109,9 +140,9 @@ export function decodeProgress(text: string | null | undefined): Progress {
     if (mission.order > unlocked) return defaultProgress();
     completed = Math.max(completed, mission.order);
   }
-  if (unlocked > Math.min(3, completed + 1)) return defaultProgress();
+  if (unlocked > Math.min(MAX_UNLOCKED, completed + 1)) return defaultProgress();
 
-  return { unlocked, best: decodedBest, updatedAt };
+  return { unlocked, best: decodedBest, medals: decodedMedals, updatedAt };
 }
 
 export function decodeSettings(text: string | null | undefined): Settings {
@@ -193,12 +224,19 @@ export function saveSettings(settings: Settings, storage?: StorageLike | null): 
   }
 }
 
-/** 通关后写入：解锁下一关（最多第 3 关）、刷新最佳分与星级 */
+/** 通关后写入：解锁下一关（最多到最后一关）、刷新最佳分与星级 */
 export function recordMissionResult(
   progress: Progress,
-  result: { missionId: MissionId; order: number; score: number; stars: number; at: number }
+  result: {
+    missionId: MissionId;
+    order: number;
+    score: number;
+    stars: number;
+    at: number;
+    medals?: ChallengeId[];
+  }
 ): Progress {
-  const unlocked = Math.max(progress.unlocked, Math.min(3, result.order + 1));
+  const unlocked = Math.max(progress.unlocked, Math.min(MAX_UNLOCKED, result.order + 1));
   const prev = progress.best[result.missionId];
   const stars = Math.min(3, Math.max(1, Math.round(result.stars)));
   const score = Math.min(100, Math.max(0, Math.round(result.score)));
@@ -207,7 +245,15 @@ export function recordMissionResult(
   if (improved) {
     best[result.missionId] = { score, stars, at: result.at };
   }
-  return { unlocked, best, updatedAt: result.at };
+  const medals = { ...(progress.medals ?? {}) };
+  if (result.medals && result.medals.length > 0) {
+    const earned = new Set<ChallengeId>(medals[result.missionId] ?? []);
+    for (const id of result.medals) {
+      if (CHALLENGE_IDS.includes(id)) earned.add(id);
+    }
+    medals[result.missionId] = [...earned];
+  }
+  return { unlocked, best, medals, updatedAt: result.at };
 }
 
 export function isUnlocked(progress: Progress, order: number): boolean {

@@ -8,6 +8,11 @@
  */
 
 import type { Mission } from './types.ts';
+import {
+  DECISIVE_CHALLENGE,
+  PRECISION_CHALLENGE,
+  specialChallenge
+} from './challenges.ts';
 
 export const starshipMission: Mission = {
   id: 'starship',
@@ -20,6 +25,23 @@ export const starshipMission: Mission = {
   startTime: -30,
   endTime: 432,
   starThresholds: [70, 88],
+  challenges: [
+    PRECISION_CHALLENGE,
+    DECISIVE_CHALLENGE,
+    specialChallenge('捕获横向偏移与姿态角的平均系数 ≥ 0.90')
+  ],
+  specialCheck: (summary) => {
+    const offset = summary.results.find((result) => result.stageId === 'catch-offset');
+    const attitude = summary.results.find((result) => result.stageId === 'catch-attitude');
+    if (!offset || !attitude) {
+      return { earned: false, reason: '缺少捕获对准阶段结果' };
+    }
+    const factor = (offset.factor + attitude.factor) / 2;
+    return {
+      earned: factor >= 0.9,
+      reason: `捕获双参数平均系数 ${factor.toFixed(2)} / 需要 0.90`
+    };
+  },
   scaleNote: '视觉距离按比例压缩（助推器箭体 71 m 按 1/10 缩放），遥测高度/速度为真实量级参考值。',
   timelineNote:
     '玩法压缩时钟：点火→捕获约 7 分钟（再入段被压缩）。历史参考：SpaceX Flight 5（2024-10-13，首次成功塔架捕获）Max-Q ≈ T+1:02、热分离 ≈ T+2:41、返航点火 ≈ T+2:48、着陆点火 ≈ T+6:30、捕获 ≈ T+6:54。',

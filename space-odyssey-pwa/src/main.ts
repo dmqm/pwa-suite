@@ -10,6 +10,7 @@ import './styles.css';
 import * as THREE from 'three';
 
 import { MISSIONS, getMission } from './missions/index.ts';
+import { evaluateChallenges } from './missions/challenges.ts';
 import { MissionRunner } from './missions/runner.ts';
 import type { MissionSummary, RunnerEvent } from './missions/runner.ts';
 import { sampleProfile } from './flight/profile.ts';
@@ -53,11 +54,16 @@ interface DebugSnapshot {
   paused: boolean;
   timeScale: number;
   fastForward: boolean;
+  cruiseActive: boolean;
   quality: QualityLevel;
   qualityPref: QualityPref;
   stageStates: Record<string, string>;
   score: number | null;
   stars: number | null;
+  nextStageId: string | null;
+  nextStageRemaining: number | null;
+  practice: boolean;
+  medals: Progress['medals'];
   progress: Progress;
   overlayOpen: boolean;
   hudClock: string | null;
@@ -132,6 +138,12 @@ function boot(renderer: RendererBundle): void {
   let paused = false;
   let fastForward = false;
   let ffAvailable = false;
+  /** 玩家希望在没有阶段卡时保持 ×5 巡航 */
+  let cruiseWanted = false;
+  /** 当前是否实际以 ×5 巡航（阶段卡出现时临时关闭） */
+  let cruiseActive = false;
+  /** 调试接口指定的时间倍率；非 null 时优先于巡航/快进（自动化走查用） */
+  let debugScale: number | null = null;
   /** 放行后保持快进的截止任务时刻（暴风雪号两圈 → 再入），0 表示不保持 */
   let ffHoldUntil = 0;
   /** 收尾演示机位是否已经切过（每局重置） */
@@ -164,7 +176,7 @@ function boot(renderer: RendererBundle): void {
 
   /**
    * 运行中上下文丢失：先暂停任务时钟（不得继续消耗任务时间），
-   * 5 秒内恢复则继续；未恢复进入降级说明（三关简报 + 返回门户）。
+   * 5 秒内恢复则继续；未恢复进入降级说明（全部关卡简报 + 返回门户）。
    */
   renderer.onContextLost(() => {
     if (view === 'running') {
@@ -283,13 +295,17 @@ function boot(renderer: RendererBundle): void {
     paused = false;
     fastForward = false;
     ffAvailable = false;
+    cruiseWanted = false;
+    cruiseActive = false;
+    debugScale = null;
     ffHoldUntil = 0;
     overlayEl.dataset.paused = 'false';
     loop.setTimeScale(1);
     loop.setPaused(false);
     screens.close();
     detachScene();
-    hud.setVisible(false);    hud.setFastForward('hidden');
+    hud.setVisible(false);
+    hud.setFastForward('hidden');
     audio.setEngine(0);
 
     renderer.scene.fog = null;
@@ -330,6 +346,9 @@ function boot(renderer: RendererBundle): void {
     paused = false;
     fastForward = false;
     ffAvailable = false;
+    cruiseWanted = false;
+    cruiseActive = false;
+    debugScale = null;
     ffHoldUntil = 0;
     epilogueCameraApplied = false;
     overlayEl.dataset.paused = 'false';
@@ -350,9 +369,12 @@ function boot(renderer: RendererBundle): void {
     });
   }
 
-  async function beginRun(): Promise<void> {
+  async function beginRun(options: { stageId?: string; practice?: boolean } = {}): Promise<void> {
     if (!mission) return;
     const next = mission;
+    const startStage = options.stageId
+      ? next.stages.find((stage) => stage.id === options.stageId)
+      : undefined;
     screens.close();
     const created = await buildScene(next);
     if (!created) return;
@@ -362,13 +384,19 @@ function boot(renderer: RendererBundle): void {
     rig.reset();
     rig.setShot('follow');
 
-    runner = new MissionRunner(next);
-    lastTelemetry = sampleProfile(next.profile, next.startTime);
+    runner = new MissionRunner(next, {
+      startStageId: startStage?.id,
+      practice: options.practice
+    });
+    lastTelemetry = sampleProfile(next.profile, startStage?.enterAt ?? next.startTime);
     summary = null;
     view = 'running';
     paused = false;
     fastForward = false;
     ffAvailable = false;
+    cruiseWanted = false;
+    cruiseActive = false;
+    debugScale = null;
     ffHoldUntil = 0;
     epilogueCameraApplied = false;
     overlayEl.dataset.paused = 'false';
@@ -380,18 +408,66 @@ function boot(renderer: RendererBundle): void {
     hud.syncStages(runner.stageStates);
     hud.setFastForward('hidden');
     hud.setMuted(settings.muted);
-    hud.log(`${next.name}：${next.pilotRole}`, 'good');
+    hud.log(
+      runner.practice
+        ? `练习模式：从「${startStage?.title ?? '当前阶段'}」继续，不记录正式成绩`
+        : `${next.name}：${next.pilotRole}`,
+      runner.practice ? 'callout' : 'good'
+    );
     audio.unlock();
     updateHud();
   }
 
   // ---------- 主循环 ----------
 
+  function canCruise(): boolean {
+    return (
+      view === 'running' &&
+      !paused &&
+      runner?.status === 'running' &&
+      runner.activeStage === null
+    );
+  }
+
+  function syncAccelerationButton(): void {
+    if (fastForward) {
+      hud.setFastForward('active', 20);
+    } else if (ffAvailable) {
+      hud.setFastForward('ready', 20);
+    } else if (cruiseActive) {
+      hud.setFastForward('active', 5);
+    } else if (canCruise()) {
+      hud.setFastForward('ready', 5);
+    } else {
+      hud.setFastForward('hidden');
+    }
+  }
+
+  function applyPlaybackRate(): void {
+    loop.setTimeScale(debugScale ?? (fastForward ? 20 : cruiseActive ? 5 : 1));
+    syncAccelerationButton();
+  }
+
+  function resetCruise(): void {
+    cruiseWanted = false;
+    cruiseActive = false;
+  }
+
+  function syncCruiseState(): void {
+    if (canCruise() && cruiseWanted && !fastForward) {
+      cruiseActive = true;
+    } else if (!canCruise()) {
+      cruiseActive = false;
+    }
+    applyPlaybackRate();
+  }
+
   function stepLogic(dt: number): void {
     if (view !== 'running' || !runner) return;
     const events = runner.tick(dt);
     lastTelemetry = sampleProfile(runner.mission.profile, runner.clock);
     if (events.length > 0) handleEvents(events);
+    syncCruiseState();
     applyEpilogueCamera();
     if (runner.status === 'running' || runner.status === 'paused') {
       screens.updateStageTimer(runner.remainingWindow());
@@ -431,6 +507,10 @@ function boot(renderer: RendererBundle): void {
   function thrustLevel(): number {
     if (!runner || !mission) return 0;
     const clock = runner.clock;
+    if (mission.thrust) {
+      const window = mission.thrust.find((item) => clock >= item.from && clock < item.to);
+      return window?.level ?? 0;
+    }
     switch (mission.id) {
       case 'starship':
         if (clock >= 0 && clock < 161) return 1;
@@ -448,12 +528,20 @@ function boot(renderer: RendererBundle): void {
 
   function updateHud(): void {
     if (!runner) return;
+    const active = runner.activeStage;
+    const next = active ? null : runner.nextPendingStage();
     hud.update({
       clock: runner.clock,
       altitude: lastTelemetry.altitude,
       velocity: lastTelemetry.velocity,
       fuel: lastTelemetry.fuel,
-      paused
+      paused,
+      score: runner.summary().score,
+      activeStageTitle: active?.title ?? null,
+      nextStage: next
+        ? { title: next.title, remaining: Math.max(0, next.enterAt - runner.clock) }
+        : null,
+      practice: runner.practice
     });
   }
 
@@ -464,13 +552,14 @@ function boot(renderer: RendererBundle): void {
       switch (event.type) {
         case 'stage-active': {
           const stage = event.stage;
+          fastForward = false;
+          cruiseActive = false;
           ffAvailable = Boolean(stage.fastForward);
-          ffHoldUntil = ffAvailable ? nextStageTime(stage) : ffHoldUntil;
+          ffHoldUntil = ffAvailable ? nextStageTime(stage) : 0;
+          applyPlaybackRate();
           hud.log(stage.prompt, 'callout');
           hud.syncStages(runner?.stageStates ?? new Map());
           rig.setShot(stage.camera, stage.shot);
-          hud.setFastForward(ffAvailable ? 'ready' : 'hidden');
-          if (!ffAvailable) setFastForward(false);
           audio.cue('beep');
           screens.showStage(
             stage,
@@ -496,6 +585,11 @@ function boot(renderer: RendererBundle): void {
           screens.close();
           hud.syncStages(runner?.stageStates ?? new Map());
           hud.log(`✔ ${event.stage.title}：${event.outcome.detail}`, 'good');
+          hud.showStageResult(
+            event.outcome.score,
+            runner?.summary().score ?? 0,
+            runner?.nextPendingStage()?.title
+          );
           // 电影机位是一次性运镜：阶段解决后回到跟随机位
           rig.setShot('follow');
           // 暴风雪号两圈放行后保持快进，直到再入节点（不是立刻撤销）
@@ -503,12 +597,14 @@ function boot(renderer: RendererBundle): void {
             fastForward && ffHoldUntil > 0 && (runner?.clock ?? 0) < ffHoldUntil;
           if (holdFastForward) {
             ffAvailable = true;
-            hud.setFastForward('active');
+            cruiseActive = false;
+            applyPlaybackRate();
           } else {
             ffAvailable = false;
             ffHoldUntil = 0;
-            hud.setFastForward('hidden');
-            setFastForward(false);
+            fastForward = false;
+            cruiseActive = cruiseWanted && canCruise();
+            applyPlaybackRate();
           }
           for (const action of event.actions) {
             scene?.action(action);
@@ -524,7 +620,9 @@ function boot(renderer: RendererBundle): void {
           view = 'failed';
           ffAvailable = false;
           ffHoldUntil = 0;
-          setFastForward(false);
+          fastForward = false;
+          resetCruise();
+          loop.setTimeScale(1);
           hud.syncStages(runner.stageStates);
           hud.setFastForward('hidden');
           audio.setEngine(0);
@@ -549,7 +647,11 @@ function boot(renderer: RendererBundle): void {
                     }))
                   : undefined
             },
-            { onRetry: () => void beginRun(), onMenu: showMenu }
+            {
+              onRetry: () => void beginRun(),
+              onPractice: () => void beginRun({ stageId: event.stage.id, practice: true }),
+              onMenu: showMenu
+            }
           );
           break;
         }
@@ -596,31 +698,50 @@ function boot(renderer: RendererBundle): void {
     const finished = mission;
     const finalSummary = runner.finalizeSummary(lastTelemetry.fuel);
     summary = finalSummary;
-    progress = recordMissionResult(progress, {
-      missionId: finished.id,
-      order: finished.order,
-      score: finalSummary.score,
-      stars: finalSummary.stars,
-      at: Date.now()
-    });
-    saveProgress(progress);
+    const challengeResults = evaluateChallenges(finished, finalSummary);
+    const practice = finalSummary.practice;
+
+    if (!practice) {
+      const earned = challengeResults
+        .filter((result) => result.earned)
+        .map((result) => result.id);
+      progress = recordMissionResult(progress, {
+        missionId: finished.id,
+        order: finished.order,
+        score: finalSummary.score,
+        stars: finalSummary.stars,
+        at: Date.now(),
+        medals: earned
+      });
+      saveProgress(progress);
+    }
 
     view = 'complete';
     loop.setPaused(true);
+    resetCruise();
+    fastForward = false;
+    ffAvailable = false;
+    ffHoldUntil = 0;
+    applyPlaybackRate();
     audio.setEngine(0);
     audio.cue('success');
-    hud.log(`任务完成：${finalSummary.score} 分`, 'good');
+    hud.log(
+      practice ? `练习完成：${finalSummary.score} 分（不记录进度）` : `任务完成：${finalSummary.score} 分`,
+      'good'
+    );
 
     const nextMission = MISSIONS.find((candidate) => candidate.order === finished.order + 1);
-    const hasNext = Boolean(nextMission) && (nextMission?.order ?? 99) <= progress.unlocked;
+    const hasNext =
+      !practice && Boolean(nextMission) && (nextMission?.order ?? 99) <= progress.unlocked;
 
     screens.showDebrief(
       {
         mission: finished,
         summary: finalSummary,
-        best: progress.best[finished.id],
+        best: practice ? undefined : progress.best[finished.id],
         hasNext,
-        nextName: nextMission?.name
+        nextName: nextMission?.name,
+        challengeResults
       },
       {
         onRetry: () => void beginRun(),
@@ -651,13 +772,14 @@ function boot(renderer: RendererBundle): void {
     hud.setPaused(next);
     overlayEl.dataset.paused = next ? 'true' : 'false';
     if (next) audio.setEngine(0);
+    else applyPlaybackRate();
   }
 
   function setFastForward(active: boolean): void {
     fastForward = active;
     if (!active) ffHoldUntil = 0;
-    loop.setTimeScale(active ? 20 : 1);
-    hud.setFastForward(active ? 'active' : ffAvailable ? 'ready' : 'hidden');
+    if (active) cruiseActive = false;
+    applyPlaybackRate();
   }
 
   /** 快进阶段的下一节点时刻（放行后保持快进到该时刻，例如两圈 → 再入） */
@@ -669,12 +791,23 @@ function boot(renderer: RendererBundle): void {
   }
 
   function toggleFastForward(): void {
-    if (view !== 'running') return;
+    if (view !== 'running' || !runner) return;
+    debugScale = null;
     const stage = runner?.activeStage;
     const canToggle = Boolean(stage?.fastForward) || (fastForward && ffHoldUntil > 0);
-    if (!canToggle) return;
-    setFastForward(!fastForward);
-    hud.log(fastForward ? '时间加速 ×20：继续快进到再入窗口' : '恢复正常时间流速', 'callout');
+    if (canToggle) {
+      setFastForward(!fastForward);
+      hud.log(fastForward ? '时间加速 ×20：继续快进到再入窗口' : '恢复正常时间流速', 'callout');
+      return;
+    }
+    if (!canCruise()) return;
+    cruiseWanted = !cruiseWanted;
+    cruiseActive = cruiseWanted;
+    applyPlaybackRate();
+    hud.log(
+      cruiseWanted ? '巡航加速 ×5：阶段卡出现时自动恢复 1×' : '恢复正常时间流速',
+      'callout'
+    );
   }
 
   function toggleMute(): void {
@@ -735,6 +868,7 @@ function boot(renderer: RendererBundle): void {
   const debugApi: DebugApi = {
     snapshot(): DebugSnapshot {
       const active = runner?.activeStage ?? null;
+      const nextStage = runner?.nextPendingStage() ?? null;
       return {
         view,
         missionId: mission?.id ?? null,
@@ -762,11 +896,18 @@ function boot(renderer: RendererBundle): void {
         paused,
         timeScale: loop.getTimeScale(),
         fastForward,
+        cruiseActive,
         quality: quality.current,
         qualityPref: quality.preference,
         stageStates: Object.fromEntries(runner?.stageStates ?? []) as Record<string, string>,
-        score: summary?.score ?? null,
+        score: runner ? runner.summary().score : (summary?.score ?? null),
         stars: summary?.stars ?? null,
+        nextStageId: nextStage?.id ?? null,
+        nextStageRemaining: nextStage
+          ? Math.max(0, nextStage.enterAt - (runner?.clock ?? nextStage.enterAt))
+          : null,
+        practice: runner?.practice ?? false,
+        medals: progress.medals,
         progress,
         overlayOpen: screens.isOpen,
         hudClock: document.querySelector('[data-role="clock-value"]')?.textContent ?? null,
@@ -805,7 +946,8 @@ function boot(renderer: RendererBundle): void {
       handleEvents(runner.submit(values));
     },
     setTimeScale(scale: number): void {
-      loop.setTimeScale(scale);
+      debugScale = scale;
+      applyPlaybackRate();
     },
     pause(): void {
       if (view === 'running') setPaused(true);
@@ -841,7 +983,7 @@ const bundle = createRendererBundle(stageHostEl);
 if (bundle) {
   boot(bundle);
 } else {
-  // WebGL 不可用：保留三关简报与返回门户，不白屏、不抛未捕获异常
+  // WebGL 不可用：保留全部关卡简报与返回门户，不白屏、不抛未捕获异常
   screens.showFallback(
     MISSIONS,
     () => {

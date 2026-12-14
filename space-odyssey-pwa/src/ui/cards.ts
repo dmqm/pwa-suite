@@ -5,6 +5,7 @@
 
 import type { Mission, ParamField, Stage } from '../missions/types.ts';
 import type { MissionSummary, StageOutcome } from '../missions/runner.ts';
+import type { ChallengeResult } from '../missions/challenges.ts';
 import type { MissionBest, Progress } from '../storage.ts';
 import { formatClock } from './hud.ts';
 
@@ -30,6 +31,7 @@ export interface StageHandlers {
 
 export interface FailureHandlers {
   onRetry(): void;
+  onPractice(): void;
   onMenu(): void;
 }
 
@@ -57,6 +59,7 @@ export interface DebriefData {
   best: MissionBest | undefined;
   hasNext: boolean;
   nextName?: string;
+  challengeResults: ChallengeResult[];
 }
 
 export function starText(stars: number): string {
@@ -91,6 +94,34 @@ function outcomeRows(results: StageOutcome[]): string {
             result.detail
           )}<span class="src">${escapeHtml(result.note)}</span></td>
         </tr>`
+    )
+    .join('');
+}
+
+function medalChips(mission: Mission, progress: Progress): string {
+  const earned = new Set(progress.medals[mission.id] ?? []);
+  return mission.challenges
+    .map(
+      (challenge) =>
+        `<span class="medal-chip" data-earned="${earned.has(challenge.id)}" title="${escapeHtml(
+          challenge.name
+        )}：${escapeHtml(challenge.description)}">${escapeHtml(
+          challenge.name.slice(0, 2)
+        )}</span>`
+    )
+    .join('');
+}
+
+function challengeRows(results: ChallengeResult[]): string {
+  return results
+    .map(
+      (result) => `
+        <div class="challenge-item" data-earned="${result.earned}">
+          <span class="challenge-state">${result.earned ? '已获得' : '未获得'}</span>
+          <b>${escapeHtml(result.name)}</b>
+          <span>${escapeHtml(result.description)}</span>
+          <small>${escapeHtml(result.reason)}</small>
+        </div>`
     )
     .join('');
 }
@@ -175,6 +206,7 @@ export class Screens {
             <span class="mission-body">
               <b>${escapeHtml(`${index + 1}. ${mission.name}`)}</b>
               <span>${escapeHtml(mission.subtitle)}</span>
+              ${unlocked ? `<span class="mission-medals">${medalChips(mission, progress)}</span>` : ''}
             </span>
             <span class="mission-meta">${meta}</span>
           </button>`;
@@ -185,7 +217,9 @@ export class Screens {
       <div class="panel">
         <div class="panel-kicker">SPACE ODYSSEY</div>
         <h2>太空奥德赛</h2>
-        <p class="lead">三次真实航天任务：星舰起飞与回收、阿波罗 11 号登月、暴风雪号。每个阶段给出指令卡或参数节拍，按真实时序执行。</p>
+        <p class="lead">${missions.length} 次真实航天任务：${escapeHtml(
+          missions.map((mission) => mission.name).join('、')
+        )}。每个阶段给出指令卡或参数节拍，按真实时序执行。</p>
         <div class="mission-list">${cards}</div>
         <p class="muted">进度只保存在本机浏览器（localStorage）。首次进入只有第一关解锁；通关后解锁下一关，已解锁关卡可随时重玩。</p>
         <div class="row">
@@ -220,6 +254,12 @@ export class Screens {
           `${stage.kind === 'param' ? `（参数：${escapeHtml(stage.fields.map((f) => f.label).join(' / '))}）` : ''}</li>`
       )
       .join('');
+    const challenges = mission.challenges
+      .map(
+        (challenge) =>
+          `<li><b>${escapeHtml(challenge.name)}</b>：${escapeHtml(challenge.description)}</li>`
+      )
+      .join('');
 
     const root = this.mount(`
       <div class="panel">
@@ -230,6 +270,8 @@ export class Screens {
         <ul>${stages}</ul>
         <h3>评分</h3>
         <p class="muted">总分归一化到 100：参数阶段按偏差线性给分，指令阶段正确即满权重；星级阈值 ${mission.starThresholds[0]} / ${mission.starThresholds[1]}（2 星 / 3 星）。</p>
+        <h3>挑战勋章</h3>
+        <ul class="challenge-list">${challenges}</ul>
         ${mission.timelineNote ? `<div class="note"><b>时间线：</b>${escapeHtml(mission.timelineNote)}</div>` : ''}
         <div class="note"><b>尺度说明：</b>${escapeHtml(mission.scaleNote)}</div>
         <div class="row end">
@@ -432,9 +474,11 @@ export class Screens {
           <dt>失败节点</dt><dd>${escapeHtml(data.stageTitle)}</dd>
         </dl>
         <div class="note"><b>真实出处：</b>${escapeHtml(data.note)}</div>
+        <div class="note"><b>练习模式：</b>从本阶段继续仅用于练习，不更新最佳分数、星级、勋章或关卡解锁。</div>
         <div class="row end">
           <button class="btn ghost" type="button" data-action="menu">返回关卡选择</button>
-          <button class="btn primary" type="button" data-action="retry">重试本关</button>
+          <button class="btn" type="button" data-action="practice">从本阶段继续（练习）</button>
+          <button class="btn primary" type="button" data-action="retry">从头重飞</button>
         </div>
       </div>
     `);
@@ -444,8 +488,12 @@ export class Screens {
     root.querySelector<HTMLButtonElement>('[data-action="retry"]')?.addEventListener('click', () =>
       handlers.onRetry()
     );
+    root.querySelector<HTMLButtonElement>('[data-action="practice"]')?.addEventListener('click', () =>
+      handlers.onPractice()
+    );
     this.bindKeys((event) => {
       if (event.key === 'Enter' || event.key === 'r') handlers.onRetry();
+      if (event.key === 'p' || event.key === 'P') handlers.onPractice();
       if (event.key === 'Escape') handlers.onMenu();
     });
   }
@@ -454,6 +502,7 @@ export class Screens {
 
   showDebrief(data: DebriefData, handlers: DebriefHandlers): void {
     const { mission, summary, best } = data;
+    const practice = summary.practice;
     const nextButton = data.hasNext
       ? `<button class="btn primary" type="button" data-action="next">下一关：${escapeHtml(
           data.nextName ?? ''
@@ -462,8 +511,8 @@ export class Screens {
 
     const root = this.mount(`
       <div class="panel">
-        <div class="panel-kicker">任务结算 · ${mission.emoji} ${escapeHtml(mission.name)}</div>
-        <h2>任务完成</h2>
+        <div class="panel-kicker">${practice ? '练习结算' : '任务结算'} · ${mission.emoji} ${escapeHtml(mission.name)}</div>
+        <h2>${practice ? '练习完成' : '任务完成'}</h2>
         <div class="score-hero">
           <div class="total">${summary.score}<small>/100</small></div>
           <div class="grade">
@@ -474,6 +523,13 @@ export class Screens {
         <p class="muted">剩余推进剂 ${summary.fuelLeft.toFixed(0)}%${summary.interventions > 0 ? ` · 干预自动程序 ${summary.interventions} 次` : ''}${
           best ? ` · 本关最佳 ${best.score} 分（${starText(best.stars)}）` : ''
         }</p>
+        ${
+          practice
+            ? '<div class="note"><b>练习模式：</b>本局不记录最佳分数、星级、勋章或关卡解锁。</div>'
+            : ''
+        }
+        <h3>挑战勋章</h3>
+        <div class="challenge-results">${challengeRows(data.challengeResults)}</div>
         <div class="table-wrap">
           <table class="grades">
             <thead><tr><th>阶段</th><th class="num">权重</th><th class="num">得分</th><th>判定明细与真实出处</th></tr></thead>
@@ -526,7 +582,7 @@ export class Screens {
       <div class="fallback-inner">
         <div class="panel-kicker">SPACE ODYSSEY</div>
         <h1>太空奥德赛 · 当前设备无法运行 3D 渲染</h1>
-        <div class="warn-box">${escapeHtml(reason)} 你可以在这里阅读三关的完整任务简报（阶段、真实时序与出处），换一台支持 WebGL 的设备即可游玩。</div>
+        <div class="warn-box">${escapeHtml(reason)} 你可以在这里阅读全部 ${missions.length} 关的完整任务简报（阶段、真实时序与出处），换一台支持 WebGL 的设备即可游玩。</div>
         ${briefs}
         <div class="row">
           <button class="btn primary" type="button" data-action="portal">返回门户</button>

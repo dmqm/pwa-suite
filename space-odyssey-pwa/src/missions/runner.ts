@@ -37,6 +37,8 @@ export interface StageOutcome {
   optionId?: string;
   /** 参数阶段的提交值（供终局偏差计算与结算页展示） */
   values?: Record<string, number>;
+  /** 解决时剩余的可提交窗口秒数（用于「果断决策」勋章） */
+  windowRemaining?: number;
 }
 
 export interface MissionSummary {
@@ -51,6 +53,8 @@ export interface MissionSummary {
   clock: number;
   /** 次优（干预）操作次数，用于暴风雪号「干预过多扣分」展示 */
   interventions: number;
+  /** 从失败阶段继续的练习跑：不写入最佳分数、星级、勋章与解锁 */
+  practice: boolean;
 }
 
 export type RunnerEvent =
@@ -61,6 +65,12 @@ export type RunnerEvent =
   | { type: 'mission-complete'; summary: MissionSummary };
 
 export type RunnerStatus = 'running' | 'paused' | 'failed' | 'complete';
+
+export interface RunnerOptions {
+  /** 从指定阶段开始（失败后练习用），该阶段之前的阶段视为已完成 */
+  startStageId?: string;
+  practice?: boolean;
+}
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
@@ -88,6 +98,7 @@ export function starsFor(score: number, thresholds: [number, number]): number {
 
 export class MissionRunner {
   readonly mission: Mission;
+  readonly practice: boolean;
 
   clock: number;
   status: RunnerStatus = 'running';
@@ -104,10 +115,28 @@ export class MissionRunner {
   /** 演示段：所有阶段已完成，但任务时钟还没走到 epilogue.until */
   private awaitingDebrief = false;
 
-  constructor(mission: Mission) {
+  constructor(mission: Mission, options: RunnerOptions = {}) {
     this.mission = mission;
-    this.clock = mission.startTime;
     for (const stage of mission.stages) this.states.set(stage.id, 'pending');
+
+    const startIndex = options.startStageId
+      ? mission.stages.findIndex((stage) => stage.id === options.startStageId)
+      : -1;
+    const startStage = startIndex >= 0 ? mission.stages[startIndex] : null;
+    this.practice = Boolean(options.practice && startStage);
+
+    if (startStage) {
+      for (let i = 0; i < startIndex; i += 1) {
+        this.states.set(mission.stages[i].id, 'resolved');
+      }
+      this.cursor = startIndex + 1;
+      this.clock = startStage.enterAt;
+      const firstCallout = mission.callouts.findIndex((callout) => callout.t >= this.clock);
+      this.calloutCursor = firstCallout >= 0 ? firstCallout : mission.callouts.length;
+      this.activate(startStage);
+    } else {
+      this.clock = mission.startTime;
+    }
   }
 
   get activeStage(): Stage | null {
@@ -125,6 +154,11 @@ export class MissionRunner {
 
   get interventionCount(): number {
     return this.interventions;
+  }
+
+  /** 下一个尚未解决的阶段（用于 HUD 下一节点倒计时） */
+  nextPendingStage(): Stage | null {
+    return this.mission.stages.find((stage) => this.states.get(stage.id) === 'pending') ?? null;
   }
 
   /** 当前激活阶段剩余可提交秒数（无窗口限制返回 null） */
@@ -293,7 +327,9 @@ export class MissionRunner {
   }
 
   summary(): MissionSummary {
-    const totalWeight = this.mission.stages.reduce((sum, s) => sum + s.weight, 0) || 1;
+    const totalWeight = this.practice
+      ? this.results.reduce((sum, result) => sum + result.weight, 0) || 1
+      : this.mission.stages.reduce((sum, s) => sum + s.weight, 0) || 1;
     const raw = this.results.reduce((sum, r) => sum + r.score, 0);
     const score = Math.round((raw / totalWeight) * 100);
     return {
@@ -304,7 +340,8 @@ export class MissionRunner {
       results: [...this.results],
       fuelLeft: 0,
       clock: this.clock,
-      interventions: this.interventions
+      interventions: this.interventions,
+      practice: this.practice
     };
   }
 
@@ -348,6 +385,16 @@ export class MissionRunner {
     }
     const finalFactor = terminal ? terminal.factor : factor;
     const finalDetail = terminal ? terminal.detail : detail;
+    const windowRemaining =
+      stage.windowSec !== undefined
+        ? round2(
+            Math.max(
+              0,
+              stage.windowSec -
+                (this.clock - (this.activatedAt.get(stage.id) ?? this.clock))
+            )
+          )
+        : undefined;
 
     const outcome: StageOutcome = {
       stageId: stage.id,
@@ -360,7 +407,8 @@ export class MissionRunner {
       note: stage.note,
       detail: finalDetail,
       optionId: option?.id,
-      values
+      values,
+      windowRemaining
     };
     this.results.push(outcome);
     this.states.set(stage.id, 'resolved');

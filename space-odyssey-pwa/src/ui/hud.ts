@@ -27,6 +27,14 @@ export interface HudState {
   /** 剩余推进剂百分比 */
   fuel: number;
   paused: boolean;
+  /** 当前累计总分 */
+  score: number;
+  /** 当前激活阶段名称；没有阶段卡时为 null */
+  activeStageTitle: string | null;
+  /** 下一个待办阶段及距离它还有多少秒 */
+  nextStage: { title: string; remaining: number } | null;
+  /** 练习模式标记 */
+  practice: boolean;
 }
 
 const MAX_LOG = 4;
@@ -42,7 +50,15 @@ export function formatClock(clock: number): string {
 }
 
 function phaseLabel(clock: number, mission: Mission): string {
-  if (clock < 0) return mission.id === 'apollo' ? 'PDI 倒计时' : '终结局';
+  if (clock < 0) {
+    return mission.preLabel ?? (mission.id === 'apollo' ? 'PDI 倒计时' : '终结局');
+  }
+  if (mission.phases && mission.phases.length > 0) {
+    for (const phase of mission.phases) {
+      if (clock < phase.until) return phase.label;
+    }
+    return mission.phases[mission.phases.length - 1].label;
+  }
   if (mission.id === 'starship') {
     if (clock < 144) return '上升段';
     if (clock < 170) return '热分离';
@@ -68,6 +84,7 @@ export class Hud {
   private mission: Mission | null = null;
   private lastLog = '';
   private toastTimer: number | null = null;
+  private stageResultTimer: number | null = null;
 
   private readonly els: {
     missionName: HTMLElement;
@@ -76,6 +93,9 @@ export class Hud {
     clockValue: HTMLElement;
     phase: HTMLElement;
     quality: HTMLElement;
+    score: HTMLElement;
+    next: HTMLElement;
+    practice: HTMLElement;
     altValue: HTMLElement;
     altUnit: HTMLElement;
     altBar: HTMLElement;
@@ -90,6 +110,7 @@ export class Hud {
     muteBtn: HTMLButtonElement;
     qualityBtn: HTMLButtonElement;
     fastBtn: HTMLButtonElement;
+    stageResult: HTMLElement;
   };
 
   constructor(root: HTMLElement, handlers: HudHandlers) {
@@ -100,6 +121,7 @@ export class Hud {
         <div class="hud-mission">
           <b data-role="mission">—</b>
           <span data-role="sub">—</span>
+          <span class="badge practice-badge" data-role="practice" hidden>练习模式</span>
         </div>
         <div>
           <div class="hud-clock" data-role="clock" data-phase="pre">
@@ -107,6 +129,8 @@ export class Hud {
             <small>任务时钟</small>
           </div>
           <div class="hud-badges">
+            <span class="badge" data-role="score">得分 0</span>
+            <span class="badge next-badge" data-role="next">下一节点 —</span>
             <span class="badge" data-role="phase">待发射</span>
             <span class="badge" data-role="quality">画质 高</span>
           </div>
@@ -144,6 +168,7 @@ export class Hud {
           <button class="icon-btn" type="button" data-action="quality">画质</button>
         </div>
       </div>
+      <div class="stage-result" data-role="stage-result" aria-live="polite" hidden></div>
     `;
 
     const pick = <T extends HTMLElement>(role: string): T => {
@@ -159,6 +184,9 @@ export class Hud {
       clockValue: pick('clock-value'),
       phase: pick('phase'),
       quality: pick('quality'),
+      score: pick('score'),
+      next: pick('next'),
+      practice: pick('practice'),
       altValue: pick('alt-value'),
       altUnit: pick('alt-unit'),
       altBar: pick('alt-bar'),
@@ -172,7 +200,8 @@ export class Hud {
       pauseBtn: this.root.querySelector<HTMLButtonElement>('[data-action="pause"]') as HTMLButtonElement,
       muteBtn: this.root.querySelector<HTMLButtonElement>('[data-action="mute"]') as HTMLButtonElement,
       qualityBtn: this.root.querySelector<HTMLButtonElement>('[data-action="quality"]') as HTMLButtonElement,
-      fastBtn: this.root.querySelector<HTMLButtonElement>('[data-action="fast"]') as HTMLButtonElement
+      fastBtn: this.root.querySelector<HTMLButtonElement>('[data-action="fast"]') as HTMLButtonElement,
+      stageResult: pick('stage-result')
     };
 
     const altUnit2 = pick('alt-unit-2');
@@ -205,6 +234,10 @@ export class Hud {
       .join('');
     this.els.log.innerHTML = '';
     this.lastLog = '';
+    this.els.practice.hidden = true;
+    this.els.score.textContent = '得分 0';
+    this.els.next.textContent = '下一节点 —';
+    this.els.stageResult.hidden = true;
   }
 
   update(state: HudState): void {
@@ -222,6 +255,17 @@ export class Hud {
     this.els.altValue.textContent = formatNumber(Math.max(0, altitude), altitudeDigits);
     this.els.velValue.textContent = formatNumber(Math.max(0, velocity), 0);
     this.els.fuelValue.textContent = formatNumber(Math.max(0, state.fuel), 0);
+    this.els.score.textContent = `得分 ${Math.round(state.score)}`;
+    this.els.practice.hidden = !state.practice;
+    if (state.activeStageTitle) {
+      this.els.next.textContent = `当前阶段 · ${state.activeStageTitle}`;
+    } else if (state.nextStage) {
+      this.els.next.textContent = `下一节点 ${formatClock(
+        state.clock + state.nextStage.remaining
+      )} · ${state.nextStage.title}`;
+    } else {
+      this.els.next.textContent = '等待结算';
+    }
 
     this.els.altBar.style.transform = `scaleX(${Math.min(1, Math.max(0.01, altitude / 200))})`;
     this.els.velBar.style.transform = `scaleX(${Math.min(1, Math.max(0.01, velocity / 30000))})`;
@@ -276,10 +320,23 @@ export class Hud {
     this.els.muteBtn.dataset.on = muted ? 'false' : 'true';
   }
 
-  setFastForward(mode: 'hidden' | 'ready' | 'active'): void {
+  setFastForward(mode: 'hidden' | 'ready' | 'active', scale: 5 | 20 = 20): void {
     this.els.fastBtn.hidden = mode === 'hidden';
     this.els.fastBtn.dataset.on = mode === 'active' ? 'true' : 'false';
-    this.els.fastBtn.textContent = mode === 'active' ? '恢复 1×' : '快进 ×20';
+    this.els.fastBtn.textContent =
+      mode === 'active' ? '恢复 1×' : scale === 5 ? '加速 ×5' : '快进 ×20';
+  }
+
+  showStageResult(score: number, total: number, nextTitle?: string): void {
+    if (this.stageResultTimer !== null) window.clearTimeout(this.stageResultTimer);
+    this.els.stageResult.textContent = `+${Math.round(score)} 分 · 总分 ${Math.round(total)}${
+      nextTitle ? ` · 下一阶段：${nextTitle}` : ''
+    }`;
+    this.els.stageResult.hidden = false;
+    this.stageResultTimer = window.setTimeout(() => {
+      this.els.stageResult.hidden = true;
+      this.stageResultTimer = null;
+    }, 2500);
   }
 
   setPaused(paused: boolean): void {

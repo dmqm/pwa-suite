@@ -9,6 +9,11 @@
  */
 
 import type { Mission } from './types.ts';
+import {
+  DECISIVE_CHALLENGE,
+  PRECISION_CHALLENGE,
+  specialChallenge
+} from './challenges.ts';
 
 export const apolloMission: Mission = {
   id: 'apollo',
@@ -21,6 +26,24 @@ export const apolloMission: Mission = {
   startTime: -45,
   endTime: 772,
   starThresholds: [70, 88],
+  challenges: [
+    PRECISION_CHALLENGE,
+    DECISIVE_CHALLENGE,
+    specialChallenge('Low Gate 与接地判定的阶段系数均 ≥ 0.80')
+  ],
+  specialCheck: (summary) => {
+    const lowgate = summary.results.find((result) => result.stageId === 'lowgate');
+    const contact = summary.results.find((result) => result.stageId === 'contact');
+    if (!lowgate || !contact) {
+      return { earned: false, reason: '缺少 Low Gate 或接地阶段结果' };
+    }
+    return {
+      earned: lowgate.factor >= 0.8 && contact.factor >= 0.8,
+      reason: `Low Gate ${lowgate.factor.toFixed(2)} / 需要 0.80，接地 ${contact.factor.toFixed(
+        2
+      )} / 需要 0.80`
+    };
+  },
   scaleNote: '月面尺度按 1/5 压缩（登月舱 7 m ≈ 1.4 单位），遥测高度/速度为真实英尺与英尺每秒。',
   timelineNote:
     '玩法压缩时钟：PDI→着陆共约 13 分钟（历史为 102:33:07→102:45:44）。历史参考：首个 1202 约 102:38:22、High Gate 约 102:41:32（7,515 ft / 506 ft·s⁻¹）、Low Gate 约 500 ft、接触灯 102:45:40、Engine Stop 102:45:44（接地后关机）。',
