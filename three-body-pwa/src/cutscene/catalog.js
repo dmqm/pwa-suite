@@ -8,6 +8,10 @@ import { createDoomsdayScene } from './doomsday.js';
 import { createRedCoastScene } from './red-coast.js';
 import { createGuzhengScene } from './guzheng.js';
 import { createFlatteningScene } from './flattening.js';
+import { createThreeSunsScene } from './three-suns.js';
+import { createSpellScene } from './spell.js';
+import { createDarkBattleScene } from './dark-battle.js';
+import { createGravityBroadcastScene } from './gravity-broadcast.js';
 
 const CUTSCENES = {
   doomsday: {
@@ -30,7 +34,29 @@ const CUTSCENES = {
     blurb: '一张小纸片飘进太阳系，空间向它跌落，最后一切都压进同一幅画。',
     create: createFlatteningScene,
   },
+  'three-suns': {
+    title: '三日凌空',
+    blurb: '乱纪元的天空挂起三颗太阳，大地被烤裂，文明在酷热与寒夜之间反复重启。',
+    create: createThreeSunsScene,
+  },
+  spell: {
+    title: '咒语 · 恒星毁灭',
+    blurb: '一颗被说出坐标的恒星，在几十年后等来一束几乎看不见的光。',
+    create: createSpellScene,
+  },
+  'dark-battle': {
+    title: '黑暗战役',
+    blurb: '深空里的五艘星舰，燃料与燃料之间，猜疑链比距离更近。',
+    create: createDarkBattleScene,
+  },
+  'gravity-broadcast': {
+    title: '引力波广播',
+    blurb: '太阳系边缘的引力波天线亮起，一句坐标被送进宇宙，也送走了两个文明的安稳。',
+    create: createGravityBroadcastScene,
+  },
 };
+
+export const CUTSCENE_IDS = Object.keys(CUTSCENES);
 
 export function getCutsceneInfo(id) {
   return CUTSCENES[id] || null;

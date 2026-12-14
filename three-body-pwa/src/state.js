@@ -1,13 +1,17 @@
 /**
  * 本地存档：只写本机 localStorage。
- * 只存已完成场景与未完成场景的作答次数，其余数据（观测值、档案、进度）全部派生。
+ * 只存已完成场景、作答次数、已观察点、纪元抉择与已见结局，
+ * 其余数据（观测值、档案、成就、进度）全部派生。
  * 坏数据或不可用存储一律回退初始状态，不抛错、不写回坏值。
  */
 
 import { SCENES_BY_ID } from './data/chapters.js';
 
 export const STORAGE_KEY = 'three-body-explorer.v1';
-export const STATE_VERSION = 1;
+export const STATE_VERSION = 2;
+const MAX_OBSERVED_PER_SCENE = 12;
+const MAX_FLAGS = 24;
+const MAX_ENDINGS_SEEN = 8;
 
 function isPlainObject(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -25,6 +29,9 @@ export function defaultState() {
     drafts: {},
     lastSceneId: null,
     updatedAt: null,
+    observed: {},
+    flags: {},
+    endingsSeen: [],
   };
 }
 
@@ -52,6 +59,43 @@ export function normalizeState(raw) {
     }
   }
 
+  const observed = {};
+  if (isPlainObject(source.observed)) {
+    for (const [sceneId, list] of Object.entries(source.observed)) {
+      const scene = SCENES_BY_ID.get(sceneId);
+      if (!scene || !Array.isArray(list) || !Array.isArray(scene.observations)) continue;
+      const known = new Set(scene.observations.map((item) => item.id));
+      const ids = [];
+      for (const id of list) {
+        if (typeof id !== 'string' || !known.has(id) || ids.includes(id)) continue;
+        ids.push(id);
+        if (ids.length >= MAX_OBSERVED_PER_SCENE) break;
+      }
+      if (ids.length > 0) observed[sceneId] = ids;
+    }
+  }
+
+  const flags = {};
+  if (isPlainObject(source.flags)) {
+    let count = 0;
+    for (const [key, value] of Object.entries(source.flags)) {
+      if (count >= MAX_FLAGS) break;
+      if (typeof key !== 'string' || !key || key.length > 40) continue;
+      if (typeof value !== 'string' || !value || value.length > 60) continue;
+      flags[key] = value;
+      count += 1;
+    }
+  }
+
+  const endingsSeen = [];
+  if (Array.isArray(source.endingsSeen)) {
+    for (const id of source.endingsSeen) {
+      if (typeof id !== 'string' || !id || endingsSeen.includes(id)) continue;
+      endingsSeen.push(id);
+      if (endingsSeen.length >= MAX_ENDINGS_SEEN) break;
+    }
+  }
+
   const lastSceneId =
     typeof source.lastSceneId === 'string' && SCENES_BY_ID.has(source.lastSceneId)
       ? source.lastSceneId
@@ -63,6 +107,9 @@ export function normalizeState(raw) {
     drafts,
     lastSceneId,
     updatedAt: typeof source.updatedAt === 'string' ? source.updatedAt : null,
+    observed,
+    flags,
+    endingsSeen,
   };
 }
 
@@ -95,7 +142,10 @@ export function loadState() {
     return { state: defaultState(), issue: 'corrupted' };
   }
 
-  const issue = isPlainObject(parsed) && parsed.version === STATE_VERSION ? null : 'shape';
+  const issue =
+    isPlainObject(parsed) && (parsed.version === 1 || parsed.version === STATE_VERSION)
+      ? null
+      : 'shape';
   return { state: normalizeState(parsed), issue };
 }
 

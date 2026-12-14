@@ -25,7 +25,7 @@
 | `space-odyssey-pwa/` | 太空奥德赛；星舰/阿波罗/暴风雪三关分阶段 3D 任务，构建含 `tsc -b` | 无 React · three.js + TS + Vite 8 |
 | `video-log-pwa/` | 光影簿；电影/剧集记录、追剧进度、年度统计，构建含 `tsc -b` | React 19 + TS + Vite 8 + Dexie |
 | `health-log-pwa/` | 健康簿；指标趋势、语音日志（系统输入法）、规则汇总与可选 AI 摘要，构建含 `tsc -b` | React 19 + TS + Vite 8 + Dexie |
-| `three-body-pwa/` | 三体 · 纪元回响；六大纪元叙事解谜与 43 条档案图鉴，**单文件构建** | Vite 5 + 原生 JS |
+| `three-body-pwa/` | 三体 · 纪元回响；8 章 50 场景叙事解谜、六类交互、场景观察、120 条档案图鉴、8 段过场、24 个成就与 3 种结局，**单文件构建** | Vite 5 + 原生 JS |
 
 ## 常用命令
 

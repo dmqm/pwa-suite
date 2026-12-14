@@ -1,7 +1,7 @@
 {
   "name": "three-body-pwa",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "description": "三体 · 纪元回响：叙事解谜与图鉴收集探索游戏（原生 JS + 单文件构建）",
   "scripts": {

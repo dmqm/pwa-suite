@@ -12,6 +12,7 @@ import {
   CODEX_COUNTS,
 } from './data/codex.js';
 import {
+  achievementSnapshot,
   checkAnswer,
   chapterStats,
   completedSceneCount,
@@ -21,6 +22,8 @@ import {
   totalPoints,
   unlockedCodexIds,
 } from './logic.js';
+import { ACHIEVEMENT_CATEGORIES } from './data/achievements.js';
+import { ENDINGS, resolveEnding } from './data/endings.js';
 import { parseRoute, go } from './router.js';
 import { getCutsceneInfo, openCutscene } from './cutscene/catalog.js';
 
@@ -51,10 +54,12 @@ export function createUI({ store }) {
   let app = null;
   let flash = null;
   let codexFilter = 'all';
+  let codexEra = 'all';
   let codexDetail = null;
   let confirmClear = false;
   let toastTimer = null;
   let cutscene = null;
+  const collapsedObservations = new Set();
 
   function toast(message) {
     const node = document.getElementById('toast');
@@ -101,6 +106,8 @@ export function createUI({ store }) {
     if (route.name === 'chapter') html = renderChapter(route.id);
     else if (route.name === 'scene') html = renderScene(route.id);
     else if (route.name === 'codex') html = renderCodex();
+    else if (route.name === 'achievements') html = renderAchievements();
+    else if (route.name === 'ending') html = renderEnding();
     else if (route.name === 'about') html = renderAbout();
     else html = renderTimeline();
 
@@ -112,23 +119,27 @@ export function createUI({ store }) {
   // ---------- 时间线 ----------
 
   function renderTimeline() {
-    const scenes = store.get().scenes;
-    const unlocked = unlockedCodexIds(scenes);
+    const state = store.get();
+    const scenes = state.scenes;
+    const unlocked = unlockedCodexIds(scenes, state.observed);
+    const achievements = achievementSnapshot(state);
     const totalScenes = CHAPTERS.reduce((sum, chapter) => sum + chapter.scenes.length, 0);
     const doneScenes = completedSceneCount(scenes);
     const points = totalPoints(scenes);
     const target = resumeTarget(CHAPTERS, scenes);
+    const allDone = CHAPTERS.every((chapter) => isChapterComplete(chapter, scenes));
 
     return `
       <section class="view view-timeline">
         <header class="hero">
           <p class="eyebrow">叙事探索 · 三体三部曲</p>
           <h1 class="hero-title">三体<span>纪元回响</span></h1>
-          <p class="hero-sub">沿时间线重访红岸与五个纪元，解开场景中的谜题，把人物、事件、设定与地点收进图鉴。</p>
+          <p class="hero-sub">沿时间线重访红岸与七个纪元，在 8 章 50 个场景里阅读故事、完成六类谜题与场景观察，把人物、事件、设定与地点收进图鉴。</p>
           <div class="stat-row">
             <div class="stat"><span class="stat-label">观测值</span><strong class="stat-value">${points}</strong></div>
             <div class="stat"><span class="stat-label">档案</span><strong class="stat-value">${unlocked.size}<em>/${CODEX.length}</em></strong></div>
             <div class="stat"><span class="stat-label">场景</span><strong class="stat-value">${doneScenes}<em>/${totalScenes}</em></strong></div>
+            <div class="stat"><span class="stat-label">成就</span><strong class="stat-value">${achievements.count}<em>/${achievements.total}</em></strong></div>
           </div>
           <div class="hero-actions">
             ${
@@ -137,6 +148,8 @@ export function createUI({ store }) {
                 : `<span class="pill">全部章节已完成</span>`
             }
             <a class="btn btn-ghost" href="#/codex">打开图鉴</a>
+            <a class="btn btn-ghost" href="#/achievements">成就</a>
+            ${allDone ? `<a class="btn btn-primary" href="#/ending">查看结局</a>` : ''}
             <a class="btn btn-ghost" href="#/about">关于</a>
           </div>
         </header>
@@ -196,7 +209,8 @@ export function createUI({ store }) {
     const chapter = CHAPTERS_BY_ID.get(chapterId);
     if (!chapter) return renderNotFound();
     const index = CHAPTERS.indexOf(chapter);
-    const scenes = store.get().scenes;
+    const state = store.get();
+    const scenes = state.scenes;
 
     if (!isChapterUnlocked(index, CHAPTERS, scenes)) return renderLockedChapter(chapter);
 
@@ -225,7 +239,70 @@ export function createUI({ store }) {
           ${chapter.scenes.map((scene, sceneIndex) => renderSceneRow(chapter, scene, sceneIndex, scenes)).join('')}
         </ol>
 
-        ${complete ? renderChapterSummary(chapter, index, stats, nextChapter, allDone) : ''}
+        ${renderChapterReview(chapter, scenes)}
+        ${complete ? renderChapterSummary(chapter, index, stats, nextChapter, allDone, state) : ''}
+      </section>
+    `;
+  }
+
+  function renderChapterReview(chapter, scenes) {
+    const cutscenes = chapter.scenes.filter((scene) => scene.cutscene && scenes[scene.id]);
+    const observedIds = store.get().observed;
+    const stats = chapterStats(chapter, scenes);
+    const observedTotal = chapter.scenes.reduce(
+      (sum, scene) => sum + ((observedIds[scene.id] || []).length),
+      0
+    );
+    const observationTotal = chapter.scenes.reduce(
+      (sum, scene) => sum + ((scene.observations || []).length),
+      0
+    );
+    if (!cutscenes.length && !observationTotal) return '';
+    return `
+      <section class="chapter-review">
+        <div class="review-head">
+          <p class="eyebrow">本章回顾</p>
+          <h2>${escapeHtml(chapter.shortName)}的观测记录</h2>
+          <p class="chapter-intro">已完成 ${stats.completed}/${stats.total} 个场景 · 已收集 ${stats.codex} 条档案 · 已观察 ${observedTotal}/${observationTotal} 个场景细节${cutscenes.length ? ' · 可回放已看过的过场' : ''}</p>
+        </div>
+        ${
+          cutscenes.length
+            ? `<div class="review-cutscenes">
+                ${cutscenes
+                  .map((scene) => {
+                    const info = getCutsceneInfo(scene.cutscene);
+                    if (!info) return '';
+                    return `<button type="button" class="btn btn-ghost review-cutscene" data-action="cutscene" data-cutscene="${escapeHtml(scene.cutscene)}">回放 · ${escapeHtml(info.title)}</button>`;
+                  })
+                  .join('')}
+              </div>`
+            : ''
+        }
+      </section>
+    `;
+  }
+
+  function renderDecision(chapter, state) {
+    if (!chapter.decision) return '';
+    const d = chapter.decision;
+    const current = state.flags[d.key] || '';
+    return `
+      <section class="decision-block">
+        <p class="eyebrow">纪元抉择</p>
+        <h3>${escapeHtml(d.prompt)}</h3>
+        <div class="decision-options" role="group" aria-label="${escapeHtml(d.prompt)}">
+          ${d.options
+            .map(
+              (option) => `
+                <button type="button" class="decision-option ${current === option.id ? 'selected' : ''}" data-action="decide" data-key="${escapeHtml(d.key)}" data-value="${escapeHtml(option.id)}" aria-pressed="${current === option.id}">
+                  <strong>${escapeHtml(option.label)}</strong>
+                  ${option.description ? `<span>${escapeHtml(option.description)}</span>` : ''}
+                </button>
+              `
+            )
+            .join('')}
+        </div>
+        <p class="decision-note">抉择不影响观测值与档案，只决定结局时你站在哪一边；重玩本章可以更改。</p>
       </section>
     `;
   }
@@ -254,7 +331,7 @@ export function createUI({ store }) {
     `;
   }
 
-  function renderChapterSummary(chapter, index, stats, nextChapter, allDone) {
+  function renderChapterSummary(chapter, index, stats, nextChapter, allDone, state) {
     return `
       <section class="summary">
         <p class="eyebrow">${allDone ? '终章' : '章节完成'}</p>
@@ -265,8 +342,10 @@ export function createUI({ store }) {
           <div><span>本章观测值</span><strong>${stats.points}</strong></div>
           <div><span>首次答对</span><strong>${stats.firstTry}/${stats.total}</strong></div>
         </div>
+        ${renderDecision(chapter, state)}
         <div class="hero-actions">
           ${nextChapter ? `<a class="btn btn-primary" href="#/chapter/${nextChapter.id}">进入${escapeHtml(nextChapter.name)}</a>` : ''}
+          ${allDone ? `<a class="btn btn-primary" href="#/ending">查看结局</a>` : ''}
           <a class="btn btn-ghost" href="#/">回到时间线</a>
           <a class="btn btn-ghost" href="#/codex">查看图鉴</a>
         </div>
@@ -319,11 +398,54 @@ export function createUI({ store }) {
           ${scene.paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}
         </article>
 
+        ${renderObservations(scene, state.observed[scene.id] || [])}
         ${scene.cutscene ? renderCutsceneInvite(scene) : ''}
 
         ${record ? renderDoneInteraction(scene, record) : renderInteraction(scene)}
       </section>
     `;
+  }
+
+  function renderObservations(scene, observedIds) {
+    if (!Array.isArray(scene.observations) || scene.observations.length === 0) return '';
+    const seen = new Set(observedIds || []);
+    return `
+      <section class="observations">
+        <p class="observations-title">场景观察 <span>${seen.size}/${scene.observations.length}</span></p>
+        <div class="observation-list">
+          ${scene.observations
+            .map((observation) => {
+              const recorded = seen.has(observation.id);
+              const open =
+                recorded && !collapsedObservations.has(`${scene.id}:${observation.id}`);
+              return `
+                <div class="observation ${open ? 'open' : ''}">
+                  <button type="button" class="observation-toggle" data-action="observe" data-scene="${scene.id}" data-observation="${escapeHtml(observation.id)}" aria-expanded="${open}">
+                    <span class="observation-mark">${recorded ? '已观察' : '观察'}</span>
+                    <span class="observation-label">${escapeHtml(observation.label)}</span>
+                  </button>
+                  ${
+                    open
+                      ? `<div class="observation-body"><p>${escapeHtml(observation.text)}</p>${
+                          observation.codex && CODEX_BY_ID.has(observation.codex)
+                            ? `<div class="chips"><span class="chips-label">新档案</span>${renderCodexChip(observation.codex)}</div>`
+                            : ''
+                        }</div>`
+                      : ''
+                  }
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+      </section>
+    `;
+  }
+
+  function renderCodexChip(id) {
+    const entry = CODEX_BY_ID.get(id);
+    if (!entry) return '';
+    return `<button type="button" class="chip codex-chip" data-action="codex-open" data-codex="${escapeHtml(id)}">${escapeHtml(entry.title)}</button>`;
   }
 
   function renderCutsceneInvite(scene) {
@@ -359,6 +481,82 @@ export function createUI({ store }) {
             )
             .join('')}
         </div>
+      `;
+    } else if (interaction.type === 'ordering') {
+      const saved = flashHere && Array.isArray(flashHere.value) ? flashHere.value : null;
+      const items = Array.isArray(interaction.items) ? interaction.items.slice() : [];
+      if (saved) {
+        items.sort((a, b) => {
+          const ia = saved.indexOf(a.id);
+          const ib = saved.indexOf(b.id);
+          return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+        });
+      }
+      body = `
+        <form class="answer-form order-form" data-scene="${scene.id}" autocomplete="off">
+          <ol class="order-list">
+            ${items
+              .map(
+                (item) => `
+                  <li class="order-item" data-order-id="${escapeHtml(item.id)}">
+                    <span class="order-label">${escapeHtml(item.label)}</span>
+                    <span class="order-moves">
+                      <button type="button" class="btn-mini" data-action="order-up" aria-label="上移：${escapeHtml(item.label)}">↑</button>
+                      <button type="button" class="btn-mini" data-action="order-down" aria-label="下移：${escapeHtml(item.label)}">↓</button>
+                    </span>
+                  </li>
+                `
+              )
+              .join('')}
+          </ol>
+          <button type="submit" class="btn btn-primary">提交顺序</button>
+        </form>
+      `;
+    } else if (interaction.type === 'multi') {
+      const checked = new Set(
+        flashHere && Array.isArray(flashHere.value) ? flashHere.value : []
+      );
+      body = `
+        <form class="answer-form multi-form" data-scene="${scene.id}" autocomplete="off">
+          <div class="multi-list" role="group" aria-label="选项">
+            ${(interaction.options || [])
+              .map(
+                (option, index) => `
+                  <label class="multi-option">
+                    <input type="checkbox" name="multi" value="${escapeHtml(option.id)}" ${checked.has(option.id) ? 'checked' : ''}>
+                    <span><i aria-hidden="true">${String.fromCharCode(65 + index)}</i>${escapeHtml(option.label)}</span>
+                  </label>
+                `
+              )
+              .join('')}
+          </div>
+          <button type="submit" class="btn btn-primary">提交选择</button>
+        </form>
+      `;
+    } else if (interaction.type === 'match') {
+      const chosen = flashHere && flashHere.value && typeof flashHere.value === 'object' ? flashHere.value : {};
+      body = `
+        <form class="answer-form match-form" data-scene="${scene.id}" autocomplete="off">
+          ${(interaction.left || [])
+            .map(
+              (leftItem) => `
+                <label class="match-row">
+                  <span class="match-left">${escapeHtml(leftItem.label)}</span>
+                  <select data-match-left="${escapeHtml(leftItem.id)}">
+                    <option value="">选择配对</option>
+                    ${(interaction.right || [])
+                      .map(
+                        (rightItem) =>
+                          `<option value="${escapeHtml(rightItem.id)}" ${chosen[leftItem.id] === rightItem.id ? 'selected' : ''}>${escapeHtml(rightItem.label)}</option>`
+                      )
+                      .join('')}
+                  </select>
+                </label>
+              `
+            )
+            .join('')}
+          <button type="submit" class="btn btn-primary">提交配对</button>
+        </form>
       `;
     } else {
       const value = flashHere && flashHere.value ? flashHere.value : '';
@@ -401,6 +599,26 @@ export function createUI({ store }) {
       answerText = option ? option.label : interaction.answer;
     } else if (interaction.type === 'text') {
       answerText = (interaction.answers && interaction.answers[0]) || interaction.answer || '';
+    } else if (interaction.type === 'ordering') {
+      const items = interaction.items || [];
+      answerText = (interaction.answer || [])
+        .map((id) => (items.find((item) => item.id === id) || {}).label || id)
+        .join(' → ');
+    } else if (interaction.type === 'multi') {
+      const options = interaction.options || [];
+      answerText = (interaction.answers || [])
+        .map((id) => (options.find((item) => item.id === id) || {}).label || id)
+        .join('、');
+    } else if (interaction.type === 'match') {
+      const left = interaction.left || [];
+      const right = interaction.right || [];
+      answerText = Object.entries(interaction.answer || {})
+        .map(([leftId, rightId]) => {
+          const l = (left.find((item) => item.id === leftId) || {}).label || leftId;
+          const r = (right.find((item) => item.id === rightId) || {}).label || rightId;
+          return `${l} → ${r}`;
+        })
+        .join('；');
     } else {
       answerText = String(interaction.answer);
     }
@@ -436,10 +654,21 @@ export function createUI({ store }) {
   // ---------- 图鉴 ----------
 
   function renderCodex() {
-    const scenes = store.get().scenes;
-    const unlocked = unlockedCodexIds(scenes);
+    const state = store.get();
+    const scenes = state.scenes;
+    const unlocked = unlockedCodexIds(scenes, state.observed);
     const pct = percent(unlocked.size, CODEX.length);
-    const entries = CODEX.filter((entry) => codexFilter === 'all' || entry.category === codexFilter);
+    const entries = CODEX.filter(
+      (entry) =>
+        (codexFilter === 'all' || entry.category === codexFilter) &&
+        (codexEra === 'all' || entry.era === codexEra)
+    );
+    const eras = CHAPTERS.map((chapter) => ({
+      id: chapter.name,
+      name: chapter.shortName,
+      total: CODEX.filter((entry) => entry.era === chapter.name).length,
+      found: CODEX.filter((entry) => entry.era === chapter.name && unlocked.has(entry.id)).length,
+    }));
 
     const tabs = [{ id: 'all', name: '全部' }, ...CODEX_CATEGORIES]
       .map((category) => {
@@ -472,6 +701,18 @@ export function createUI({ store }) {
         </header>
 
         <div class="codex-tabs" role="tablist">${tabs}</div>
+        <div class="codex-era-tabs" role="tablist" aria-label="纪元筛选">
+          <button type="button" class="tab era-tab ${codexEra === 'all' ? 'active' : ''}" data-action="codex-era" data-era="all">全部纪元 <em>${unlocked.size}/${CODEX.length}</em></button>
+          ${eras
+            .map(
+              (era) => `
+                <button type="button" class="tab era-tab ${codexEra === era.id ? 'active' : ''}" data-action="codex-era" data-era="${escapeHtml(era.id)}">
+                  ${escapeHtml(era.name)} <em>${era.found}/${era.total}</em>
+                </button>
+              `
+            )
+            .join('')}
+        </div>
 
         <div class="codex-grid">
           ${entries
@@ -479,9 +720,9 @@ export function createUI({ store }) {
               const found = unlocked.has(entry.id);
               return `
                 <button type="button" class="codex-card ${found ? 'unlocked' : 'locked'}" data-action="${found ? 'codex-open' : 'codex-locked'}" data-codex="${entry.id}">
-                  <span class="codex-cat">${escapeHtml(CATEGORY_NAME.get(entry.category) || '')}</span>
+                  <span class="codex-cat">${escapeHtml(CATEGORY_NAME.get(entry.category) || '')}${entry.era ? ` · ${escapeHtml(entry.era)}` : ''}</span>
                   <strong class="codex-title">${found ? escapeHtml(entry.title) : '？？？'}</strong>
-                  <span class="codex-summary">${found ? escapeHtml(entry.summary) : '完成对应场景后解锁'}</span>
+                  <span class="codex-summary">${found ? escapeHtml(entry.summary) : '完成场景或观察场景细节后解锁'}</span>
                 </button>
               `;
             })
@@ -495,19 +736,130 @@ export function createUI({ store }) {
     const entry = CODEX_BY_ID.get(codexDetail);
     if (!entry) return '';
     const source = CODEX_SOURCE.get(entry.id);
+    const state = store.get();
+    const unlocked = unlockedCodexIds(state.scenes, state.observed);
+    const related = (entry.related || [])
+      .map((id) => CODEX_BY_ID.get(id))
+      .filter(Boolean);
+    const relatedHtml = related.length
+      ? `<div class="chips related-chips"><span class="chips-label">关联档案</span>${related
+          .map((item) =>
+            unlocked.has(item.id)
+              ? `<button type="button" class="chip codex-chip" data-action="codex-open" data-codex="${escapeHtml(item.id)}">${escapeHtml(item.title)}</button>`
+              : `<button type="button" class="chip codex-chip locked" data-action="codex-locked" data-codex="${escapeHtml(item.id)}">？？？</button>`
+          )
+          .join('')}</div>`
+      : '';
 
     return `
       <div class="overlay" data-action="codex-close">
         <article class="dialog" data-action="dialog-stop" role="dialog" aria-modal="true" aria-labelledby="codex-title">
-          <p class="dialog-meta">${escapeHtml(CATEGORY_NAME.get(entry.category) || '')}${source ? ` · ${escapeHtml(source.chapterName)}` : ''}</p>
+          <p class="dialog-meta">${escapeHtml(CATEGORY_NAME.get(entry.category) || '')}${entry.era ? ` · ${escapeHtml(entry.era)}` : ''}${source ? ` · ${escapeHtml(source.chapterName)}` : ''}</p>
           <h2 id="codex-title">${escapeHtml(entry.title)}</h2>
           <p class="dialog-summary">${escapeHtml(entry.summary)}</p>
           <p class="dialog-body">${escapeHtml(entry.detail)}</p>
+          ${relatedHtml}
           <div class="hero-actions">
+            ${source ? `<a class="btn btn-ghost" href="#/scene/${source.sceneId}" data-action="codex-close">前往来源场景</a>` : ''}
             <button type="button" class="btn btn-primary" data-action="codex-close">关闭</button>
           </div>
         </article>
       </div>
+    `;
+  }
+
+  // ---------- 成就 ----------
+
+  function renderAchievements() {
+    const snap = achievementSnapshot(store.get());
+    const pct = percent(snap.count, snap.total);
+    return `
+      <section class="view view-achievements">
+        <nav class="crumbs">
+          <a class="back" href="#/">← 时间线</a>
+          <span class="crumbs-tag">成就</span>
+        </nav>
+
+        <header class="codex-hero">
+          <p class="eyebrow">长期目标</p>
+          <h1>纪元成就</h1>
+          <p class="chapter-intro">成就由章节进度、图鉴收集、解谜、场景观察、过场与结局自动点亮，不需要额外领取。</p>
+          <div class="bar bar-wide" aria-hidden="true"><i style="width:${pct}%"></i></div>
+          <p class="chapter-progress">已解锁 ${snap.count}/${snap.total} 个成就 · ${pct}%</p>
+        </header>
+
+        ${ACHIEVEMENT_CATEGORIES.map((category) => {
+          const list = snap.list.filter((item) => item.category === category.id);
+          const done = list.filter((item) => item.unlocked).length;
+          return `
+            <section class="achievement-group">
+              <h2>${escapeHtml(category.name)} <em>${done}/${list.length}</em></h2>
+              <div class="achievement-grid">
+                ${list
+                  .map(
+                    (item) => `
+                      <article class="achievement ${item.unlocked ? 'unlocked' : 'locked'}">
+                        <span class="achievement-tag">${item.unlocked ? '已解锁' : '未解锁'}</span>
+                        <strong>${escapeHtml(item.title)}</strong>
+                        <p>${escapeHtml(item.description)}</p>
+                      </article>
+                    `
+                  )
+                  .join('')}
+              </div>
+            </section>
+          `;
+        }).join('')}
+      </section>
+    `;
+  }
+
+  // ---------- 结局 ----------
+
+  function renderEnding() {
+    const state = store.get();
+    const allDone = CHAPTERS.every((chapter) => isChapterComplete(chapter, state.scenes));
+    if (!allDone) {
+      return `
+        <section class="view view-empty">
+          <p class="eyebrow">尚未抵达</p>
+          <h1>结局还没有成形</h1>
+          <p class="chapter-intro">完成全部 8 章后，你一路做出的纪元抉择会在这里汇成结局。</p>
+          <a class="btn btn-primary" href="#/">回到时间线</a>
+        </section>
+      `;
+    }
+
+    const ending = resolveEnding(state.flags);
+    const seen = state.endingsSeen.includes(ending.id)
+      ? state.endingsSeen
+      : [...state.endingsSeen, ending.id].slice(0, 8);
+    if (seen.length !== state.endingsSeen.length) {
+      store.update((prev) => ({ ...prev, endingsSeen: seen }));
+    }
+
+    return `
+      <section class="view view-ending ending-${escapeHtml(ending.id)}">
+        <nav class="crumbs">
+          <a class="back" href="#/">← 时间线</a>
+          <span class="crumbs-tag">纪元结局</span>
+        </nav>
+        <header class="ending-hero">
+          <p class="eyebrow">${escapeHtml(ending.eyebrow || '结局')}</p>
+          <h1>${escapeHtml(ending.title)}</h1>
+          <p class="ending-sub">${escapeHtml(ending.subtitle)}</p>
+        </header>
+        <article class="ending-body">
+          ${ending.paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}
+        </article>
+        <section class="ending-meta">
+          <p>你已见证 ${seen.length}/${ENDINGS.length} 个结局。重玩威慑、广播与银河三章并更改纪元抉择，可以看到其他结局。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#/">回到时间线</a>
+            <a class="btn btn-ghost" href="#/achievements">查看成就</a>
+          </div>
+        </section>
+      </section>
     `;
   }
 
@@ -524,16 +876,18 @@ export function createUI({ store }) {
         <header class="chapter-hero">
           <p class="eyebrow">关于本作</p>
           <h1>三体 · 纪元回响</h1>
-          <p class="chapter-intro">一款以《三体》三部曲纪元为背景的叙事探索小游戏。你在时间线里重访关键节点，用选择与解谜推进故事，并把人物、事件、设定与地点收进图鉴。</p>
+          <p class="chapter-intro">一款以《三体》三部曲纪元为背景的叙事探索小游戏。8 章 50 个场景、六类交互、120 条档案与 8 段过场，你在时间线里重访关键节点，收集档案并见证不同结局。</p>
         </header>
 
         <section class="about-block">
           <h2>怎么玩</h2>
           <ul>
-            <li>从序章开始，按顺序解锁五个纪元；每章由若干场景组成。</li>
-            <li>每个场景有一次交互：单选、文本填空或数值输入。答错会给出提示，可以继续重试。</li>
+            <li>从序章开始，按顺序解锁八个章节；每章由 5–9 个场景组成，共 50 个场景。</li>
+            <li>每个场景有一次交互：单选、文本填空、数值输入、排序、多选或配对。答错会给出提示，可以继续重试。</li>
+            <li>每场景有 2–3 个可点击的「场景观察」，补充叙事并可能解锁隐藏档案。</li>
             <li>首次完成场景得 100 观测值，首次即答对额外 +50；重玩可以回顾剧情，但不会重复计分。</li>
-            <li>完成场景会解锁对应档案，可在图鉴里按人物、事件、设定、地点筛选查看。</li>
+            <li>完成场景或观察场景细节会解锁档案（共 120 条），可在图鉴里按分类与纪元筛选查看，并查看关联档案。</li>
+            <li>章节末尾的纪元抉择决定三种结局之一；成就页会记录章节、收集、解谜、观察、过场与结局进度。</li>
           </ul>
         </section>
 
@@ -549,7 +903,7 @@ export function createUI({ store }) {
 
         <section class="about-block">
           <h2>版本</h2>
-          <p>1.0.0 · 原生 JS + Vite 单文件构建 · 离线可玩</p>
+          <p>2.0.0 · 原生 JS + Vite 单文件构建 · 离线可玩</p>
         </section>
 
         <section class="about-block danger-zone">
@@ -720,6 +1074,55 @@ export function createUI({ store }) {
       case 'locked-scene':
         toast('先完成前一个场景');
         break;
+      case 'observe': {
+        const scene = SCENES_BY_ID.get(target.dataset.scene);
+        const observationId = target.dataset.observation;
+        if (!scene || !Array.isArray(scene.observations)) break;
+        if (!scene.observations.some((item) => item.id === observationId)) break;
+        const key = `${scene.id}:${observationId}`;
+        const recorded = (store.get().observed[scene.id] || []).includes(observationId);
+        if (recorded) {
+          if (collapsedObservations.has(key)) collapsedObservations.delete(key);
+          else collapsedObservations.add(key);
+          render();
+          break;
+        }
+        collapsedObservations.delete(key);
+        store.update((prev) => {
+          const list = prev.observed[scene.id] || [];
+          if (list.includes(observationId)) return prev;
+          return {
+            ...prev,
+            observed: { ...prev.observed, [scene.id]: [...list, observationId] },
+          };
+        });
+        render();
+        break;
+      }
+      case 'order-up':
+      case 'order-down': {
+        const item = target.closest('.order-item');
+        if (!item) break;
+        const list = item.parentElement;
+        if (action === 'order-up' && item.previousElementSibling) {
+          list.insertBefore(item, item.previousElementSibling);
+        } else if (action === 'order-down' && item.nextElementSibling) {
+          list.insertBefore(item.nextElementSibling, item);
+        }
+        break;
+      }
+      case 'decide': {
+        const key = target.dataset.key;
+        const value = target.dataset.value;
+        if (!key || !value) break;
+        store.update((prev) => ({ ...prev, flags: { ...prev.flags, [key]: value } }));
+        render();
+        break;
+      }
+      case 'codex-era':
+        codexEra = target.dataset.era || 'all';
+        render();
+        break;
       case 'resume': {
         const next = resumeTarget(CHAPTERS, store.get().scenes);
         if (next) openScene(next.scene.id);
@@ -777,9 +1180,11 @@ export function createUI({ store }) {
       case 'clear-confirm':
         store.reset();
         codexFilter = 'all';
+        codexEra = 'all';
         codexDetail = null;
         confirmClear = false;
         flash = null;
+        collapsedObservations.clear();
         go('#/');
         toast('进度已清除');
         render();
@@ -796,20 +1201,46 @@ export function createUI({ store }) {
 
     const scene = SCENES_BY_ID.get(form.dataset.scene);
     if (!scene || store.get().scenes[scene.id]) return;
+    const interaction = scene.interaction;
+    let value;
 
-    const input = form.querySelector('input');
-    const value = input ? input.value : '';
+    if (interaction.type === 'ordering') {
+      value = [...form.querySelectorAll('[data-order-id]')].map((item) => item.dataset.orderId);
+    } else if (interaction.type === 'multi') {
+      value = [...form.querySelectorAll('input[name="multi"]:checked')].map((input) => input.value);
+      if (value.length === 0) {
+        failAttempt(scene, '至少选择一项。', { value: [] });
+        return;
+      }
+    } else if (interaction.type === 'match') {
+      value = {};
+      for (const select of form.querySelectorAll('select[data-match-left]')) {
+        value[select.dataset.matchLeft] = select.value;
+      }
+      if (Object.values(value).some((entry) => !entry)) {
+        failAttempt(scene, '请为每一项选择配对。', { value });
+        return;
+      }
+    } else {
+      const input = form.querySelector('input');
+      value = input ? input.value : '';
+      if (!String(value).trim()) {
+        failAttempt(scene, '先写下你的答案。', { value });
+        return;
+      }
+    }
 
-    if (!String(value).trim()) {
-      failAttempt(scene, '先写下你的答案。', { value });
+    if (checkAnswer(interaction, value)) {
+      completeScene(scene);
       return;
     }
 
-    if (checkAnswer(scene.interaction, value)) {
-      completeScene(scene);
-    } else {
-      failAttempt(scene, '答案还不正确，再试一次。', { value });
-    }
+    const wrongMessages = {
+      ordering: '顺序还不正确，再调整一下。',
+      multi: '选择的组合还不正确，再试一次。',
+      match: '配对还不正确，再试一次。',
+    };
+    failAttempt(scene, wrongMessages[interaction.type] || '答案还不正确，再试一次。', { value });
   }
 
   return { mount, render, toast };

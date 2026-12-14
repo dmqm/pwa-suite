@@ -119,7 +119,7 @@ export const APPS = [
     id: 'three-body',
     name: '三体 · 纪元回响',
     subtitle: '叙事解谜探索',
-    description: '六大纪元 · 三类谜题 · 档案图鉴',
+    description: '8 章 50 场景 · 六类谜题 · 120 档案 · 8 过场',
     url: './three-body-pwa/',
     color: '#5FD4FF',
     icon: './icons/apps/three-body.svg',
