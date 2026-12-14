@@ -44,6 +44,17 @@ export function buildStats(spots, provinces, records) {
   };
 }
 
+/**
+ * 省份领地状态（纯派生，不落盘）：
+ * fog = 未涉足，lit = 已涉足但未走遍，done = 走遍，plain = 没有 5A 的省份
+ */
+export function provinceTerritory(bucket) {
+  if (!bucket || !bucket.total) return { state: 'plain', rate: 0, want: 0 };
+  const rate = bucket.visited / bucket.total;
+  const state = bucket.visited === 0 ? 'fog' : bucket.visited === bucket.total ? 'done' : 'lit';
+  return { state, rate, want: bucket.want };
+}
+
 export function percent(rate) {
   if (!rate) return '0%';
   const value = rate * 100;

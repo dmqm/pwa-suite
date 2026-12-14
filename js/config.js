@@ -71,7 +71,7 @@ export const APPS = [
     id: 'travel-spots',
     name: '山河集章',
     subtitle: '5A 打卡小游戏',
-    description: '360 家 5A · 省份进度 · 成就徽章',
+    description: '地图开雾 · 5A 打卡 · 省份进度',
     url: './travel-spots-pwa/',
     color: '#2E8B57',
     icon: './icons/apps/travel-spots.svg',

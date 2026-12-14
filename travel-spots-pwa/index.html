@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>山河集章 · 5A 打卡</title>
-  <meta name="description" content="内置全国国家5A级旅游景区目录，记录到访状态、评分笔记与收集成就，纯本地、可离线。">
-  <meta name="theme-color" content="#0f1f19">
+  <meta name="description" content="内置全国国家5A级旅游景区目录，在地图上点亮去过的省份，记录到访、评分与笔记，纯本地、可离线。">
+  <meta name="theme-color" content="#0b1a13">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="山河集章">
   <link rel="manifest" href="./manifest.json">
@@ -13,203 +13,72 @@
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 </head>
 <body>
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">
+  <div class="atlas">
+    <div class="atlas-stage">
+      <svg id="map-svg" class="map-svg" role="img" aria-label="全国 5A 景点分布示意图，点击省份查看收集进度"></svg>
+      <div class="map-empty" id="map-empty" hidden>
+        <strong>没有符合条件的景点</strong>
+        <span>换个省份、状态或关键词再试试。</span>
+        <button type="button" class="btn" data-action="clear-filters">清除筛选</button>
+      </div>
+    </div>
+
+    <header class="hud">
+      <div class="hud-brand">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 48 48" width="34" height="34"><path d="M24 6c-7 0-13 6-13 13 0 10 13 23 13 23s13-13 13-23c0-7-6-13-13-13z" fill="#f2b544"/><circle cx="24" cy="19" r="5.5" fill="#163024"/></svg>
+          <svg viewBox="0 0 48 48" width="30" height="30"><path d="M24 6c-7 0-13 6-13 13 0 10 13 23 13 23s13-13 13-23c0-7-6-13-13-13z" fill="#f2b544"/><circle cx="24" cy="19" r="5.5" fill="#163024"/></svg>
         </span>
-        <div>
+        <div class="hud-titles">
           <h1>山河集章</h1>
-          <p class="brand-sub" id="top-progress">去过 0 / — · 走遍 0 / — 省</p>
+          <p class="hud-stats" id="hud-stats" aria-live="polite">
+            <span>去过 <b id="hud-visited">0</b> / <b id="hud-total">0</b></span>
+            <span>走遍 <b id="hud-provinces">0</b> / <b id="hud-covered">0</b> 省</span>
+            <span>徽章 <b id="hud-badges">0</b> / <b id="hud-badge-total">0</b></span>
+          </p>
         </div>
       </div>
-      <nav class="tabs" role="tablist" aria-label="视图切换">
-        <button type="button" class="tab is-active" data-view="catalog" role="tab" aria-selected="true">目录</button>
-        <button type="button" class="tab" data-view="map" role="tab" aria-selected="false">地图</button>
-        <button type="button" class="tab" data-view="progress" role="tab" aria-selected="false">进度</button>
-        <button type="button" class="tab" data-view="settings" role="tab" aria-selected="false">设置</button>
+      <nav class="hud-actions" aria-label="应用菜单">
+        <button type="button" class="hud-btn" data-action="toggle-search" aria-expanded="false" aria-controls="atlas-search">筛选<span class="hud-dot" id="search-dot" hidden></span></button>
+        <button type="button" class="hud-btn" data-sheet="codex">图鉴</button>
+        <button type="button" class="hud-btn" data-sheet="catalog">清单</button>
+        <button type="button" class="hud-btn" data-sheet="settings">设置</button>
       </nav>
     </header>
 
-    <main class="main">
-      <!-- 目录与地图共用的筛选栏 -->
-      <div class="filters" id="filters">
-        <label class="field">
-          <span>省份</span>
-          <select id="filter-province"></select>
-        </label>
-        <label class="field">
-          <span>状态</span>
-          <select id="filter-status">
-            <option value="all">全部状态</option>
-            <option value="todo">未去</option>
-            <option value="want">想去</option>
-            <option value="visited">去过</option>
-          </select>
-        </label>
-        <label class="field field-grow">
-          <span>搜索</span>
-          <input id="filter-keyword" type="search" placeholder="景点名或城市" autocomplete="off">
-        </label>
-      </div>
-
-      <!-- 目录 -->
-      <section id="view-catalog" class="view is-active" aria-label="景点目录">
-        <p class="summary" id="catalog-summary"></p>
-        <div class="spot-list" id="spot-list"></div>
-        <div class="empty" id="catalog-empty" hidden>
-          <strong>没有符合条件的景点</strong>
-          <span>换个省份、状态或关键词再试试。</span>
-        </div>
-      </section>
-
-      <!-- 地图 -->
-      <section id="view-map" class="view" aria-label="景点地图" hidden>
-        <div class="map-toolbar">
-          <p class="summary" id="map-summary"></p>
-          <div class="map-actions">
-            <button type="button" class="btn btn-icon" id="map-zoom-in" aria-label="放大">＋</button>
-            <button type="button" class="btn btn-icon" id="map-zoom-out" aria-label="缩小">－</button>
-            <button type="button" class="btn" id="map-reset">重置视图</button>
-          </div>
-        </div>
-
-        <div class="map-frame">
-          <svg id="map-svg" class="map-svg" role="img" aria-label="全国 5A 景点分布示意图" preserveAspectRatio="xMidYMid meet"></svg>
-          <div class="map-empty" id="map-empty" hidden>
-            <strong>当前筛选没有可显示的景点</strong>
-            <span>换省份、状态或关键词再试试。</span>
-          </div>
-          <p class="map-hint">拖动平移 · 滚轮或双指缩放 · 点击标记看详情</p>
-        </div>
-
-        <ul class="map-legend" id="map-legend">
-          <li><i class="legend-dot legend-todo"></i>未去 <b id="legend-todo">0</b></li>
-          <li><i class="legend-dot legend-want"></i>想去 <b id="legend-want">0</b></li>
-          <li><i class="legend-dot legend-visited"></i>去过 <b id="legend-visited">0</b></li>
-          <li class="legend-note" id="legend-note"></li>
-        </ul>
-        <p class="hint map-disclaimer">底图为简化示意，不作为标准地图或领土主张依据；数据来源见「设置 · 地图与数据来源」。</p>
-      </section>
-
-      <!-- 进度 -->
-      <section id="view-progress" class="view" aria-label="收集进度" hidden>
-        <div class="stat-cards">
-          <div class="stat-card"><b id="stat-visited">0</b><small>已去过</small></div>
-          <div class="stat-card"><b id="stat-total">0</b><small>目录总数</small></div>
-          <div class="stat-card"><b id="stat-rate">0%</b><small>全国完成率</small></div>
-          <div class="stat-card"><b id="stat-provinces">0</b><small>已走遍省份</small></div>
-        </div>
-
-        <h2 class="section-title">省份进度 <span class="muted" id="province-hint"></span></h2>
-        <div class="province-grid" id="province-grid"></div>
-
-        <h2 class="section-title">成就墙 <span class="muted" id="achievement-hint"></span></h2>
-        <div class="achievement-wall" id="achievement-wall"></div>
-      </section>
-
-      <!-- 设置 -->
-      <section id="view-settings" class="view" aria-label="设置与关于" hidden>
-        <div class="card">
-          <h2>目录数据</h2>
-          <dl class="meta">
-            <dt>数据版本</dt><dd id="data-version">—</dd>
-            <dt>收录景点</dt><dd id="data-count">—</dd>
-            <dt>覆盖省份</dt><dd id="data-provinces">—</dd>
-            <dt>数据来源</dt><dd id="data-source">—</dd>
-            <dt>抓取日期</dt><dd id="data-retrieved">—</dd>
-          </dl>
-          <p class="hint" id="data-note"></p>
-        </div>
-
-        <div class="card">
-          <h2>本地存档与备份</h2>
-          <p class="hint">打卡记录、成就与数据版本保存在本机 localStorage。清缓存或换设备前请先导出备份。</p>
-          <div class="row-actions">
-            <button type="button" class="btn btn-primary" id="btn-export">导出备份 JSON</button>
-            <button type="button" class="btn" id="btn-import">导入备份 JSON</button>
-            <input type="file" id="import-file" accept="application/json,.json" hidden>
-          </div>
-          <p class="hint" id="import-hint"></p>
-        </div>
-
-        <div class="card">
-          <h2>地图与数据来源</h2>
-          <dl class="meta">
-            <dt>底图</dt><dd>Natural Earth 1:10m Admin-1（公有领域），按 Albers 等积投影简化后随应用打包</dd>
-            <dt>坐标</dt><dd>OpenStreetMap（Overpass 检索，ODbL）、GeoNames 中国地名数据（CC BY 4.0），以及第三方 5A 总览页的坐标锚点（仅取坐标，仅供参考），脚本校验经纬度范围、所属省份与地级市距离</dd>
-            <dt>简介</dt><dd>据公开事实概括，不复制百科或官网原文；缺失时显示「暂无简介」</dd>
-            <dt>覆盖率</dt><dd id="extras-coverage">—</dd>
-          </dl>
-          <p class="hint">底图为简化示意，不作为标准地图、边界认定或领土主张依据。公开部署如需合规地图，请改用带审图号的标准地图服务。</p>
-        </div>
-
-        <div class="card">
-          <h2>关于</h2>
-          <p class="hint">
-            一个把旅行足迹当作收集来玩的小工具：内置全国国家5A级旅游景区目录，为每个景点记录「未去 / 想去 / 去过」，
-            去过还能写日期、星级与短笔记。进度按省份与全国统计，收集到一定数量会解锁徽章。
-          </p>
-          <p class="hint">无账号、无网络请求、数据只在你自己的浏览器里。若发现名单有出入，请以文化和旅游部公告为准。</p>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <!-- 景点详情 -->
-  <div class="overlay" id="detail-sheet" hidden>
-    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="detail-name">
-      <button type="button" class="sheet-close" id="detail-close" aria-label="关闭">×</button>
-      <p class="eyebrow" id="detail-meta"></p>
-      <h2 id="detail-name" class="sheet-title"></h2>
-      <p class="detail-intro" id="detail-intro"></p>
-      <p class="hint detail-location" id="detail-location"></p>
-
-      <div class="segmented" id="detail-status" role="group" aria-label="景点状态">
-        <button type="button" data-status="todo">未去</button>
-        <button type="button" data-status="want">想去</button>
-        <button type="button" data-status="visited">去过</button>
-      </div>
-
-      <div class="visit-form" id="detail-visit" hidden>
-        <label class="field">
-          <span>到访日期</span>
-          <input type="date" id="detail-date">
-        </label>
-
-        <div class="field">
-          <span>评分（1–5 星，可留空）</span>
-          <div class="stars" id="detail-stars" role="radiogroup" aria-label="评分"></div>
-        </div>
-
-        <label class="field">
-          <span>笔记（不超过 200 字）</span>
-          <textarea id="detail-note" rows="3" placeholder="记一句当时的心情或提醒"></textarea>
-        </label>
-
-        <p class="hint" id="note-counter">0 / 200</p>
-        <p class="error" id="detail-error" hidden></p>
-        <button type="button" class="btn btn-primary" id="detail-save">保存到访记录</button>
-      </div>
-
-      <p class="hint" id="detail-tip"></p>
+    <div class="atlas-search" id="atlas-search" hidden>
+      <label class="field">
+        <span>省份</span>
+        <select id="filter-province"></select>
+      </label>
+      <label class="field">
+        <span>搜索</span>
+        <input id="filter-keyword" type="search" placeholder="景点名或城市" autocomplete="off">
+      </label>
+      <button type="button" class="btn btn-ghost" data-action="clear-filters">清除</button>
     </div>
-  </div>
 
-  <!-- 通用确认 -->
-  <div class="overlay" id="confirm-sheet" hidden>
-    <div class="sheet sheet-narrow" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
-      <h2 class="sheet-title" id="confirm-title">确认</h2>
-      <p class="hint" id="confirm-text"></p>
-      <div class="row-actions">
-        <button type="button" class="btn" id="confirm-cancel">取消</button>
-        <button type="button" class="btn btn-primary" id="confirm-ok">确定</button>
+    <div class="atlas-zoom" role="group" aria-label="地图缩放">
+      <button type="button" class="zoom-btn" data-action="zoom-in" aria-label="放大">＋</button>
+      <button type="button" class="zoom-btn" data-action="zoom-out" aria-label="缩小">－</button>
+      <button type="button" class="zoom-btn zoom-home" data-action="zoom-home">全国</button>
+    </div>
+
+    <div class="atlas-bottom">
+      <p class="atlas-hint">拖动平移 · 双指或滚轮缩放 · 点击省份查看</p>
+      <div class="legend" role="group" aria-label="按状态筛选">
+        <button type="button" class="legend-chip is-active" data-status-filter="all" aria-pressed="true">全部 <b id="legend-all">0</b></button>
+        <button type="button" class="legend-chip" data-status-filter="todo" aria-pressed="false"><i class="legend-dot legend-todo"></i>未去 <b id="legend-todo">0</b></button>
+        <button type="button" class="legend-chip" data-status-filter="want" aria-pressed="false"><i class="legend-dot legend-want"></i>想去 <b id="legend-want">0</b></button>
+        <button type="button" class="legend-chip" data-status-filter="visited" aria-pressed="false"><i class="legend-dot legend-visited"></i>去过 <b id="legend-visited">0</b></button>
       </div>
     </div>
-  </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    <div class="atlas-progress" aria-hidden="true"><i id="atlas-progress-bar"></i></div>
+
+    <div class="sheet-root" id="sheet-root" hidden></div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  </div>
 
   <script type="module" src="./src/main.js"></script>
   <script>
