@@ -1,27 +1,14 @@
 import { APPS } from './config.js';
 
 const THEME_KEY = 'pwa_hub_theme';
-const PAGE_SIZE = 8;
-const LONG_PRESS_MS = 500;
 
-const INFO_ICON = `
-  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"
-       stroke-linecap="round" aria-hidden="true">
-    <circle cx="8" cy="8" r="6.2" />
-    <path d="M8 7.3v3.5" />
-    <circle cx="8" cy="4.9" r="0.75" fill="currentColor" stroke="none" />
-  </svg>`;
-
-const grid = document.getElementById('app-grid');
-const dots = document.getElementById('page-dots');
-const dock = document.getElementById('app-dock');
-const appDialog = document.getElementById('app-dialog');
+const catalog = document.getElementById('app-catalog');
+const countLabel = document.getElementById('app-count');
 const aboutDialog = document.getElementById('about-dialog');
 const aboutButton = document.getElementById('about-button');
 const themeButton = document.getElementById('theme-toggle');
 const themeColorMeta = document.getElementById('theme-color');
 
-let currentPage = 0;
 let returnFocus = null;
 let dialogDownTarget = null;
 
@@ -74,24 +61,24 @@ function initTheme() {
   else if (typeof media.addListener === 'function') media.addListener(onSystemChange);
 }
 
-/* ---------- 图标 ---------- */
+/* ---------- 卡片 ---------- */
 
-function createIcon(app, { wrapClass, emojiClass, loading }) {
+function createIcon(app) {
   const wrap = document.createElement('span');
-  wrap.className = wrapClass;
+  wrap.className = 'app-card-icon';
   wrap.style.setProperty('--app-color', app.color);
 
   const img = document.createElement('img');
   img.alt = '';
-  img.width = 96;
-  img.height = 96;
+  img.width = 52;
+  img.height = 52;
   img.decoding = 'async';
-  if (loading) img.loading = loading;
+  img.loading = 'lazy';
   img.addEventListener('error', () => wrap.classList.add('is-failed'));
   img.src = app.icon;
 
   const emoji = document.createElement('span');
-  emoji.className = emojiClass;
+  emoji.className = 'app-card-emoji';
   emoji.setAttribute('aria-hidden', 'true');
   emoji.textContent = app.emoji;
 
@@ -99,163 +86,82 @@ function createIcon(app, { wrapClass, emojiClass, loading }) {
   return wrap;
 }
 
-/* ---------- 网格与分页 ---------- */
+function createTag(text) {
+  const tag = document.createElement('span');
+  tag.className = 'app-card-tag';
+  tag.textContent = text;
+  return tag;
+}
 
-function createAppTile(app) {
-  const tile = document.createElement('div');
-  tile.className = 'app-tile';
-  tile.setAttribute('role', 'listitem');
+function createArrow() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'app-card-arrow');
+
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', 'M9 6l6 6-6 6');
+  svg.append(path);
+  return svg;
+}
+
+function createCard(app) {
+  const item = document.createElement('li');
+  item.className = 'catalog-item';
 
   const link = document.createElement('a');
-  link.className = 'app-link';
+  link.className = 'app-card';
   link.href = app.url;
   link.dataset.appId = app.id;
+  link.style.setProperty('--app-color', app.color);
+  link.setAttribute('aria-label', `${app.name}，${app.subtitle}`);
+
+  const body = document.createElement('span');
+  body.className = 'app-card-body';
+
+  const heading = document.createElement('span');
+  heading.className = 'app-card-heading';
 
   const name = document.createElement('span');
-  name.className = 'app-name';
+  name.className = 'app-card-name';
   name.textContent = app.name;
-  name.title = app.name;
 
-  link.append(createIcon(app, { wrapClass: 'app-icon', emojiClass: 'app-emoji', loading: 'eager' }), name);
+  const subtitle = document.createElement('span');
+  subtitle.className = 'app-card-subtitle';
+  subtitle.textContent = app.subtitle;
+  heading.append(name, subtitle);
 
-  const info = document.createElement('button');
-  info.type = 'button';
-  info.className = 'app-info';
-  info.setAttribute('aria-label', `查看${app.name}的详情`);
-  info.setAttribute('aria-haspopup', 'dialog');
-  info.innerHTML = INFO_ICON;
-  info.addEventListener('click', () => openAppDialog(app, info));
+  const desc = document.createElement('span');
+  desc.className = 'app-card-desc';
+  desc.textContent = app.description;
 
-  attachLongPress(link, app);
+  const tags = document.createElement('span');
+  tags.className = 'app-card-tags';
+  tags.append(...app.tags.map(createTag));
 
-  tile.append(link, info);
-  return tile;
+  body.append(heading, desc, tags);
+  link.append(createIcon(app), body, createArrow());
+  item.append(link);
+  return item;
 }
 
-function attachLongPress(link, app) {
-  let timer = null;
-  let suppressClickUntil = 0;
-  let startX = 0;
-  let startY = 0;
+function renderCatalog() {
+  if (!catalog) return;
 
-  const cancel = () => {
-    if (timer !== null) {
-      clearTimeout(timer);
-      timer = null;
-    }
-  };
+  catalog.replaceChildren(...APPS.map(createCard));
 
-  link.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0) return;
-    startX = event.clientX;
-    startY = event.clientY;
-    cancel();
-    timer = setTimeout(() => {
-      timer = null;
-      // 长按手势自身的 click 可能落在浮层打开之后，用时间窗抑制紧随其后的导航
-      suppressClickUntil = performance.now() + 900;
-      openAppDialog(app, link);
-    }, LONG_PRESS_MS);
-  });
-
-  link.addEventListener('pointermove', (event) => {
-    if (timer === null) return;
-    if (Math.hypot(event.clientX - startX, event.clientY - startY) > 10) cancel();
-  });
-
-  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
-    link.addEventListener(type, cancel);
-  }
-
-  link.addEventListener('click', (event) => {
-    if (performance.now() >= suppressClickUntil) return;
-    event.preventDefault();
-    suppressClickUntil = 0;
-  });
+  if (countLabel) countLabel.textContent = `${APPS.length} 个应用`;
 }
 
-function pageCount() {
-  return Math.max(1, Math.ceil(APPS.length / PAGE_SIZE));
-}
-
-function renderDots(pages) {
-  if (!dots) return;
-
-  if (pages <= 1) {
-    dots.hidden = true;
-    dots.replaceChildren();
-    return;
-  }
-
-  dots.hidden = false;
-  dots.replaceChildren(
-    ...Array.from({ length: pages }, (_, index) => {
-      const dot = document.createElement('button');
-      dot.type = 'button';
-      dot.className = 'page-dot';
-      dot.setAttribute('aria-label', `第 ${index + 1} 页`);
-      if (index === currentPage) dot.setAttribute('aria-current', 'page');
-      dot.addEventListener('click', () => {
-        currentPage = index;
-        renderGrid();
-      });
-      return dot;
-    })
-  );
-}
-
-function renderGrid() {
-  if (!grid) return;
-
-  const pages = pageCount();
-  if (currentPage > pages - 1) currentPage = pages - 1;
-
-  const start = currentPage * PAGE_SIZE;
-  grid.replaceChildren(...APPS.slice(start, start + PAGE_SIZE).map(createAppTile));
-  renderDots(pages);
-}
-
-/* ---------- Dock ---------- */
-
-function renderDock() {
-  if (!dock) return;
-
-  const pinned = APPS.filter((app) => app.dock === true);
-  if (pinned.length === 0) {
-    dock.hidden = true;
-    dock.replaceChildren();
-    return;
-  }
-
-  const list = document.createElement('ul');
-  list.className = 'dock-list';
-  list.style.setProperty('--dock-count', String(pinned.length));
-
-  for (const app of pinned) {
-    const item = document.createElement('li');
-
-    const link = document.createElement('a');
-    link.className = 'dock-item';
-    link.href = app.url;
-    link.dataset.appId = app.id;
-
-    const name = document.createElement('span');
-    name.className = 'dock-name';
-    name.textContent = app.name;
-
-    link.append(createIcon(app, { wrapClass: 'dock-icon', emojiClass: 'dock-emoji', loading: 'lazy' }), name);
-    item.append(link);
-    list.append(item);
-  }
-
-  dock.replaceChildren(list);
-  dock.hidden = false;
-}
-
-/* ---------- 浮层 ---------- */
+/* ---------- 关于浮层 ---------- */
 
 function syncScrollLock() {
-  const anyOpen = Boolean(appDialog?.open || aboutDialog?.open);
+  const anyOpen = Boolean(aboutDialog?.open);
   document.documentElement.classList.toggle('dialog-open', anyOpen);
 }
 
@@ -273,63 +179,12 @@ function closeSheet(dialog) {
   syncScrollLock();
 }
 
-function fillAppDialog(app) {
-  const panel = appDialog.querySelector('.sheet-panel');
-  panel?.style.setProperty('--app-color', app.color);
-
-  const title = document.getElementById('app-dialog-title');
-  const subtitle = document.getElementById('app-dialog-subtitle');
-  const description = document.getElementById('app-dialog-desc');
-  const tags = document.getElementById('app-dialog-tags');
-  const openLink = document.getElementById('app-dialog-open');
-
-  if (title) title.textContent = app.name;
-  if (subtitle) subtitle.textContent = app.subtitle;
-  if (description) description.textContent = app.description;
-  if (tags) {
-    tags.replaceChildren(
-      ...app.tags.map((tag) => {
-        const item = document.createElement('li');
-        item.className = 'sheet-tag';
-        item.textContent = tag;
-        return item;
-      })
-    );
-  }
-  if (openLink) {
-    openLink.href = app.url;
-    openLink.setAttribute('aria-label', `打开${app.name}`);
-  }
-
-  const wrap = document.getElementById('app-dialog-icon-wrap');
-  const img = document.getElementById('app-dialog-icon');
-  const emoji = document.getElementById('app-dialog-emoji');
-  if (wrap && img && emoji) {
-    wrap.classList.remove('is-failed');
-    wrap.style.setProperty('--app-color', app.color);
-    emoji.textContent = app.emoji;
-    img.onerror = () => wrap.classList.add('is-failed');
-    img.src = app.icon;
-  }
-}
-
-function openAppDialog(app, trigger) {
-  fillAppDialog(app);
-  openSheet(appDialog, trigger);
-}
-
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
-
-function activeSheet() {
-  if (appDialog?.open) return appDialog;
-  if (aboutDialog?.open) return aboutDialog;
-  return null;
-}
 
 // 把 Tab / Shift+Tab 约束在当前打开的浮层内（原生 dialog 会把焦点交给浏览器 UI）
 function trapFocus(event) {
   if (event.key !== 'Tab') return;
-  const dialog = activeSheet();
+  const dialog = aboutDialog?.open ? aboutDialog : null;
   if (!dialog) return;
 
   const items = [...dialog.querySelectorAll(FOCUSABLE)].filter((el) => el.getClientRects().length > 0);
@@ -390,11 +245,9 @@ function registerServiceWorker() {
 }
 
 initTheme();
-renderGrid();
-renderDock();
-bindDialog(appDialog);
-document.addEventListener('keydown', trapFocus);
+renderCatalog();
 bindDialog(aboutDialog);
+document.addEventListener('keydown', trapFocus);
 
 aboutButton?.addEventListener('click', () => openSheet(aboutDialog, aboutButton));
 

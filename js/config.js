@@ -1,10 +1,12 @@
 /**
- * Monorepo 子应用配置（相对路径，适用于 GitHub Pages 子目录部署）
+ * PWA Suite 子应用配置（相对路径，适用于 GitHub Pages 子目录部署）
  *
  * 字段说明：
- * - icon:  网格与 Dock 使用的主图标，独立 SVG 文件，加载失败时回退到 emoji
+ * - icon:  卡片主图标，独立 SVG 文件，加载失败时回退到 emoji
  * - emoji: 图标资源异常时的回退字符，正常渲染时不显示
- * - dock:  是否进入底部常用 Dock（Dock 条目同时保留在网格中，不隐藏任何应用）
+ * - tags:  卡片上直接显示的标签
+ *
+ * 门户目录按本数组顺序全量渲染，不分页、不设 Dock；新增或删除应用只改这里。
  */
 export const APPS = [
   {
@@ -16,7 +18,6 @@ export const APPS = [
     color: '#34C759',
     icon: './icons/apps/habit-tracker.svg',
     emoji: '☘️',
-    dock: true,
     tags: ['习惯', '打卡']
   },
   {
@@ -28,7 +29,6 @@ export const APPS = [
     color: '#007AFF',
     icon: './icons/apps/my-things.svg',
     emoji: '📦',
-    dock: true,
     tags: ['收纳', '清单']
   },
   {
@@ -40,7 +40,6 @@ export const APPS = [
     color: '#6366F1',
     icon: './icons/apps/image-hub.svg',
     emoji: '🖼️',
-    dock: true,
     tags: ['图像', '创意']
   },
   {
@@ -52,7 +51,6 @@ export const APPS = [
     color: '#E07A5F',
     icon: './icons/apps/diary.svg',
     emoji: '📔',
-    dock: true,
     tags: ['日记', '记录']
   },
   {
@@ -64,7 +62,6 @@ export const APPS = [
     color: '#F59E0B',
     icon: './icons/apps/animal-match.svg',
     emoji: '🐾',
-    dock: false,
     tags: ['游戏', '消除']
   },
   {
@@ -76,7 +73,6 @@ export const APPS = [
     color: '#2E8B57',
     icon: './icons/apps/travel-spots.svg',
     emoji: '🧭',
-    dock: false,
     tags: ['旅行', '收集']
   },
   {
@@ -88,7 +84,6 @@ export const APPS = [
     color: '#0EA5E9',
     icon: './icons/apps/space-odyssey.svg',
     emoji: '🚀',
-    dock: false,
     tags: ['游戏', '3D']
   },
   {
@@ -100,7 +95,6 @@ export const APPS = [
     color: '#6D28D9',
     icon: './icons/apps/video-log.svg',
     emoji: '🎬',
-    dock: false,
     tags: ['影视', '记录']
   },
   {
@@ -112,7 +106,6 @@ export const APPS = [
     color: '#10B981',
     icon: './icons/apps/health-log.svg',
     emoji: '💚',
-    dock: false,
     tags: ['健康', '记录']
   },
   {
@@ -124,7 +117,6 @@ export const APPS = [
     color: '#5FD4FF',
     icon: './icons/apps/three-body.svg',
     emoji: '🌌',
-    dock: false,
     tags: ['探索', '解谜']
   }
 ];

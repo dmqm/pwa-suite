@@ -65,40 +65,22 @@
         </button>
       </div>
     </div>
+    <p class="site-lede">本地优先的小工具，点卡片直接打开。</p>
   </header>
 
   <main class="main">
-    <h2 class="visually-hidden" id="apps-heading">全部应用</h2>
-    <div class="app-grid" id="app-grid" role="list" aria-labelledby="apps-heading"></div>
-    <div class="page-dots" id="page-dots" role="group" aria-label="应用分页" hidden></div>
+    <section class="catalog" aria-labelledby="apps-heading">
+      <div class="catalog-head">
+        <h2 class="catalog-title" id="apps-heading">全部应用</h2>
+        <span class="catalog-count" id="app-count"></span>
+      </div>
+      <ul class="app-catalog" id="app-catalog"></ul>
+    </section>
   </main>
 
-  <nav class="app-dock" id="app-dock" aria-label="常用应用" hidden></nav>
-
-  <dialog class="sheet" id="app-dialog" aria-labelledby="app-dialog-title">
-    <div class="sheet-panel">
-      <form method="dialog" class="sheet-close-form">
-        <button type="submit" class="sheet-close" aria-label="关闭应用详情">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
-      </form>
-      <div class="sheet-head">
-        <span class="sheet-icon" id="app-dialog-icon-wrap">
-          <img id="app-dialog-icon" src="./icons/icon.svg" alt="" width="96" height="96" />
-          <span class="sheet-emoji" id="app-dialog-emoji" aria-hidden="true"></span>
-        </span>
-        <div class="sheet-heading">
-          <h2 class="sheet-title" id="app-dialog-title"></h2>
-          <p class="sheet-subtitle" id="app-dialog-subtitle"></p>
-        </div>
-      </div>
-      <p class="sheet-desc" id="app-dialog-desc"></p>
-      <ul class="sheet-tags" id="app-dialog-tags"></ul>
-      <a class="sheet-primary" id="app-dialog-open" href="#">打开应用</a>
-    </div>
-  </dialog>
+  <footer class="site-footer">
+    <p>本地优先 · 离线可用 · 数据只保存在当前设备</p>
+  </footer>
 
   <dialog class="sheet" id="about-dialog" aria-labelledby="about-title">
     <div class="sheet-panel">
@@ -110,7 +92,7 @@
         </button>
       </form>
       <h2 class="sheet-title" id="about-title">关于应用中心</h2>
-      <p class="sheet-desc">7 个本地优先的小工具，共用一个入口。点图标直接打开，点图标角上的 ⓘ 或长按图标可以看应用说明。</p>
+      <p class="sheet-desc">这些小工具都本地优先，共用一个入口。点卡片直接打开，应用说明和标签就在卡片上。</p>
       <ul class="about-list">
         <li class="about-item">
           <span class="about-icon" aria-hidden="true">
