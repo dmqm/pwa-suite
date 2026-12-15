@@ -45,6 +45,28 @@ function escapeXml(value) {
   return String(value).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 }
 
+/** 用同一套 Albers 投影生成经纬网：经线每 10°、纬线每 10°，细折线，屏幕固定 1px 粗细 */
+function graticuleMarkup(project) {
+  const paths = [];
+  for (let lng = 70; lng <= 140; lng += 10) {
+    let d = '';
+    for (let lat = 5; lat <= 58; lat += 1.5) {
+      const p = project(lat, lng);
+      d += `${d ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+    }
+    paths.push(`<path d="${d}"></path>`);
+  }
+  for (let lat = 10; lat <= 60; lat += 10) {
+    let d = '';
+    for (let lng = 62; lng <= 150; lng += 1.5) {
+      const p = project(lat, lng);
+      d += `${d ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+    }
+    paths.push(`<path d="${d}"></path>`);
+  }
+  return `<g class="map-graticule" aria-hidden="true">${paths.join('')}</g>`;
+}
+
 export function createMap({ spots, provinces, statusOf, onSelect, onProvince }) {
   const provinceByCode = new Map(provinces.map((province) => [province.code, province]));
   const provinceName = (code) => provinceByCode.get(code)?.name || code;
@@ -225,11 +247,15 @@ export function createMap({ spots, provinces, statusOf, onSelect, onProvince }) 
     const status = currentState ? statusOf(currentState, spot.id) : 'todo';
     const radius = SPOT_PX / scale;
     const label = withLabel
-      ? `<text class="spot-label" x="${(point.x + 9 / scale).toFixed(1)}" y="${(point.y + 3 / scale).toFixed(1)}" font-size="${(10 / scale).toFixed(2)}" stroke-width="${(3 / scale).toFixed(2)}">${escapeXml(spot.name)}</text>`
+      ? `<text class="spot-label" x="${(point.x + 9 / scale).toFixed(1)}" y="${(point.y + 3 / scale).toFixed(1)}" font-size="${(10 / scale).toFixed(2)}">${escapeXml(spot.name)}</text>`
+      : '';
+    const halo = status === 'visited'
+      ? `<circle class="spot-halo" r="${(radius * 2.15).toFixed(2)}"></circle>`
       : '';
     return `<g class="map-spot map-spot-${status}" data-spot="${spot.id}" aria-label="${escapeXml(spot.name)}（${STATUS_LABEL[status]}）">
       <circle class="spot-hit" r="${(radius + 7 / scale).toFixed(2)}"></circle>
-      <circle class="spot-dot" r="${radius.toFixed(2)}"></circle>
+      ${halo}
+      <circle class="spot-dot" r="${radius.toFixed(2)}" stroke-width="${(1.15 / scale).toFixed(2)}"></circle>
       ${label}
     </g>`;
   }
@@ -253,6 +279,10 @@ export function createMap({ spots, provinces, statusOf, onSelect, onProvince }) 
     for (const path of svg.querySelectorAll('.province-border')) {
       const done = path.dataset.state === 'done';
       path.setAttribute('stroke-width', (done ? borderWidth * 1.9 : borderWidth).toFixed(2));
+    }
+    // 外发光层用宽描边模拟柔光，不额外加高斯模糊
+    for (const path of svg.querySelectorAll('.province-glow')) {
+      path.setAttribute('stroke-width', (borderWidth * 4.2).toFixed(2));
     }
 
     const nameSize = (currentBand === 'nation' ? 9 : 10) * unitsPerPx;
@@ -324,6 +354,8 @@ export function createMap({ spots, provinces, statusOf, onSelect, onProvince }) 
     const radius = CLUSTER_PX * unitsPerPx;
     const circumference = 2 * Math.PI * radius;
     const ringWidth = Math.max(2.6 * unitsPerPx, 1.2);
+    const innerRadius = radius * 0.82;
+    const shineRadius = radius * 0.8;
 
     markerLayer.innerHTML = [...groups.entries()]
       .sort((a, b) => (provinceGeo.get(b[0])?.area || 0) - (provinceGeo.get(a[0])?.area || 0))
@@ -353,10 +385,21 @@ export function createMap({ spots, provinces, statusOf, onSelect, onProvince }) 
         const shift = LABEL_OFFSET[code] || { x: 0, y: 0 };
         const clusterX = geo.center.x + shift.x * unitsPerPx;
         const clusterY = geo.center.y + shift.y * unitsPerPx;
+        const visitedLength = (circumference * counts.visited) / list.length;
+        const visitedGlow = counts.visited > 0
+          ? `<circle class="cluster-glow" r="${radius.toFixed(2)}" fill="none" stroke="${STATUS_COLOR.visited}"
+              stroke-width="${(ringWidth * 2.3).toFixed(2)}" stroke-dasharray="${visitedLength.toFixed(2)} ${(circumference - visitedLength).toFixed(2)}"
+              stroke-linecap="round" transform="rotate(-90)"></circle>`
+          : '';
         return `<g class="map-cluster" data-province="${code}" transform="translate(${clusterX.toFixed(1)},${clusterY.toFixed(1)})" aria-label="${escapeXml(name)}，去过 ${counts.visited} / 共 ${list.length}">
           <title>${escapeXml(name)}：${list.length} 个景点（去过 ${counts.visited} / 想去 ${counts.want} / 未去 ${counts.todo}）${pendingNote}</title>
           <circle class="cluster-hit" r="${(radius + 7 * unitsPerPx).toFixed(2)}"></circle>
-          <circle class="cluster-base" r="${radius.toFixed(2)}"></circle>
+          <circle class="cluster-shadow" cy="${(radius * 0.16).toFixed(2)}" r="${radius.toFixed(2)}"></circle>
+          <circle class="cluster-base" r="${radius.toFixed(2)}" stroke-width="${(1.1 * unitsPerPx).toFixed(2)}"></circle>
+          <circle class="cluster-ring" r="${innerRadius.toFixed(2)}" stroke-width="${(0.7 * unitsPerPx).toFixed(2)}"></circle>
+          <path class="cluster-shine" d="M ${(-shineRadius * 0.966).toFixed(2)} ${(-shineRadius * 0.259).toFixed(2)} A ${shineRadius.toFixed(2)} ${shineRadius.toFixed(2)} 0 0 1 ${(-shineRadius * 0.259).toFixed(2)} ${(-shineRadius * 0.966).toFixed(2)}"
+            fill="none" stroke-width="${(1.2 * unitsPerPx).toFixed(2)}" stroke-linecap="round"></path>
+          ${visitedGlow}
           ${segments}
           <text class="cluster-count" dominant-baseline="central" text-anchor="middle" font-size="${(8.4 * unitsPerPx).toFixed(2)}">${counts.visited}/${list.length}</text>
         </g>`;
@@ -375,7 +418,9 @@ export function createMap({ spots, provinces, statusOf, onSelect, onProvince }) 
       nodes.base.dataset.state = territory.state;
       nodes.base.dataset.want = String(territory.state === 'fog' && territory.want > 0);
       nodes.border.dataset.state = territory.state;
+      nodes.glow.dataset.state = territory.state;
       nodes.fog.dataset.state = territory.state;
+      nodes.group.dataset.state = territory.state;
       const fog = territory.state === 'done'
         ? 0
         : territory.state === 'lit'
@@ -403,6 +448,7 @@ export function createMap({ spots, provinces, statusOf, onSelect, onProvince }) 
       const dim = filtering && !matchedProvinces.has(code);
       nodes.base.dataset.dim = String(dim);
       nodes.border.dataset.dim = String(dim);
+      nodes.glow.dataset.dim = String(dim);
       nodes.fog.dataset.dim = String(dim);
       nodes.group.dataset.dim = String(dim);
       nodes.fog.style.setProperty('--dim', dim ? '0.3' : '1');
@@ -416,6 +462,7 @@ export function createMap({ spots, provinces, statusOf, onSelect, onProvince }) 
       if (prev) {
         prev.base.classList.remove('is-selected');
         prev.border.classList.remove('is-selected');
+        prev.glow.classList.remove('is-selected');
       }
     }
     selectedCode = code || null;
@@ -424,6 +471,7 @@ export function createMap({ spots, provinces, statusOf, onSelect, onProvince }) 
       if (next) {
         next.base.classList.add('is-selected');
         next.border.classList.add('is-selected');
+        next.glow.classList.add('is-selected');
       }
     }
   }
@@ -560,6 +608,7 @@ export function createMap({ spots, provinces, statusOf, onSelect, onProvince }) 
     const base = [];
     const texture = [];
     const fog = [];
+    const glow = [];
     const border = [];
     const labels = [];
 
@@ -571,6 +620,7 @@ export function createMap({ spots, provinces, statusOf, onSelect, onProvince }) 
       );
       texture.push(`<path class="province-texture${plain ? ' is-plain' : ''}" d="${geo.d}"></path>`);
       fog.push(`<path class="province-fog${plain ? ' is-plain' : ''}" data-province-code="${code}" data-state="fog" d="${geo.d}"></path>`);
+      glow.push(`<path class="province-glow${plain ? ' is-plain' : ''}" data-province-code="${code}" data-state="fog" d="${geo.d}"></path>`);
       border.push(`<path class="province-border${plain ? ' is-plain' : ''}" data-province-code="${code}" data-state="fog" d="${geo.d}"></path>`);
       labels.push(
         `<g class="province-label" data-province="${code}" data-province-code="${code}">
@@ -582,21 +632,53 @@ export function createMap({ spots, provinces, statusOf, onSelect, onProvince }) 
       );
     }
 
+    // 统一光照方向：底色渐变用整张地图的 userSpaceOnUse 坐标，左上亮、右下暗
+    const gx1 = home.x;
+    const gy1 = home.y;
+    const gx2 = home.x + home.w;
+    const gy2 = home.y + home.h;
+    const landGradient = (id, from, mid, to) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${gx1}" y1="${gy1}" x2="${gx2}" y2="${gy2}">
+      <stop offset="0" stop-color="${from}"></stop>
+      <stop offset="0.55" stop-color="${mid}"></stop>
+      <stop offset="1" stop-color="${to}"></stop>
+    </linearGradient>`;
+
     svg.innerHTML = `<defs>
-      <pattern id="terrain-texture" width="26" height="18" patternUnits="userSpaceOnUse">
-        <path d="M0 13 Q 6.5 5.5 13 11 T 26 9" fill="none" stroke="rgba(242,246,243,0.055)" stroke-width="0.8"></path>
-        <path d="M0 4 Q 8 9 16 3 T 30 6" fill="none" stroke="rgba(110,196,154,0.05)" stroke-width="0.7"></path>
+      ${landGradient('land-fog', '#17352a', '#112a20', '#0c1f18')}
+      ${landGradient('land-lit', '#2a6347', '#1f4d37', '#163a2b')}
+      ${landGradient('land-done', '#3d835c', '#2c6447', '#204b36')}
+      ${landGradient('land-want', '#33402a', '#283523', '#1f2b1d')}
+      ${landGradient('land-plain', '#13261d', '#0e1d16', '#0a1611')}
+      ${landGradient('land-selected', '#3a7a56', '#2b6145', '#1f4936')}
+      <radialGradient id="cluster-medallion" cx="35%" cy="28%" r="80%">
+        <stop offset="0" stop-color="#2f5e49"></stop>
+        <stop offset="0.55" stop-color="#153527"></stop>
+        <stop offset="1" stop-color="#0a1a13"></stop>
+      </radialGradient>
+      <filter id="relief-filter" x="0" y="0" width="280" height="280" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.016 0.024" numOctaves="4" seed="11" stitchTiles="stitch" result="noise"></feTurbulence>
+        <feDiffuseLighting in="noise" surfaceScale="2.4" diffuseConstant="1.15" lighting-color="#dff2e6" result="relief">
+          <feDistantLight azimuth="315" elevation="58"></feDistantLight>
+        </feDiffuseLighting>
+      </filter>
+      <pattern id="terrain-texture" width="280" height="280" patternUnits="userSpaceOnUse">
+        <rect width="280" height="280" filter="url(#relief-filter)"></rect>
       </pattern>
-      <pattern id="fog-texture" width="9" height="9" patternUnits="userSpaceOnUse">
-        <rect width="9" height="9" fill="#081710" fill-opacity="0.9"></rect>
-        <circle cx="2.2" cy="2.2" r="0.85" fill="rgba(157,179,168,0.16)"></circle>
-        <circle cx="6.6" cy="6.4" r="0.7" fill="rgba(157,179,168,0.12)"></circle>
+      <filter id="fog-filter" x="0" y="0" width="320" height="320" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.011 0.016" numOctaves="4" seed="5" stitchTiles="stitch" result="noise"></feTurbulence>
+        <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.62  0 0 0 0 0.72  0 0 0 0 0.67  1.3 0 0 0 -0.42" result="mist"></feColorMatrix>
+      </filter>
+      <pattern id="fog-texture" width="320" height="320" patternUnits="userSpaceOnUse">
+        <rect width="320" height="320" fill="#07140e" fill-opacity="0.86"></rect>
+        <rect width="320" height="320" filter="url(#fog-filter)" opacity="0.5"></rect>
       </pattern>
     </defs>
+    ${graticuleMarkup(project)}
     <g class="map-land">
       <g class="map-base-layer">${base.join('')}</g>
       <g class="map-texture-layer">${texture.join('')}</g>
       <g class="map-fog-layer">${fog.join('')}</g>
+      <g class="map-glow-layer">${glow.join('')}</g>
       <g class="map-border-layer">${border.join('')}</g>
     </g>
     <g class="map-labels">${labels.join('')}</g>
@@ -610,6 +692,7 @@ export function createMap({ spots, provinces, statusOf, onSelect, onProvince }) 
       provinceNodes.set(code, {
         base: svg.querySelector(`.province-base[data-province-code="${code}"]`),
         border: svg.querySelector(`.province-border[data-province-code="${code}"]`),
+        glow: svg.querySelector(`.province-glow[data-province-code="${code}"]`),
         fog: svg.querySelector(`.province-fog[data-province-code="${code}"]`),
         group: svg.querySelector(`.province-label[data-province-code="${code}"]`),
         name: svg.querySelector(`.province-label[data-province-code="${code}"] .province-label-name`),
