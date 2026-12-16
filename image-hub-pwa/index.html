@@ -13,8 +13,8 @@
     
     <!-- 字体使用系统栈（见 src/index.css 的 --font-family），不依赖任何第三方字体域名 -->
     <title>图像工坊 - 智能搜图与图像处理 Studio</title>
-    <script type="module" crossorigin src="./assets/index-C2UVKPjI.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-C9I9oo8y.css">
+    <script type="module" crossorigin src="./assets/index-_LPSHMxQ.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C1wWwVM1.css">
   </head>
   <body>
     <div id="root"></div>
@@ -22,6 +22,9 @@
     <!-- Register Service Worker -->
     <script>
       if ('serviceWorker' in navigator) {
+        // 首次安装时 clients.claim() 也会触发 controllerchange；只有原本已被控制才需要刷新
+        const hadController = Boolean(navigator.serviceWorker.controller);
+
         window.addEventListener('load', () => {
           // Detect base path dynamically to handle GitHub Pages sub-paths
           const basePath = window.location.pathname.endsWith('/') 
@@ -56,7 +59,7 @@
         // Automatically reload when a new service worker takes control
         let refreshing = false;
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (!refreshing) {
+          if (hadController && !refreshing) {
             refreshing = true;
             console.log('[PWA] New controller active. Reloading page...');
             window.location.reload();
