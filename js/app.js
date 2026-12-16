@@ -3,7 +3,13 @@ import { APPS } from './config.js';
 const THEME_KEY = 'pwa_hub_theme';
 
 const catalog = document.getElementById('app-catalog');
+const heading = document.getElementById('apps-heading');
 const countLabel = document.getElementById('app-count');
+const emptyState = document.getElementById('empty-state');
+const emptyClear = document.getElementById('empty-clear');
+const searchField = document.getElementById('search-field');
+const searchInput = document.getElementById('app-search');
+const searchClear = document.getElementById('search-clear');
 const aboutDialog = document.getElementById('about-dialog');
 const aboutButton = document.getElementById('about-button');
 const themeButton = document.getElementById('theme-toggle');
@@ -11,6 +17,7 @@ const themeColorMeta = document.getElementById('theme-color');
 
 let returnFocus = null;
 let dialogDownTarget = null;
+let activeQuery = '';
 
 /* ---------- 主题 ---------- */
 
@@ -35,7 +42,7 @@ function applyTheme(theme, persist) {
   }
 
   if (themeColorMeta) {
-    themeColorMeta.setAttribute('content', theme === 'dark' ? '#0D1116' : '#EDF0F3');
+    themeColorMeta.setAttribute('content', theme === 'dark' ? '#0A0E13' : '#EEF1F6');
   }
 
   if (themeButton) {
@@ -61,24 +68,23 @@ function initTheme() {
   else if (typeof media.addListener === 'function') media.addListener(onSystemChange);
 }
 
-/* ---------- 卡片 ---------- */
+/* ---------- 应用图标 ---------- */
 
 function createIcon(app) {
   const wrap = document.createElement('span');
-  wrap.className = 'app-card-icon';
+  wrap.className = 'app-tile-icon';
   wrap.style.setProperty('--app-color', app.color);
 
   const img = document.createElement('img');
   img.alt = '';
-  img.width = 52;
-  img.height = 52;
+  img.width = 72;
+  img.height = 72;
   img.decoding = 'async';
-  img.loading = 'lazy';
   img.addEventListener('error', () => wrap.classList.add('is-failed'));
   img.src = app.icon;
 
   const emoji = document.createElement('span');
-  emoji.className = 'app-card-emoji';
+  emoji.className = 'app-tile-emoji';
   emoji.setAttribute('aria-hidden', 'true');
   emoji.textContent = app.emoji;
 
@@ -86,76 +92,113 @@ function createIcon(app) {
   return wrap;
 }
 
-function createTag(text) {
-  const tag = document.createElement('span');
-  tag.className = 'app-card-tag';
-  tag.textContent = text;
-  return tag;
-}
-
-function createArrow() {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('class', 'app-card-arrow');
-
-  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  path.setAttribute('d', 'M9 6l6 6-6 6');
-  svg.append(path);
-  return svg;
-}
-
-function createCard(app) {
+function createTile(app) {
   const item = document.createElement('li');
-  item.className = 'catalog-item';
+  item.className = 'app-tile-item';
 
   const link = document.createElement('a');
-  link.className = 'app-card';
+  link.className = 'app-tile';
   link.href = app.url;
   link.dataset.appId = app.id;
   link.style.setProperty('--app-color', app.color);
   link.setAttribute('aria-label', `${app.name}，${app.subtitle}`);
-
-  const body = document.createElement('span');
-  body.className = 'app-card-body';
-
-  const heading = document.createElement('span');
-  heading.className = 'app-card-heading';
+  link.title = `${app.name} · ${app.subtitle}`;
 
   const name = document.createElement('span');
-  name.className = 'app-card-name';
+  name.className = 'app-tile-name';
   name.textContent = app.name;
 
-  const subtitle = document.createElement('span');
-  subtitle.className = 'app-card-subtitle';
-  subtitle.textContent = app.subtitle;
-  heading.append(name, subtitle);
-
-  const desc = document.createElement('span');
-  desc.className = 'app-card-desc';
-  desc.textContent = app.description;
-
-  const tags = document.createElement('span');
-  tags.className = 'app-card-tags';
-  tags.append(...app.tags.map(createTag));
-
-  body.append(heading, desc, tags);
-  link.append(createIcon(app), body, createArrow());
+  link.append(createIcon(app), name);
   item.append(link);
   return item;
+}
+
+/* ---------- 搜索与渲染 ---------- */
+
+function searchTerms(query) {
+  return query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+}
+
+function matchesApp(app, terms) {
+  if (terms.length === 0) return true;
+
+  const haystack = [app.name, app.subtitle, app.description, ...(app.tags || [])]
+    .join(' ')
+    .toLocaleLowerCase();
+  return terms.every((term) => haystack.includes(term));
 }
 
 function renderCatalog() {
   if (!catalog) return;
 
-  catalog.replaceChildren(...APPS.map(createCard));
+  const terms = searchTerms(activeQuery);
+  const searching = terms.length > 0;
+  const visible = APPS.filter((app) => matchesApp(app, terms));
 
-  if (countLabel) countLabel.textContent = `${APPS.length} 个应用`;
+  catalog.replaceChildren(...visible.map(createTile));
+  catalog.hidden = visible.length === 0;
+
+  if (heading) heading.textContent = searching ? '搜索结果' : '全部应用';
+  if (countLabel) {
+    countLabel.textContent = searching ? `找到 ${visible.length} 个` : `${APPS.length} 个应用`;
+  }
+  if (emptyState) emptyState.hidden = !(searching && visible.length === 0);
+}
+
+function setQuery(value) {
+  activeQuery = value;
+  const hasValue = value.trim().length > 0;
+
+  if (searchInput && searchInput.value !== value) searchInput.value = value;
+  if (searchClear) searchClear.hidden = !hasValue;
+  searchField?.classList.toggle('has-value', hasValue);
+
+  renderCatalog();
+}
+
+function clearSearch() {
+  if (!searchInput) {
+    setQuery('');
+    return;
+  }
+  setQuery('');
+  searchInput.focus();
+}
+
+function initSearch() {
+  if (!searchInput) return;
+
+  searchInput.addEventListener('input', () => setQuery(searchInput.value));
+
+  searchInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && searchInput.value) {
+      event.preventDefault();
+      setQuery('');
+    }
+  });
+
+  searchClear?.addEventListener('click', clearSearch);
+  emptyClear?.addEventListener('click', clearSearch);
+
+  document.addEventListener('keydown', (event) => {
+    if (aboutDialog?.open) return;
+
+    const target = event.target;
+    const typing =
+      target instanceof HTMLElement &&
+      (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+    if (typing) return;
+
+    const slash = event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey;
+    const commandK = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k';
+    if (!slash && !commandK) return;
+
+    event.preventDefault();
+    searchInput.focus();
+    searchInput.select();
+  });
+
+  setQuery(searchInput.value);
 }
 
 /* ---------- 关于浮层 ---------- */
@@ -245,7 +288,8 @@ function registerServiceWorker() {
 }
 
 initTheme();
-renderCatalog();
+initSearch();
+if (!searchInput) renderCatalog();
 bindDialog(aboutDialog);
 document.addEventListener('keydown', trapFocus);
 
