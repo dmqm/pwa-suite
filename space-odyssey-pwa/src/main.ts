@@ -787,7 +787,6 @@ function boot(renderer: RendererBundle): void {
         .map((result) => result.id);
       progress = recordMissionResult(progress, {
         missionId: finished.id,
-        order: finished.order,
         score: finalSummary.score,
         stars: finalSummary.stars,
         at: Date.now(),
@@ -812,8 +811,7 @@ function boot(renderer: RendererBundle): void {
     );
 
     const nextMission = MISSIONS.find((candidate) => candidate.order === finished.order + 1);
-    const hasNext =
-      !practice && Boolean(nextMission) && (nextMission?.order ?? 99) <= progress.unlocked;
+    const hasNext = !practice && Boolean(nextMission);
 
     screens.showDebrief(
       {

@@ -237,22 +237,17 @@ export class Screens {
   showMenu(missions: Mission[], progress: Progress, handlers: MenuHandlers): void {
     const cards = missions
       .map((mission, index) => {
-        const unlocked = mission.order <= progress.unlocked;
         const best = progress.best[mission.id];
-        const meta = !unlocked
-          ? '<span class="locked">未解锁</span>'
-          : best
-            ? `<span class="stars">${starText(best.stars)}</span><br>${best.score} 分`
-            : '可开始';
+        const meta = best
+          ? `<span class="stars">${starText(best.stars)}</span><br>${best.score} 分`
+          : '可开始';
         return `
-          <button class="mission-card" type="button" data-mission="${mission.id}" ${
-            unlocked ? '' : 'disabled'
-          }>
+          <button class="mission-card" type="button" data-mission="${mission.id}">
             <span class="mission-emoji">${mission.emoji}</span>
             <span class="mission-body">
               <b>${escapeHtml(`${index + 1}. ${mission.name}`)}</b>
               <span>${escapeHtml(mission.subtitle)}</span>
-              ${unlocked ? `<span class="mission-medals">${medalChips(mission, progress)}</span>` : ''}
+              <span class="mission-medals">${medalChips(mission, progress)}</span>
             </span>
             <span class="mission-meta">${meta}</span>
           </button>`;
@@ -267,7 +262,7 @@ export class Screens {
           missions.map((mission) => mission.name).join('、')
         )}。每个阶段给出指令卡或参数节拍，按真实时序执行。</p>
         <div class="mission-list">${cards}</div>
-        <p class="muted">进度只保存在本机浏览器（localStorage）。首次进入只有第一关解锁；通关后解锁下一关，已解锁关卡可随时重玩。</p>
+        <p class="muted">进度只保存在本机浏览器（localStorage）。全部关卡可直接选择开始，已完成关卡可随时重玩。</p>
         <div class="row">
           <span class="muted" data-role="hint">键盘：空格/Esc 暂停 · 数字键选择指令</span>
         </div>
@@ -285,8 +280,7 @@ export class Screens {
     this.bindKeys((event) => {
       const index = Number.parseInt(event.key, 10);
       if (!Number.isFinite(index) || index < 1 || index > missions.length) return;
-      const mission = missions[index - 1];
-      if (mission.order <= progress.unlocked) handlers.onStart(mission);
+      handlers.onStart(missions[index - 1]);
     });
   }
 
@@ -705,7 +699,7 @@ export class Screens {
           <dt>失败节点</dt><dd>${escapeHtml(data.stageTitle)}</dd>
         </dl>
         <div class="note"><b>真实出处：</b>${escapeHtml(data.note)}</div>
-        <div class="note"><b>练习模式：</b>从本阶段继续仅用于练习，不更新最佳分数、星级、勋章或关卡解锁。</div>
+        <div class="note"><b>练习模式：</b>从本阶段继续仅用于练习，不更新最佳分数、星级或勋章。</div>
         <div class="row end">
           <button class="btn ghost" type="button" data-action="menu">返回关卡选择</button>
           <button class="btn" type="button" data-action="practice">从本阶段继续（练习）</button>
@@ -756,7 +750,7 @@ export class Screens {
         }</p>
         ${
           practice
-            ? '<div class="note"><b>练习模式：</b>本局不记录最佳分数、星级、勋章或关卡解锁。</div>'
+            ? '<div class="note"><b>练习模式：</b>本局不记录最佳分数、星级或勋章。</div>'
             : ''
         }
         <h3>挑战勋章</h3>

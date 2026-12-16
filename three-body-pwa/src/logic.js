@@ -103,11 +103,6 @@ export function isChapterComplete(chapter, scenes) {
   return Boolean(chapter) && chapter.scenes.every((scene) => Boolean(scenes[scene.id]));
 }
 
-export function isChapterUnlocked(chapterIndex, chapters, scenes) {
-  if (chapterIndex <= 0) return true;
-  return isChapterComplete(chapters[chapterIndex - 1], scenes);
-}
-
 export function firstIncompleteScene(chapter, scenes) {
   if (!chapter) return null;
   return chapter.scenes.find((scene) => !scenes[scene.id]) || null;
@@ -156,10 +151,8 @@ export function completedSceneCount(scenes) {
 /** 当前最值得继续的场景：第一个未完成章节里的第一个未完成场景 */
 export function resumeTarget(chapters, scenes) {
   for (let index = 0; index < chapters.length; index += 1) {
-    if (!isChapterUnlocked(index, chapters, scenes)) continue;
     const scene = firstIncompleteScene(chapters[index], scenes);
     if (scene) return { chapter: chapters[index], chapterIndex: index, scene };
-    if (!isChapterComplete(chapters[index], scenes)) continue;
   }
   return null;
 }
