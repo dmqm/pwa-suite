@@ -1,18 +1,23 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Sparkles, BrainCircuit, RefreshCw, Send, Check, Heart, ArrowRight, ArrowLeft } from 'lucide-react';
+import { averageColorFromSource, fetchRemoteImageDataUrl, loadImageElement } from '../utils/image';
 
 export const AIGenerator: React.FC = () => {
   const { siliconFlowKey, deepSeekKey, addToGallery, importToStudio, setActiveSubTool } = useApp();
-  
+
   const [prompt, setPrompt] = useState('');
   const [optimizedPrompt, setOptimizedPrompt] = useState('');
   const [selectedStyle, setSelectedStyle] = useState('');
-  const [selectedEngine, setSelectedEngine] = useState<'pollinations' | 'siliconflow'>('pollinations');
-  
+  const [selectedEngine, setSelectedEngine] = useState<'pollinations' | 'siliconflow'>(
+    siliconFlowKey ? 'siliconflow' : 'pollinations'
+  );
+
   const [generating, setGenerating] = useState(false);
   const [optimizing, setOptimizing] = useState(false);
   const [generatedImgUrl, setGeneratedImgUrl] = useState<string | null>(null);
+  // 免费引擎在风控下可能只能通过 <img> 展示，无法读取字节；此时标记为远程结果
+  const [generatedIsRemote, setGeneratedIsRemote] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -40,9 +45,12 @@ export const AIGenerator: React.FC = () => {
 
     setOptimizing(true);
     setErrorMsg('');
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 30_000);
     try {
       const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
         method: 'POST',
+        signal: controller.signal,
         headers: {
           'Authorization': `Bearer ${deepSeekKey}`,
           'Content-Type': 'application/json'
@@ -75,8 +83,13 @@ export const AIGenerator: React.FC = () => {
       }
     } catch (err) {
       console.error(err);
-      setErrorMsg(err instanceof Error ? err.message : 'DeepSeek 优化失败，请检查网络或配置。');
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setErrorMsg('DeepSeek 优化请求超时，请稍后重试。');
+      } else {
+        setErrorMsg(err instanceof Error ? err.message : 'DeepSeek 优化失败，请检查网络或配置。');
+      }
     } finally {
+      window.clearTimeout(timeout);
       setOptimizing(false);
     }
   };
@@ -91,6 +104,7 @@ export const AIGenerator: React.FC = () => {
 
     setGenerating(true);
     setGeneratedImgUrl(null);
+    setGeneratedIsRemote(false);
     setIsSaved(false);
     setErrorMsg('');
 
@@ -99,6 +113,9 @@ export const AIGenerator: React.FC = () => {
     if (selectedStyle) {
       fullPrompt = `${fullPrompt}, ${selectedStyle}`;
     }
+
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 90_000);
 
     try {
       if (selectedEngine === 'siliconflow') {
@@ -109,6 +126,7 @@ export const AIGenerator: React.FC = () => {
         // SiliconFlow standard image generation
         const response = await fetch('https://api.siliconflow.cn/v1/images/generations', {
           method: 'POST',
+          signal: controller.signal,
           headers: {
             'Authorization': `Bearer ${siliconFlowKey}`,
             'Content-Type': 'application/json'
@@ -129,46 +147,60 @@ export const AIGenerator: React.FC = () => {
 
         const data = await response.json();
         const imgUrl = data.data?.[0]?.url;
-        if (imgUrl) {
-          // Fetch and convert to base64 to bypass canvas CORS issues
-          const imgResponse = await fetch(imgUrl);
-          const blob = await imgResponse.blob();
-          const base64Url = await new Promise<string>((resolve) => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve(reader.result as string);
-            reader.readAsDataURL(blob);
-          });
-          setGeneratedImgUrl(base64Url);
-        } else {
-          throw new Error('未返回图片 URL');
-        }
+        if (!imgUrl) throw new Error('未返回图片 URL');
+
+        // 转成 data URL，避免画布跨域污染
+        const dataUrl = await fetchRemoteImageDataUrl(imgUrl, 90_000);
+        setGeneratedImgUrl(dataUrl);
+        setGeneratedIsRemote(false);
       } else {
-        // Pollinations.ai free engine
+        // Pollinations.ai 免费引擎：直接取字节 → <img> 预热后重试 → 仅远程展示
         const seed = Math.floor(Math.random() * 1000000);
         const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(fullPrompt)}?width=1024&height=1024&nologo=true&seed=${seed}`;
-        
-        // Fetch it as blob first to convert to base64, so it can be fully offline, saved in DB, and avoiding CORS issue in Canvas
-        const response = await fetch(url);
-        if (!response.ok) {
-          throw new Error('免费生图引擎响应失败，请检查网络或稍后重试。');
-        }
-        const blob = await response.ok ? await response.blob() : null;
-        if (blob) {
-          const base64Url = await new Promise<string>((resolve) => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve(reader.result as string);
-            reader.readAsDataURL(blob);
-          });
-          setGeneratedImgUrl(base64Url);
-        } else {
-          throw new Error('无法读取图片 data');
+        try {
+          const dataUrl = await fetchRemoteImageDataUrl(url, 90_000);
+          setGeneratedImgUrl(dataUrl);
+          setGeneratedIsRemote(false);
+        } catch {
+          // 字节读不到，但图片本身可能可以显示
+          await loadImageElement(url, 60_000);
+          setGeneratedImgUrl(url);
+          setGeneratedIsRemote(true);
+          setErrorMsg(
+            '免费引擎触发了风控/限流：图片已生成，但无法读取原始字节。可以「打开原图」后手动保存，或改用硅基流动 Key 获得可收藏、可编辑的结果。'
+          );
         }
       }
     } catch (err) {
       console.error(err);
-      setErrorMsg(err instanceof Error ? err.message : '生图失败，请检查您的国内网络环境或 API Key。');
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setErrorMsg('生图请求超时（90 秒）。请稍后重试，或改用硅基流动 Key。');
+      } else {
+        const message = err instanceof Error ? err.message : '生图失败，请检查网络环境或 API Key。';
+        setErrorMsg(
+          message.includes('403')
+            ? '生图引擎当前触发了人机验证或限流（HTTP 403）。请稍后重试，或在系统设置中配置硅基流动 Key。'
+            : message
+        );
+      }
     } finally {
+      window.clearTimeout(timeout);
       setGenerating(false);
+    }
+  };
+
+  // 把远程结果本地化；失败时返回 null，由调用方给出提示
+  const localizeGeneratedImage = async (): Promise<string | null> => {
+    if (!generatedImgUrl) return null;
+    if (!generatedIsRemote) return generatedImgUrl;
+    try {
+      const dataUrl = await fetchRemoteImageDataUrl(generatedImgUrl, 30_000);
+      setGeneratedImgUrl(dataUrl);
+      setGeneratedIsRemote(false);
+      return dataUrl;
+    } catch (err) {
+      console.error(err);
+      return null;
     }
   };
 
@@ -176,50 +208,33 @@ export const AIGenerator: React.FC = () => {
   const handleSaveToGallery = async () => {
     if (!generatedImgUrl) return;
     try {
-      // Extract average color from image
-      const img = new Image();
-      img.onload = async () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 16;
-        canvas.height = 16;
-        const ctx = canvas.getContext('2d');
-        let color = { r: 128, g: 128, b: 128 };
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, 16, 16);
-          const imgData = ctx.getImageData(0, 0, 16, 16);
-          const data = imgData.data;
-          let r = 0, g = 0, b = 0, count = 0;
-          for (let i = 0; i < data.length; i += 4) {
-            r += data[i];
-            g += data[i + 1];
-            b += data[i + 2];
-            count++;
-          }
-          color = {
-            r: Math.round(r / count),
-            g: Math.round(g / count),
-            b: Math.round(b / count)
-          };
-        }
-        await addToGallery(
-          generatedImgUrl,
-          (prompt || 'AI 生成').slice(0, 15) + '...',
-          ['AI生成', selectedEngine],
-          color
-        );
-        setIsSaved(true);
-      };
-      img.src = generatedImgUrl;
+      const dataUrl = await localizeGeneratedImage();
+      if (!dataUrl) {
+        alert('免费引擎的结果受跨域限制，无法读取原始字节。请点击「打开原图」后手动保存，或改用硅基流动生成可收藏的图片。');
+        return;
+      }
+      const color = await averageColorFromSource(dataUrl);
+      await addToGallery(
+        dataUrl,
+        (prompt || optimizedPrompt || 'AI 生成').slice(0, 15) + '...',
+        ['AI生成', selectedEngine],
+        color
+      );
+      setIsSaved(true);
     } catch (err) {
       console.error(err);
       alert('保存失败，请重试');
     }
   };
 
-  const handleImport = () => {
-    if (generatedImgUrl) {
-      importToStudio(generatedImgUrl);
+  const handleImport = async () => {
+    if (!generatedImgUrl) return;
+    const dataUrl = await localizeGeneratedImage();
+    if (!dataUrl) {
+      alert('免费引擎的结果受跨域限制，无法导入画室。请打开原图后手动保存并上传，或改用硅基流动生成。');
+      return;
     }
+    importToStudio(dataUrl);
   };
 
   return (
@@ -242,7 +257,7 @@ export const AIGenerator: React.FC = () => {
         {/* Prompt Input Section */}
         <div className="glass-panel" style={{ margin: 0, padding: '1.25rem' }}>
           <div className="input-group" style={{ marginBottom: 0 }}>
-            <label className="input-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+            <div className="input-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
               <span>输入创意描述</span>
               {deepSeekKey && (
                 <button
@@ -255,13 +270,18 @@ export const AIGenerator: React.FC = () => {
                   AI 润色
                 </button>
               )}
-            </label>
+            </div>
             <textarea
               className="input-field"
+              aria-label="输入创意描述"
               style={{ height: '60px', resize: 'none', lineHeight: '1.4', fontSize: '0.8rem' }}
               placeholder="例如：下雨的霓虹街头，赛博朋克..."
               value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
+              onChange={(e) => {
+                setPrompt(e.target.value);
+                // 原始描述变化后，旧的英文润色结果不再对应当前创意
+                if (optimizedPrompt) setOptimizedPrompt('');
+              }}
               disabled={generating || optimizing}
             />
           </div>
@@ -282,7 +302,10 @@ export const AIGenerator: React.FC = () => {
                 key={tag}
                 className="btn btn-secondary"
                 style={{ padding: '2px 6px', fontSize: '0.65rem', borderRadius: '4px', border: '1px solid rgba(255,255,255,0.04)' }}
-                onClick={() => setPrompt(tag)}
+                onClick={() => {
+                  setPrompt(tag);
+                  if (optimizedPrompt) setOptimizedPrompt('');
+                }}
                 disabled={generating || optimizing}
               >
                 {tag}
@@ -448,13 +471,20 @@ export const AIGenerator: React.FC = () => {
                 </button>
                 <a
                   href={generatedImgUrl}
-                  download="ai_image.png"
+                  download={generatedIsRemote ? undefined : 'ai_image.png'}
+                  target={generatedIsRemote ? '_blank' : undefined}
+                  rel={generatedIsRemote ? 'noopener noreferrer' : undefined}
                   className="btn btn-secondary"
                   style={{ flex: '0.3', padding: '4px 0', fontSize: '0.75rem', textDecoration: 'none', display: 'flex', justifyContent: 'center', alignItems: 'center' }}
                 >
-                  下载
+                  {generatedIsRemote ? '打开原图' : '下载'}
                 </a>
               </div>
+              {generatedIsRemote && (
+                <span style={{ fontSize: '0.65rem', color: 'var(--warning)', lineHeight: 1.4 }}>
+                  ⚠️ 免费引擎结果受跨域限制：请打开原图后长按/右键保存；收藏与导入画室需使用可读取字节的图片。
+                </span>
+              )}
               <button className="btn btn-secondary" style={{ width: '100%', padding: '6px 0', fontSize: '0.75rem', display: 'inline-flex', gap: '2px', justifyContent: 'center' }} onClick={handleImport}>
                 <span>导入画室</span>
                 <ArrowRight style={{ width: 12 }} />

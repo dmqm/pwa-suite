@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import { Upload, Copy, Download, Heart, Check, ArrowLeft, Image as ImageIcon } from 'lucide-react';
 import { PRESET_IMAGES } from '../data/presets';
+import { canvasToBlob, downloadCanvas, drawImageCover } from '../utils/image';
 
 
 // 画布文字统一走系统字体栈，与 index.css 的 --font-family 保持一致，避免依赖外部字体
@@ -195,10 +196,12 @@ export const CreatorSpace: React.FC = () => {
     const img = new Image();
     img.onload = () => {
       if (activeTool === 'watermark') {
-        // Watermark Mode
-        canvas.width = img.width;
-        canvas.height = img.height;
-        ctx.drawImage(img, 0, 0);
+        // Watermark Mode：超大底图先限制最长边，避免平铺水印循环过多
+        const maxDim = 2048;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
         // Configure text style
         ctx.fillStyle = wmColor;
@@ -244,16 +247,22 @@ export const CreatorSpace: React.FC = () => {
         canvas.width = 600;
         canvas.height = 800;
 
-        // Draw background image blurred and darkened
+        // Draw background image blurred and darkened（先用离屏画布 cover 裁剪，避免拉伸与自绘）
+        const bgCanvas = document.createElement('canvas');
+        bgCanvas.width = 600;
+        bgCanvas.height = 800;
+        const bgCtx = bgCanvas.getContext('2d');
+        if (bgCtx) {
+          drawImageCover(bgCtx, img, 0, 0, 600, 800);
+        }
+
         ctx.save();
-        ctx.drawImage(img, 0, 0, 600, 800);
-        
-        // Blur filter on Canvas (unsupported in some old browsers, but widely supported in modern ones)
         if (typeof ctx.filter !== 'undefined') {
           ctx.filter = `blur(${bgBlur}px) brightness(0.65)`;
-          ctx.drawImage(canvas, 0, 0);
+          ctx.drawImage(bgCanvas, 0, 0);
           ctx.filter = 'none';
         } else {
+          ctx.drawImage(bgCanvas, 0, 0);
           // Fallback: draw semi-transparent dark mask
           ctx.fillStyle = 'rgba(0,0,0,0.55)';
           ctx.fillRect(0, 0, 600, 800);
@@ -364,13 +373,8 @@ export const CreatorSpace: React.FC = () => {
         ctx.arc(cx, cy, radius - 5, 0, Math.PI * 2);
         ctx.clip();
 
-        // Draw image scale to fill circular clip
-        const scale = Math.max(500 / img.width, 500 / img.height);
-        const w = img.width * scale;
-        const h = img.height * scale;
-        const x = (500 - w) / 2;
-        const y = (500 - h) / 2;
-        ctx.drawImage(img, x, y, w, h);
+        // Draw image scale to fill circular clip（cover 裁剪，保持比例）
+        drawImageCover(ctx, img, 0, 0, 500, 500);
         ctx.restore();
 
         // Draw selected decorative border frame
@@ -403,14 +407,12 @@ export const CreatorSpace: React.FC = () => {
     if (!canvas || !uploadImg) return;
     setLoading(true);
     try {
-      canvas.toBlob(async (blob) => {
-        if (!blob) throw new Error('Blob conversion failed');
-        await navigator.clipboard.write([
-          new ClipboardItem({ 'image/png': blob })
-        ]);
-        setCopySuccess(true);
-        setTimeout(() => setCopySuccess(false), 2000);
-      }, 'image/png');
+      const blob = await canvasToBlob(canvas, 'image/png');
+      await navigator.clipboard.write([
+        new ClipboardItem({ 'image/png': blob })
+      ]);
+      setCopySuccess(true);
+      setTimeout(() => setCopySuccess(false), 2000);
     } catch (err) {
       console.error(err);
       alert('您的浏览器可能不支持复制图片到剪贴板，请尝试直接下载！');
@@ -425,8 +427,12 @@ export const CreatorSpace: React.FC = () => {
     if (!canvas || !uploadImg) return;
     setLoading(true);
     try {
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
-      
+      // 头像模式保留圆形透明背景，必须输出 PNG；其他模式用 JPEG 控制体积
+      const isAvatar = activeTool === 'avatar';
+      const dataUrl = isAvatar
+        ? canvas.toDataURL('image/png')
+        : canvas.toDataURL('image/jpeg', 0.9);
+
       // Calculate color
       const ctx = canvas.getContext('2d');
       let color = { r: 128, g: 128, b: 128 };
@@ -452,14 +458,15 @@ export const CreatorSpace: React.FC = () => {
   };
 
   // Download Output
-  const handleDownload = () => {
+  const handleDownload = async () => {
     const canvas = canvasRef.current;
     if (!canvas || !uploadImg) return;
-    const dataUrl = canvas.toDataURL('image/png');
-    const link = document.createElement('a');
-    link.download = `creation_${activeTool}_${Date.now()}.png`;
-    link.href = dataUrl;
-    link.click();
+    try {
+      await downloadCanvas(canvas, `creation_${activeTool}_${Date.now()}.png`, 'image/png');
+    } catch (err) {
+      console.error(err);
+      alert('导出失败，请重试');
+    }
   };
 
   return (

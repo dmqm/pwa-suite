@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import localforage from 'localforage';
 
 export interface GalleryItem {
@@ -63,7 +63,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   
   // Gallery State (Persisted in IndexedDB via localforage)
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
-  
+  // 与 gallery state 同步的最新值：连续收藏/删除时以 ref 合并，避免闭包里的旧数组覆盖新条目
+  const galleryRef = useRef<GalleryItem[]>([]);
+
   // Current Active Image in Studio Editor
   const [currentImage, setCurrentImage] = useState<string | null>(null);
 
@@ -159,12 +161,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       storeName: 'gallery_store'
     });
 
+    let cancelled = false;
     localforage.getItem<GalleryItem[]>('gallery_items').then((items) => {
-      if (items) {
-        setGallery(items);
+      if (cancelled) return;
+      const stored = Array.isArray(items) ? items : [];
+      // 与回读完成前已新增的条目合并，回读不得覆盖内存中的新收藏
+      const merged = [...galleryRef.current, ...stored].filter(
+        (value, index, self) => self.findIndex(item => item.id === value.id) === index
+      );
+      galleryRef.current = merged;
+      setGallery(merged);
+      if (merged.length !== stored.length) {
+        void localforage.setItem('gallery_items', merged);
       }
+    }).catch((err) => {
+      console.error('读取本地画廊失败:', err);
     });
 
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     applyThemeVariables(theme);
   }, [theme]);
 
@@ -193,14 +212,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       color
     };
     
-    const updatedGallery = [newItem, ...gallery];
+    const updatedGallery = [newItem, ...galleryRef.current];
+    galleryRef.current = updatedGallery;
     setGallery(updatedGallery);
     await localforage.setItem('gallery_items', updatedGallery);
     return newItem;
   };
 
   const deleteFromGallery = async (id: string) => {
-    const updatedGallery = gallery.filter(item => item.id !== id);
+    const updatedGallery = galleryRef.current.filter(item => item.id !== id);
+    galleryRef.current = updatedGallery;
     setGallery(updatedGallery);
     await localforage.setItem('gallery_items', updatedGallery);
   };
@@ -210,7 +231,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const backupObj = {
       version: '1.0.0',
       timestamp: Date.now(),
-      gallery: gallery
+      gallery: galleryRef.current
     };
     return JSON.stringify(backupObj);
   };
@@ -228,10 +249,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         if (importedItems.length === 0) return false;
 
-        const merged = [...importedItems, ...gallery].filter(
+        const merged = [...importedItems, ...galleryRef.current].filter(
           (value, index, self) => self.findIndex(t => t.id === value.id) === index
         );
 
+        galleryRef.current = merged;
         setGallery(merged);
         await localforage.setItem('gallery_items', merged);
         return true;

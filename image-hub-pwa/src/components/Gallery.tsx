@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import type { GalleryItem } from '../context/AppContext';
 import { Trash2, Download, Copy, Image, Check, Tag, ArrowRight } from 'lucide-react';
+import { copyImageSourceToClipboard, downloadImageSource, imageExtension } from '../utils/image';
 
 export const Gallery: React.FC = () => {
   const { gallery, deleteFromGallery, importToStudio, setActiveTab } = useApp();
@@ -14,30 +15,34 @@ export const Gallery: React.FC = () => {
 
   const handleCopy = async (item: GalleryItem) => {
     try {
-      const response = await fetch(item.dataUrl);
-      const blob = await response.blob();
-      await navigator.clipboard.write([
-        new ClipboardItem({ 'image/png': blob })
-      ]);
+      await copyImageSourceToClipboard(item.dataUrl);
       setCopySuccessId(item.id);
       setTimeout(() => setCopySuccessId(null), 2000);
     } catch (err) {
       console.error(err);
-      alert('您的浏览器可能不支持复制图片到剪贴板，请尝试点击下载图片按钮！');
+      alert(
+        err instanceof Error && err.message.includes('剪贴板')
+          ? '您的浏览器可能不支持复制图片到剪贴板，请尝试点击下载图片按钮！'
+          : '复制失败：这张图片无法在本地读取（可能是在线图片受跨域限制）。请改用下载按钮。'
+      );
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('确定要从本地库删除这张图片吗？此操作无法撤销。')) {
-      await deleteFromGallery(id);
-    }
+    if (!window.confirm('确定要从本地库删除这张图片吗？此操作无法撤销。')) return false;
+    await deleteFromGallery(id);
+    return true;
   };
 
-  const handleDownload = (item: GalleryItem) => {
-    const link = document.createElement('a');
-    link.href = item.dataUrl;
-    link.download = `${item.title.replace(/\s+/g, '_')}_${Date.now()}.png`;
-    link.click();
+  const handleDownload = async (item: GalleryItem) => {
+    const extension = imageExtension(item.dataUrl);
+    const downloaded = await downloadImageSource(
+      item.dataUrl,
+      `${item.title.replace(/\s+/g, '_')}_${Date.now()}.${extension}`
+    );
+    if (!downloaded) {
+      alert('该图片受跨域限制无法直接下载，已在新标签页打开原图，请手动保存。');
+    }
   };
 
   // Filter gallery
@@ -46,7 +51,7 @@ export const Gallery: React.FC = () => {
     : gallery.filter(item => item.tags.includes(selectedTag));
 
   return (
-    <div className="animate-fade-in">
+    <div className="animate-fade-in" style={{ maxWidth: '600px', margin: '0 auto' }}>
       <div className="page-header">
         <h1 className="page-title">本地画廊</h1>
       </div>
@@ -234,9 +239,8 @@ export const Gallery: React.FC = () => {
               <button
                 className="btn btn-secondary"
                 style={{ width: '100%', padding: '0.65rem', fontSize: '0.75rem', color: 'var(--danger)', borderColor: 'rgba(239, 68, 68, 0.2)', background: 'rgba(239, 68, 68, 0.02)' }}
-                onClick={() => {
-                  handleDelete(selectedItem.id);
-                  setSelectedItem(null);
+                onClick={async () => {
+                  if (await handleDelete(selectedItem.id)) setSelectedItem(null);
                 }}
               >
                 <Trash2 style={{ width: 14, marginRight: '4px', display: 'inline-block', verticalAlign: 'middle' }} />

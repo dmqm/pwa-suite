@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import type { ColorTheme } from '../context/AppContext';
 import { Key, Database, Trash2, Smartphone, Download, Upload, Palette, Check } from 'lucide-react';
 import localforage from 'localforage';
+import { downloadBlob } from '../utils/image';
 
 export const SettingsPanel: React.FC = () => {
   const {
@@ -27,14 +28,14 @@ export const SettingsPanel: React.FC = () => {
   const handleExportBackup = () => {
     try {
       const dataStr = exportBackupData();
-      const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
-      
-      const exportFileDefaultName = `imagehub_backup_${new Date().toISOString().slice(0,10)}.json`;
-      
-      const linkElement = document.createElement('a');
-      linkElement.setAttribute('href', dataUri);
-      linkElement.setAttribute('download', exportFileDefaultName);
-      linkElement.click();
+      const blob = new Blob([dataStr], { type: 'application/json;charset=utf-8' });
+      const now = new Date();
+      const localDate = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, '0'),
+        String(now.getDate()).padStart(2, '0'),
+      ].join('-');
+      downloadBlob(blob, `imagehub_backup_${localDate}.json`);
     } catch (err) {
       console.error(err);
       alert('备份导出失败，请重试');

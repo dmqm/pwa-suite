@@ -2,6 +2,12 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import { PRESET_IMAGES } from '../data/presets';
 import { Search, Upload, RefreshCw, Sliders, Heart, Check, Trash2, Download, ArrowRight } from 'lucide-react';
+import {
+  averageColorFromSource,
+  downloadImageSource,
+  fetchRemoteImageDataUrl,
+  imageExtension,
+} from '../utils/image';
 
 // Combined item interface for rendering
 interface SearchResultItem {
@@ -253,28 +259,24 @@ export const SearchHub: React.FC = () => {
 
   const handleSaveToGallery = async (item: SearchResultItem) => {
     try {
-      // If it's a URL (like Pixabay), we convert to Base64 first to store in IndexedDB
+      // 在线图片必须先转成 data URL，否则画廊与画室都会受跨域限制
       let dataUrl = item.url;
+      let color = item.color;
       if (item.url.startsWith('http')) {
         setLoading(true);
-        const response = await fetch(item.url);
-        const blob = await response.blob();
-        dataUrl = await new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result as string);
-          reader.readAsDataURL(blob);
-        });
+        dataUrl = await fetchRemoteImageDataUrl(item.url, 30_000);
+        color = await averageColorFromSource(dataUrl);
         setLoading(false);
       }
 
-      await addToGallery(dataUrl, item.title, item.tags, item.color);
+      await addToGallery(dataUrl, item.title, item.tags, color);
       setSavedIds(prev => ({ ...prev, [item.id]: true }));
       setTimeout(() => {
         setSavedIds(prev => ({ ...prev, [item.id]: false }));
       }, 2000);
     } catch (err) {
       console.error(err);
-      alert('保存失败，可能是由于跨域限制无法下载在线图片。建议直接点击“导入编辑”！');
+      alert('保存失败：这张在线图片不允许本地读取（跨域限制）。请先下载原图再上传到工坊。');
       setLoading(false);
     }
   };
@@ -284,29 +286,33 @@ export const SearchHub: React.FC = () => {
       let dataUrl = item.url;
       if (item.url.startsWith('http')) {
         setLoading(true);
-        // Fetch via blob to convert to Base64 to bypass Canvas CORS issues when drawing
-        const response = await fetch(item.url);
-        const blob = await response.blob();
-        dataUrl = await new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result as string);
-          reader.readAsDataURL(blob);
-        });
+        // 必须先转成 Base64，否则画布会被跨域污染，后续导出会失败
+        dataUrl = await fetchRemoteImageDataUrl(item.url, 30_000);
         setLoading(false);
       }
       importToStudio(dataUrl);
     } catch (err) {
       console.error(err);
-      // Fallback: import URL directly (might trigger CORS on canvas later, but allows proceeding)
-      importToStudio(item.url);
       setLoading(false);
+      // 不再把裸 URL 直接交给画室：显示可以、但导出必然失败
+      alert('这张在线图片不允许本地读取（跨域限制），无法导入画室。请先下载原图再上传。');
+    }
+  };
+
+  const handleDownload = async (item: SearchResultItem) => {
+    const downloaded = await downloadImageSource(
+      item.url,
+      `search_${item.title.replace(/\s+/g, '_')}.${imageExtension(item.url)}`
+    );
+    if (!downloaded) {
+      alert('该在线图片受跨域限制无法直接下载，已在新标签页打开原图，请手动保存。');
     }
   };
 
   const sortedResults = getSortedResults();
 
   return (
-    <div className="animate-fade-in">
+    <div className="animate-fade-in" style={{ maxWidth: '600px', margin: '0 auto' }}>
       <div className="page-header">
         <h1 className="page-title">搜图</h1>
       </div>
@@ -581,10 +587,7 @@ export const SearchHub: React.FC = () => {
                   className="btn btn-secondary"
                   style={{ flex: 0.8, padding: '0.6rem 0', fontSize: '0.75rem', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '4px' }}
                   onClick={() => {
-                    const link = document.createElement('a');
-                    link.href = selectedItem.url;
-                    link.download = `search_${selectedItem.title.replace(/\s+/g, '_')}.png`;
-                    link.click();
+                    void handleDownload(selectedItem);
                   }}
                 >
                   <Download style={{ width: 14 }} />

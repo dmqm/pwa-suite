@@ -2,6 +2,10 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import { RotateCw, FlipHorizontal, FlipVertical, Undo, Redo, Download, Heart, Check, Trash2, Edit2, ArrowLeft, Upload } from 'lucide-react';
 import { PRESET_IMAGES } from '../data/presets';
+import { downloadCanvas } from '../utils/image';
+
+// 画布历史栈上限：完整的 data URL 帧会占内存，长编辑时只保留最近若干帧
+const MAX_HISTORY_FRAMES = 30;
 
 interface FilterPreset {
   name: string;
@@ -224,6 +228,10 @@ export const Studio: React.FC = () => {
   const pushHistoryState = (dataUrl: string) => {
     const newHistory = history.slice(0, historyIdx + 1);
     newHistory.push(dataUrl);
+    // 超出上限时丢弃最旧的帧，撤销/重做索引始终指向最新帧
+    while (newHistory.length > MAX_HISTORY_FRAMES) {
+      newHistory.shift();
+    }
     setHistory(newHistory);
     setHistoryIdx(newHistory.length - 1);
   };
@@ -394,6 +402,8 @@ export const Studio: React.FC = () => {
     // Save drawn state to history
     const dataUrl = canvas.toDataURL();
     pushHistoryState(dataUrl);
+    // 笔迹已经和当前滤镜一起烘焙进历史帧，复位滑块避免下一次调整重复叠加滤镜
+    resetAdjustments();
   };
 
   // Clear Canvas
@@ -434,21 +444,30 @@ export const Studio: React.FC = () => {
       setTimeout(() => setSaveSuccess(false), 2000);
     } catch (err) {
       console.error(err);
-      alert('保存失败，请稍后重试');
+      if (err instanceof DOMException && err.name === 'SecurityError') {
+        alert('这张图片来自跨域来源，浏览器不允许读取像素。请先下载原图并重新上传后再编辑/保存。');
+      } else {
+        alert('保存失败，请稍后重试');
+      }
     } finally {
       setLoading(false);
     }
   };
 
   // Download
-  const handleDownload = () => {
+  const handleDownload = async () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const dataUrl = canvas.toDataURL('image/png');
-    const link = document.createElement('a');
-    link.download = `studio_${Date.now()}.png`;
-    link.href = dataUrl;
-    link.click();
+    try {
+      await downloadCanvas(canvas, `studio_${Date.now()}.png`, 'image/png');
+    } catch (err) {
+      console.error(err);
+      if (err instanceof DOMException && err.name === 'SecurityError') {
+        alert('这张图片来自跨域来源，浏览器不允许导出。请先下载原图并重新上传后再编辑/下载。');
+      } else {
+        alert('导出失败，请重试');
+      }
+    }
   };
 
   return (
@@ -498,7 +517,8 @@ export const Studio: React.FC = () => {
                   borderRadius: 'var(--radius-sm)',
                   boxShadow: 'var(--shadow-glass)',
                   background: '#0a0a14',
-                  objectFit: 'contain'
+                  objectFit: 'contain',
+                  touchAction: 'none'
                 }}
               />
             </div>

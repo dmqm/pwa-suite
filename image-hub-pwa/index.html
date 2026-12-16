@@ -21,6 +21,9 @@
     <!-- Register Service Worker -->
     <script>
       if ('serviceWorker' in navigator) {
+        // 首次安装时 clients.claim() 也会触发 controllerchange；只有原本已被控制才需要刷新
+        const hadController = Boolean(navigator.serviceWorker.controller);
+
         window.addEventListener('load', () => {
           // Detect base path dynamically to handle GitHub Pages sub-paths
           const basePath = window.location.pathname.endsWith('/') 
@@ -55,7 +58,7 @@
         // Automatically reload when a new service worker takes control
         let refreshing = false;
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (!refreshing) {
+          if (hadController && !refreshing) {
             refreshing = true;
             console.log('[PWA] New controller active. Reloading page...');
             window.location.reload();

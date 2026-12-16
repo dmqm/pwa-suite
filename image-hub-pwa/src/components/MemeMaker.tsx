@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import { Laugh, Copy, Download, Heart, Check, Plus, Trash2, ArrowLeft } from 'lucide-react';
+import { canvasToBlob, downloadCanvas, drawImageCover } from '../utils/image';
 
 // 画布文字统一走系统字体栈，与 index.css 的 --font-family 保持一致，避免依赖外部字体
 const FONT_STACK = 'system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
@@ -208,12 +209,13 @@ const drawStickerOnCanvas = (ctx: CanvasRenderingContext2D, sticker: MemeSticker
   ctx.translate(x, y);
 
   if (type === 'glasses') {
-    // Thug Life Glasses
+    // Thug Life Glasses：镜片用半透明浅色填充，避免 clearRect 挖出透明孔洞
     ctx.fillStyle = '#000000';
     ctx.fillRect(-size, -size / 3, size * 2, size / 1.5);
-    // Frame cutouts
-    ctx.clearRect(-size * 0.9, -size / 4, size * 0.7, size / 2);
-    ctx.clearRect(size * 0.2, -size / 4, size * 0.7, size / 2);
+    // Semi-transparent lenses（保持 alpha 255）
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.fillRect(-size * 0.9, -size / 4, size * 0.7, size / 2);
+    ctx.fillRect(size * 0.2, -size / 4, size * 0.7, size / 2);
     // White pixel details
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(-size * 0.8, -size / 6, size * 0.15, size * 0.15);
@@ -285,12 +287,14 @@ export const MemeMaker: React.FC = () => {
   const [saveSuccess, setSaveSuccess] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const textInputRef = useRef<HTMLInputElement>(null);
   const [draggedElement, setDraggedElement] = useState<{ type: 'text' | 'sticker'; id: string; offsetX: number; offsetY: number } | null>(null);
+  const [focusTextRequest, setFocusTextRequest] = useState<{ id: string; nonce: number } | null>(null);
 
   // 切换底图模板：同步重建文本层与贴纸（原先由 effect 触发，改为在事件中处理）
   const handleSelectTemplate = (tpl: MemeTemplate) => {
     setSelectedTemplate(tpl);
-    setTexts(buildTemplateTexts(tpl));
+    setTexts(tpl.id === 'imported_image' ? buildImportedTexts() : buildTemplateTexts(tpl));
     setStickers([]);
     setSelectedTextId(null);
     setSelectedStickerId(null);
@@ -313,11 +317,11 @@ export const MemeMaker: React.FC = () => {
     ctx.fillRect(0, 0, width, height);
 
     const drawVisuals = (img: HTMLImageElement) => {
-      // 1. Draw base image layout
+      // 1. Draw base image layout（cover 裁剪，保持原始宽高比）
       if (selectedTemplate.layout === 'panda') {
-        ctx.drawImage(img, 50, 20, 400, 360);
+        drawImageCover(ctx, img, 50, 20, 400, 360);
       } else {
-        ctx.drawImage(img, 0, 0, width, height);
+        drawImageCover(ctx, img, 0, 0, width, height);
       }
 
       // 2. Draw Stickers
@@ -359,13 +363,26 @@ export const MemeMaker: React.FC = () => {
     drawMeme();
   }, [drawMeme]);
 
-  // Dragging event handlers supporting touch on iOS
-  const handleStartDrag = (clientX: number, clientY: number) => {
+  // 双击文字后把焦点移到图层调节里的输入框
+  useEffect(() => {
+    if (!focusTextRequest || selectedTextId !== focusTextRequest.id) return;
+    const input = textInputRef.current;
+    if (input) {
+      input.focus();
+      input.select();
+    }
+  }, [focusTextRequest, selectedTextId]);
+
+  // 命中测试：返回点击位置所在的图层与拖拽偏移
+  const pickElementAt = (
+    clientX: number,
+    clientY: number
+  ): { type: 'text' | 'sticker'; id: string; offsetX: number; offsetY: number } | null => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
-    
-    // Convert click coordinates to canvas resolution
+    if (!rect.width || !rect.height) return null;
+
     const x = ((clientX - rect.left) / rect.width) * canvas.width;
     const y = ((clientY - rect.top) / rect.height) * canvas.height;
 
@@ -374,10 +391,7 @@ export const MemeMaker: React.FC = () => {
       const sticker = stickers[i];
       const distance = Math.sqrt(Math.pow(sticker.x - x, 2) + Math.pow(sticker.y - y, 2));
       if (distance < sticker.size) {
-        setDraggedElement({ type: 'sticker', id: sticker.id, offsetX: x - sticker.x, offsetY: y - sticker.y });
-        setSelectedStickerId(sticker.id);
-        setSelectedTextId(null);
-        return;
+        return { type: 'sticker', id: sticker.id, offsetX: x - sticker.x, offsetY: y - sticker.y };
       }
     }
 
@@ -388,16 +402,38 @@ export const MemeMaker: React.FC = () => {
       // Give a rough bounding circle based on size and length
       const clickBoundRadius = Math.max(txt.size * 0.7 * (txt.text.length / 2), 30);
       if (distance < clickBoundRadius) {
-        setDraggedElement({ type: 'text', id: txt.id, offsetX: x - txt.x, offsetY: y - txt.y });
-        setSelectedTextId(txt.id);
-        setSelectedStickerId(null);
-        return;
+        return { type: 'text', id: txt.id, offsetX: x - txt.x, offsetY: y - txt.y };
       }
     }
 
-    // Clicked empty space
-    setSelectedTextId(null);
+    return null;
+  };
+
+  // Dragging event handlers supporting touch on iOS
+  const handleStartDrag = (clientX: number, clientY: number) => {
+    const picked = pickElementAt(clientX, clientY);
+    if (!picked) {
+      setSelectedTextId(null);
+      setSelectedStickerId(null);
+      return;
+    }
+
+    setDraggedElement(picked);
+    if (picked.type === 'sticker') {
+      setSelectedStickerId(picked.id);
+      setSelectedTextId(null);
+    } else {
+      setSelectedTextId(picked.id);
+      setSelectedStickerId(null);
+    }
+  };
+
+  const handleDoubleClick = (clientX: number, clientY: number) => {
+    const picked = pickElementAt(clientX, clientY);
+    if (!picked || picked.type !== 'text') return;
+    setSelectedTextId(picked.id);
     setSelectedStickerId(null);
+    setFocusTextRequest({ id: picked.id, nonce: Date.now() });
   };
 
   const handleDrag = (clientX: number, clientY: number) => {
@@ -483,14 +519,12 @@ export const MemeMaker: React.FC = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     try {
-      canvas.toBlob(async (blob) => {
-        if (!blob) throw new Error('Blob conversion failed');
-        await navigator.clipboard.write([
-          new ClipboardItem({ 'image/png': blob })
-        ]);
-        setCopySuccess(true);
-        setTimeout(() => setCopySuccess(false), 2000);
-      }, 'image/png');
+      const blob = await canvasToBlob(canvas, 'image/png');
+      await navigator.clipboard.write([
+        new ClipboardItem({ 'image/png': blob })
+      ]);
+      setCopySuccess(true);
+      setTimeout(() => setCopySuccess(false), 2000);
     } catch (err) {
       console.error(err);
       alert('您的浏览器不支持直接复制图片。请长按下方图片进行保存或右键下载！');
@@ -527,14 +561,15 @@ export const MemeMaker: React.FC = () => {
   };
 
   // Download
-  const handleDownload = () => {
+  const handleDownload = async () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const dataUrl = canvas.toDataURL('image/png');
-    const link = document.createElement('a');
-    link.download = `meme_${Date.now()}.png`;
-    link.href = dataUrl;
-    link.click();
+    try {
+      await downloadCanvas(canvas, `meme_${Date.now()}.png`, 'image/png');
+    } catch (err) {
+      console.error(err);
+      alert('导出失败，请重试');
+    }
   };
 
   const selectedText = texts.find(t => t.id === selectedTextId);
@@ -578,6 +613,7 @@ export const MemeMaker: React.FC = () => {
             onMouseDown={(e) => handleStartDrag(e.clientX, e.clientY)}
             onMouseMove={(e) => handleDrag(e.clientX, e.clientY)}
             onMouseUp={handleStopDrag}
+            onDoubleClick={(e) => handleDoubleClick(e.clientX, e.clientY)}
             onTouchStart={(e) => {
               if (e.touches[0]) handleStartDrag(e.touches[0].clientX, e.touches[0].clientY);
             }}
@@ -722,6 +758,7 @@ export const MemeMaker: React.FC = () => {
               
               <input
                 type="text"
+                ref={textInputRef}
                 className="input-field"
                 style={{ padding: '4px 8px', fontSize: '0.75rem' }}
                 value={selectedText.text}
