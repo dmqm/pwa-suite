@@ -14,11 +14,18 @@ import type {
   Mission,
   MissionId,
   ParamStage,
+  PilotStage,
   Stage,
   StageAction,
   StageOption
 } from './types.ts';
 import { sampleProfile } from '../flight/profile.ts';
+import {
+  createPilotSession,
+  type PilotInputs,
+  type PilotSession,
+  type PilotSnapshot
+} from './pilot.ts';
 
 export type StageStatus = 'pending' | 'active' | 'resolved' | 'failed';
 
@@ -70,6 +77,8 @@ export interface RunnerOptions {
   /** 从指定阶段开始（失败后练习用），该阶段之前的阶段视为已完成 */
   startStageId?: string;
   practice?: boolean;
+  /** 手操扰动种子；不传则每轮随机，传入相同值可复现 */
+  pilotSeed?: number;
 }
 
 function round2(value: number): number {
@@ -78,6 +87,15 @@ function round2(value: number): number {
 
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
+}
+
+function seedForStage(base: number, stageId: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < stageId.length; i += 1) {
+    hash ^= stageId.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (Math.trunc(base) ^ hash) >>> 0;
 }
 
 /** 参数项的通过系数；超窗返回 -1（便于外层判失败） */
@@ -114,9 +132,16 @@ export class MissionRunner {
   private queue: RunnerEvent[] = [];
   /** 演示段：所有阶段已完成，但任务时钟还没走到 epilogue.until */
   private awaitingDebrief = false;
+  private readonly pilotSeed: number;
+  private pilot: PilotSession | null = null;
+  private pilotInputs: PilotInputs = {};
 
   constructor(mission: Mission, options: RunnerOptions = {}) {
     this.mission = mission;
+    this.pilotSeed =
+      options.pilotSeed !== undefined && Number.isFinite(options.pilotSeed)
+        ? Math.trunc(options.pilotSeed)
+        : Math.floor(Math.random() * 0x7fffffff);
     for (const stage of mission.stages) this.states.set(stage.id, 'pending');
 
     const startIndex = options.startStageId
@@ -156,6 +181,17 @@ export class MissionRunner {
     return this.interventions;
   }
 
+  /** 当前手操阶段的实时快照；当前不是手操阶段时返回 null */
+  pilotSnapshot(): PilotSnapshot | null {
+    return this.pilot ? this.pilot.snapshot() : null;
+  }
+
+  /** 设置当前手操阶段的连续输入（各轴 -1~1，缺省视为 0） */
+  setPilotInput(inputs: PilotInputs): void {
+    if (!this.pilot) return;
+    this.pilotInputs = { ...inputs };
+  }
+
   /** 下一个尚未解决的阶段（用于 HUD 下一节点倒计时） */
   nextPendingStage(): Stage | null {
     return this.mission.stages.find((stage) => this.states.get(stage.id) === 'pending') ?? null;
@@ -191,6 +227,21 @@ export class MissionRunner {
     if (this.status !== 'running' || !(dt > 0)) return this.drain();
 
     this.clock += dt;
+
+    // 0) 手操阶段：按固定步推进；达标立即结算，未达标继续走超时判定
+    const activeStage = this.activeStage;
+    if (activeStage && activeStage.kind === 'pilot' && this.pilot) {
+      const snapshot = this.pilot.step(dt, this.pilotInputs);
+      if (snapshot.finished) {
+        this.resolveStage(
+          activeStage,
+          snapshot.factor,
+          undefined,
+          this.pilotDetail(activeStage, snapshot)
+        );
+        return this.drain();
+      }
+    }
 
     // 1) 激活阶段超时判定
     const active = this.activeStage;
@@ -367,6 +418,11 @@ export class MissionRunner {
     this.states.set(stage.id, 'active');
     this.activeId = stage.id;
     this.activatedAt.set(stage.id, Math.max(this.clock, stage.enterAt));
+    this.pilot = null;
+    this.pilotInputs = {};
+    if (stage.kind === 'pilot') {
+      this.pilot = createPilotSession(stage, seedForStage(this.pilotSeed, stage.id));
+    }
     this.emit({ type: 'stage-active', stage });
   }
 
@@ -413,6 +469,8 @@ export class MissionRunner {
     this.results.push(outcome);
     this.states.set(stage.id, 'resolved');
     this.activeId = null;
+    this.pilot = null;
+    this.pilotInputs = {};
 
     const actions: StageAction[] = [
       ...new Set<StageAction>([...(stage.actions ?? []), ...(option?.actions ?? [])])
@@ -490,6 +548,8 @@ export class MissionRunner {
     this.results.push(outcome);
     this.states.set(stage.id, 'failed');
     this.activeId = null;
+    this.pilot = null;
+    this.pilotInputs = {};
     this.status = 'failed';
     this.emit({
       type: 'stage-failed',
@@ -520,21 +580,60 @@ export class MissionRunner {
   }
 
   private timeoutReason(stage: Stage): string {
-    return stage.kind === 'param'
-      ? `参数窗口已耗尽（${stage.windowSec} 秒），未完成判定`
-      : '指令窗口已耗尽，未做处置';
+    if (stage.kind === 'param') {
+      return `参数窗口已耗尽（${stage.windowSec} 秒），未完成判定`;
+    }
+    if (stage.kind === 'pilot') {
+      return `手操窗口已耗尽（${stage.windowSec} 秒），未达成保持要求`;
+    }
+    return '指令窗口已耗尽，未做处置';
   }
 
   /** 超时明细：必须带上目标区间（参数卡）或「未处置」（指令卡） */
   private timeoutDetail(stage: Stage): string {
-    if (stage.kind !== 'param') return '窗口耗尽前未做处置';
-    const fields = stage.fields
+    if (stage.kind === 'param') {
+      const fields = stage.fields
+        .map(
+          (field) =>
+            `${field.label} 目标 ${field.target}±${field.tolerance}${field.unit}（未提交，滑块停在窗口外或未调整）`
+        )
+        .join('；');
+      return `窗口耗尽：${fields}`;
+    }
+    if (stage.kind === 'pilot') {
+      const snapshot = this.pilot?.snapshot();
+      if (snapshot) {
+        const axes = snapshot.axes
+          .map(
+            (axis) =>
+              `${axis.label} ${axis.value.toFixed(axis.decimals)}${axis.unit}` +
+              `（目标 ${axis.target}±${axis.tolerance}${axis.unit}，偏差 ${axis.error >= 0 ? '+' : ''}${axis.error.toFixed(axis.decimals)}${axis.unit}）`
+          )
+          .join('；');
+        return `窗口耗尽：${axes}；保持 ${snapshot.hold.toFixed(1)}/${snapshot.holdSec}s，平均精度 ${(snapshot.factor * 100).toFixed(0)}%`;
+      }
+      const axes = stage.axes
+        .map(
+          (axis) =>
+            `${axis.label} 目标 ${axis.target}±${axis.tolerance}${axis.unit}`
+        )
+        .join('；');
+      return `窗口耗尽：${axes}`;
+    }
+    return '窗口耗尽前未做处置';
+  }
+
+  private pilotDetail(stage: PilotStage, snapshot: PilotSnapshot): string {
+    const axes = snapshot.axes
       .map(
-        (field) =>
-          `${field.label} 目标 ${field.target}±${field.tolerance}${field.unit}（未提交，滑块停在窗口外或未调整）`
+        (axis) =>
+          `${axis.label} ${axis.error >= 0 ? '+' : ''}${axis.error.toFixed(axis.decimals)}${axis.unit}` +
+          `（目标 ${axis.target}±${axis.tolerance}${axis.unit}）`
       )
       .join('；');
-    return `窗口耗尽：${fields}`;
+    return `保持 ${snapshot.hold.toFixed(1)}/${snapshot.holdSec}s 达标（${stage.title}）；${axes}；平均精度 ${(
+      snapshot.factor * 100
+    ).toFixed(0)}%`;
   }
 
   private describeOption(option: StageOption): string {

@@ -349,6 +349,7 @@ export function createBuranScene(options: SceneBuildOptions): LevelScene {
 
   let chuteGrow = 0;
   let touchdownFlash = 0;
+  let pilotOffset = 0;
 
   let localTime = 0;
 
@@ -380,8 +381,11 @@ export function createBuranScene(options: SceneBuildOptions): LevelScene {
       const { telemetry, clock } = state;
       const x = telemetry.downrange * SCALE;
       const y = telemetry.altitude * SCALE + 0.25;
+      const pilotTarget = state.pilot?.active ? (state.pilot.axes[0]?.offset ?? 0) : 0;
+      if (!state.paused) pilotOffset = THREE.MathUtils.damp(pilotOffset, pilotTarget, 8, dt);
 
-      orbiter.position.set(x, y, 0);
+      orbiter.position.set(x, y, pilotOffset * 2.4);
+      orbiter.rotation.x = pilotOffset * 0.18;
 
       // 从竖直发射姿态平滑过渡到水平进场姿态（720~880 s）
       const blend = smoothstep(720, 880, clock);
@@ -469,6 +473,7 @@ export function createBuranScene(options: SceneBuildOptions): LevelScene {
       orbiterParts.chute.scale.setScalar(0.45);
       chuteGrow = 0;
       touchdownFlash = 0;
+      pilotOffset = 0;
       (dust.material as THREE.PointsMaterial).opacity = 0;
       // 重挂时恢复本关太阳方向与阴影视锥
       applyLighting();

@@ -3,8 +3,9 @@
  * 全部中文文案，交互只通过回调把「玩家意图」交回宿主，不直接操作游戏状态。
  */
 
-import type { Mission, ParamField, Stage } from '../missions/types.ts';
+import type { Mission, ParamField, PilotStage, Stage } from '../missions/types.ts';
 import type { MissionSummary, StageOutcome } from '../missions/runner.ts';
+import type { PilotSnapshot } from '../missions/pilot.ts';
 import type { ChallengeResult } from '../missions/challenges.ts';
 import type { MissionBest, Progress } from '../storage.ts';
 import { formatClock } from './hud.ts';
@@ -21,6 +22,8 @@ export interface BriefHandlers {
 export interface StageHandlers {
   onOption(optionId: string): void;
   onSubmit(values: Record<string, number>): void;
+  /** 手操阶段：按住/松开某个控制轴的方向输入（-1 / 0 / 1） */
+  onPilotAxis?(axisId: string, value: number): void;
   /** 卡片内的暂停/继续（触屏可达，不依赖 HUD 按钮） */
   onPause?(): void;
   /** 返回 false 表示当前不接受判定输入（例如暂停中）：UI 只忽略这次点击，不锁卡片 */
@@ -82,6 +85,32 @@ function paramWindow(field: ParamField): { left: number; width: number } {
   return { left: start * 100, width: Math.max(1.2, (end - start) * 100) };
 }
 
+function pilotPercent(value: number, min: number, max: number): number {
+  const span = Math.max(0.0001, max - min);
+  return Math.min(100, Math.max(0, ((value - min) / span) * 100));
+}
+
+function pilotBand(axis: {
+  min: number;
+  max: number;
+  target: number;
+  tolerance: number;
+}): { left: number; width: number; target: number } {
+  const span = Math.max(0.0001, axis.max - axis.min);
+  const start = Math.max(0, axis.target - axis.tolerance - axis.min) / span;
+  const end = Math.min(1, (axis.target + axis.tolerance - axis.min) / span);
+  return {
+    left: start * 100,
+    width: Math.max(1.5, (end - start) * 100),
+    target: pilotPercent(axis.target, axis.min, axis.max)
+  };
+}
+
+function axisArrow(index: number, direction: number): string {
+  if (index === 0) return direction < 0 ? '◀' : '▶';
+  return direction < 0 ? '▼' : '▲';
+}
+
 function outcomeRows(results: StageOutcome[]): string {
   return results
     .map(
@@ -132,6 +161,21 @@ export class Screens {
   private keyHandler: ((event: KeyboardEvent) => void) | null = null;
   private locked = false;
   private timerEl: HTMLElement | null = null;
+  private pilotEls: {
+    axes: Map<
+      string,
+      {
+        root: HTMLElement;
+        marker: HTMLElement;
+        value: HTMLElement;
+        error: HTMLElement;
+      }
+    >;
+    hold: HTMLElement;
+    holdBar: HTMLElement;
+    accuracy: HTMLElement;
+    status: HTMLElement;
+  } | null = null;
 
   constructor(overlay: HTMLElement, fallback: HTMLElement) {
     this.overlay = overlay;
@@ -160,6 +204,7 @@ export class Screens {
     this.overlay.innerHTML = '';
     this.timerEl = null;
     this.locked = false;
+    this.pilotEls = null;
   }
 
   private mount(html: string): HTMLElement {
@@ -170,6 +215,7 @@ export class Screens {
     delete this.overlay.dataset.mode;
     this.locked = false;
     this.timerEl = null;
+    this.pilotEls = null;
     return this.overlay;
   }
 
@@ -295,51 +341,135 @@ export class Screens {
 
   // ---------- 阶段卡 ----------
 
+  private renderPilotBody(stage: PilotStage): string {
+    const axisHtml = stage.axes
+      .map((axis) => {
+        const band = pilotBand(axis);
+        const decimals = axis.decimals ?? 1;
+        const initial = Math.min(
+          axis.max,
+          Math.max(axis.min, axis.target + (axis.initialOffset ?? 0))
+        );
+        const position = pilotPercent(initial, axis.min, axis.max);
+        const initialError = initial - axis.target;
+        const inside = Math.abs(initialError) <= axis.tolerance + 1e-9;
+        const unit = escapeHtml(axis.unit);
+        return `
+          <div class="pilot-axis" data-axis="${escapeHtml(axis.id)}" data-inside="${inside ? 'true' : 'false'}">
+            <div class="pilot-axis-head">
+              <span class="pilot-axis-label">${escapeHtml(axis.label)}</span>
+              <span class="pilot-axis-readout">
+                <b data-role="value">${initial.toFixed(decimals)}</b><em>${unit}</em>
+                <span class="pilot-deviation">偏差 <b data-role="err">${initialError >= 0 ? '+' : ''}${initialError.toFixed(decimals)}</b>${unit}</span>
+              </span>
+            </div>
+            <div class="pilot-track" role="img" aria-label="${escapeHtml(axis.label)}，目标 ${axis.target}±${axis.tolerance}${unit}">
+              <span class="pilot-band" style="left:${band.left}%;width:${band.width}%"></span>
+              <span class="pilot-target" style="left:${band.target}%"></span>
+              <span class="pilot-marker" data-role="marker" style="left:${position}%"></span>
+            </div>
+            <div class="pilot-scale">
+              <span>${axis.min}${unit}</span>
+              <span>目标 ${axis.target}±${axis.tolerance}${unit}</span>
+              <span>${axis.max}${unit}</span>
+            </div>
+          </div>`;
+      })
+      .join('');
+
+    const controlGroups = stage.axes
+      .map(
+        (axis, index) => `
+          <div class="pilot-control-group">
+            <span class="pilot-control-label">${escapeHtml(axis.label)}</span>
+            <div class="pilot-control-row">
+              ${[-1, 1]
+                .map(
+                  (direction) => `
+                    <button
+                      class="pilot-btn"
+                      type="button"
+                      data-pilot-axis="${escapeHtml(axis.id)}"
+                      data-pilot-dir="${direction}"
+                      aria-label="${escapeHtml(axis.label)}${direction < 0 ? '负向' : '正向'}"
+                    >${axisArrow(index, direction)}</button>`
+                )
+                .join('')}
+            </div>
+          </div>`
+      )
+      .join('');
+
+    const keyHint =
+      stage.axes.length > 1
+        ? '键盘：←/→ 或 A/D 控制横向，↑/↓ 或 W/S 控制纵向 · 支持两指同时按住屏幕按钮'
+        : '键盘：←/→ 或 A/D · 触屏：按住下方方向按钮';
+
+    return `
+      <div class="pilot-panel" data-role="pilot">
+        <div class="pilot-axes">${axisHtml}</div>
+        <div class="pilot-hold">
+          <div class="pilot-hold-head">
+            <span>保持对准 <b data-role="hold">0.0</b> / ${stage.holdSec}s</span>
+            <span>平均精度 <b data-role="accuracy">—</b></span>
+          </div>
+          <div class="pilot-progress"><i data-role="hold-bar"></i></div>
+          <div class="pilot-status" data-role="status" data-tone="warn">修正偏差，把所有控制轴保持在目标带内</div>
+        </div>
+        <div class="pilot-controls" role="group" aria-label="手操方向控制">${controlGroups}</div>
+        <div class="pilot-keyhint">${keyHint}</div>
+      </div>`;
+  }
+
   showStage(stage: Stage, handlers: StageHandlers, remaining: number | null): void {
     const timer =
       remaining === null
         ? ''
         : `<span class="timer" data-role="timer">窗口 ${Math.ceil(remaining)}s</span>`;
 
-    const body =
-      stage.kind === 'command'
-        ? `<div class="options">${stage.options
-            .map(
-              (option, index) => `
-                <button class="option" type="button" data-option="${option.id}">
-                  <span class="key">${index + 1}</span>
-                  <span>${escapeHtml(option.label)}${
-                    option.partial !== undefined
-                      ? `<small>干预自动程序：本阶段得分 ×${option.partial}</small>`
-                      : ''
-                  }</span>
-                </button>`
-            )
-            .join('')}</div>`
-        : `<div class="param-fields">${stage.fields
-            .map((field) => {
-              const win = paramWindow(field);
-              const initial = field.min;
-              return `
-                <div class="param-field" data-field="${field.id}">
-                  <div class="param-head">
-                    <span>${escapeHtml(field.label)}</span>
-                    <b><span data-role="value">${initial}</span><em>${escapeHtml(field.unit)}</em></b>
-                  </div>
-                  <div class="param-track">
-                    <span class="window" style="left:${win.left}%;width:${win.width}%"></span>
-                    <input type="range" min="${field.min}" max="${field.max}" step="${field.step}" value="${initial}" aria-label="${escapeHtml(field.label)}" />
-                  </div>
-                  <div class="param-scale"><span>${field.min}${escapeHtml(field.unit)}</span><span>${field.max}${escapeHtml(field.unit)}</span></div>
-                  <div class="param-hint" data-role="hint" data-in="false">
-                    目标 ${field.target}±${field.tolerance}${escapeHtml(field.unit)} · 偏差 <b data-role="dev">—</b>
-                  </div>
-                </div>`;
-            })
-            .join('')}</div>
-          <div class="row end">
-            <button class="btn primary" type="button" data-action="submit">提交参数（Enter）</button>
-          </div>`;
+    let body: string;
+    if (stage.kind === 'command') {
+      body = `<div class="options">${stage.options
+        .map(
+          (option, index) => `
+            <button class="option" type="button" data-option="${option.id}">
+              <span class="key">${index + 1}</span>
+              <span>${escapeHtml(option.label)}${
+                option.partial !== undefined
+                  ? `<small>干预自动程序：本阶段得分 ×${option.partial}</small>`
+                  : ''
+              }</span>
+            </button>`
+        )
+        .join('')}</div>`;
+    } else if (stage.kind === 'param') {
+      body = `<div class="param-fields">${stage.fields
+        .map((field) => {
+          const win = paramWindow(field);
+          const initial = field.min;
+          return `
+            <div class="param-field" data-field="${field.id}">
+              <div class="param-head">
+                <span>${escapeHtml(field.label)}</span>
+                <b><span data-role="value">${initial}</span><em>${escapeHtml(field.unit)}</em></b>
+              </div>
+              <div class="param-track">
+                <span class="window" style="left:${win.left}%;width:${win.width}%"></span>
+                <input type="range" min="${field.min}" max="${field.max}" step="${field.step}" value="${initial}" aria-label="${escapeHtml(field.label)}" />
+              </div>
+              <div class="param-scale"><span>${field.min}${escapeHtml(field.unit)}</span><span>${field.max}${escapeHtml(field.unit)}</span></div>
+              <div class="param-hint" data-role="hint" data-in="false">
+                目标 ${field.target}±${field.tolerance}${escapeHtml(field.unit)} · 偏差 <b data-role="dev">—</b>
+              </div>
+            </div>`;
+        })
+        .join('')}</div>
+        <div class="row end">
+          <button class="btn primary" type="button" data-action="submit">提交参数（Enter）</button>
+        </div>`;
+    } else {
+      body = this.renderPilotBody(stage);
+    }
 
     const root = this.mount(`
       <div class="panel">
@@ -393,6 +523,11 @@ export class Screens {
       return;
     }
 
+    if (stage.kind === 'pilot') {
+      this.bindPilot(root, handlers);
+      return;
+    }
+
     // 参数卡
     const inputs = Array.from(root.querySelectorAll<HTMLInputElement>('input[type="range"]'));
     const readValues = (): Record<string, number> => {
@@ -438,6 +573,102 @@ export class Screens {
         doSubmit();
       }
     });
+  }
+
+  private bindPilot(root: HTMLElement, handlers: StageHandlers): void {
+    const axes = new Map<
+      string,
+      {
+        root: HTMLElement;
+        marker: HTMLElement;
+        value: HTMLElement;
+        error: HTMLElement;
+      }
+    >();
+    root.querySelectorAll<HTMLElement>('.pilot-axis[data-axis]').forEach((axisEl) => {
+      const id = axisEl.dataset.axis;
+      const marker = axisEl.querySelector<HTMLElement>('[data-role="marker"]');
+      const value = axisEl.querySelector<HTMLElement>('[data-role="value"]');
+      const error = axisEl.querySelector<HTMLElement>('[data-role="err"]');
+      if (id && marker && value && error) {
+        axes.set(id, { root: axisEl, marker, value, error });
+      }
+    });
+    const hold = root.querySelector<HTMLElement>('[data-role="hold"]');
+    const holdBar = root.querySelector<HTMLElement>('[data-role="hold-bar"]');
+    const accuracy = root.querySelector<HTMLElement>('[data-role="accuracy"]');
+    const status = root.querySelector<HTMLElement>('[data-role="status"]');
+    if (!hold || !holdBar || !accuracy || !status) return;
+    this.pilotEls = { axes, hold, holdBar, accuracy, status };
+
+    root.querySelectorAll<HTMLButtonElement>('.pilot-btn').forEach((button) => {
+      const axisId = button.dataset.pilotAxis;
+      const direction = Number(button.dataset.pilotDir);
+      if (!axisId || !Number.isFinite(direction)) return;
+      let activePointer: number | null = null;
+
+      const release = (event?: PointerEvent): void => {
+        if (button.dataset.active !== 'true') return;
+        if (event && activePointer !== null && event.pointerId !== activePointer) return;
+        button.dataset.active = 'false';
+        activePointer = null;
+        window.removeEventListener('pointerup', release);
+        window.removeEventListener('pointercancel', release);
+        handlers.onPilotAxis?.(axisId, 0);
+      };
+
+      button.addEventListener('pointerdown', (event) => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        event.preventDefault();
+        if (handlers.isInputOpen && !handlers.isInputOpen()) {
+          handlers.onBlocked?.();
+          return;
+        }
+        activePointer = event.pointerId;
+        button.dataset.active = 'true';
+        try {
+          button.setPointerCapture(event.pointerId);
+        } catch {
+          // 某些环境不支持 pointer capture：由 window 级 pointerup 兜底释放
+        }
+        window.addEventListener('pointerup', release);
+        window.addEventListener('pointercancel', release);
+        handlers.onPilotAxis?.(axisId, direction);
+      });
+      button.addEventListener('pointerup', release);
+      button.addEventListener('pointercancel', release);
+      button.addEventListener('lostpointercapture', release);
+      button.addEventListener('contextmenu', (event) => event.preventDefault());
+    });
+  }
+
+  /** 每个逻辑步刷新手操标记、偏差、保持进度与平均精度 */
+  updatePilot(snapshot: PilotSnapshot | null): void {
+    const els = this.pilotEls;
+    if (!els || !snapshot) return;
+
+    for (const axis of snapshot.axes) {
+      const el = els.axes.get(axis.id);
+      if (!el) continue;
+      el.marker.style.left = `${pilotPercent(axis.value, axis.min, axis.max)}%`;
+      el.value.textContent = axis.value.toFixed(axis.decimals);
+      el.error.textContent = `${axis.error >= 0 ? '+' : ''}${axis.error.toFixed(axis.decimals)}`;
+      el.root.dataset.inside = axis.inside ? 'true' : 'false';
+    }
+
+    els.hold.textContent = Math.min(snapshot.hold, snapshot.holdSec).toFixed(1);
+    els.holdBar.style.transform = `scaleX(${Math.min(1, Math.max(0, snapshot.progress))})`;
+    els.accuracy.textContent = `${Math.round(snapshot.factor * 100)}%`;
+
+    const outside = snapshot.axes.find((axis) => !axis.inside);
+    if (outside) {
+      els.status.textContent = `${outside.label}超出容差带：保持进度已冻结`;
+      els.status.dataset.tone = 'warn';
+    } else {
+      els.status.textContent =
+        snapshot.progress >= 1 ? '全部轴已对准，保持达标' : '全部轴已对准：保持住，不要松手';
+      els.status.dataset.tone = 'good';
+    }
   }
 
   updateStageTimer(remaining: number | null): void {

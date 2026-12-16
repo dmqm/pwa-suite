@@ -174,6 +174,37 @@ export const apolloMission: Mission = {
       ]
     },
     {
+      id: 'descent-lateral',
+      kind: 'pilot',
+      title: '下降段 · 横向修正',
+      prompt: '动力下降段横向漂移正在累积，持续修正登月舱横向偏移，保持在预定着陆走廊内。',
+      hint: '按住 ←/→ 或 A/D 修正横向偏差；把偏差保持在 ±1.8 m 内累计 3.5 秒即通过。',
+      enterAt: 610,
+      windowSec: 22,
+      camera: 'cockpit',
+      weight: 12,
+      note: 'NASA Apollo 11：动力下降接近段由航天员持续监视并修正横向偏移，为 Low Gate 与 P66 手动接管做准备；本段为玩法手操（压缩时钟）。',
+      axes: [
+        {
+          id: 'lateral',
+          label: '横向偏差',
+          unit: 'm',
+          min: -8,
+          max: 8,
+          target: 0,
+          tolerance: 1.8,
+          speed: 5,
+          drift: 1.1,
+          gust: 0.55,
+          gustHz: 0.32,
+          initialOffset: 4,
+          decimals: 1
+        }
+      ],
+      holdSec: 3.5,
+      variance: 0.15
+    },
+    {
       id: 'lowgate',
       kind: 'param',
       title: 'Low Gate',

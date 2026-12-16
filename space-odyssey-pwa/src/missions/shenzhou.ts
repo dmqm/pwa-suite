@@ -258,6 +258,53 @@ export const shenzhouMission: Mission = {
       ]
     },
     {
+      id: 'final-align',
+      kind: 'pilot',
+      title: '最终逼近 · 平移对准',
+      prompt: '神舟飞船沿对接走廊平移靠拢，同时修正横向与纵向偏移，把对接环对准天和核心舱。',
+      hint: '←/→ 或 A/D 控制横向，↑/↓ 或 W/S 控制纵向；两轴偏差都保持在 ±0.35 m 内累计 3.5 秒即通过。',
+      enterAt: 490,
+      windowSec: 22,
+      camera: 'cinematic',
+      shot: 'approach',
+      weight: 12,
+      note: '据公开报道，神舟十二号在近距离段以厘米/秒级相对速度平移靠拢，对接前需把横向与纵向偏移收敛到对接机构允许范围；本段为玩法手操（压缩时钟）。',
+      axes: [
+        {
+          id: 'lateral',
+          label: '横向偏移',
+          unit: 'm',
+          min: -1.5,
+          max: 1.5,
+          target: 0,
+          tolerance: 0.35,
+          speed: 1.5,
+          drift: 0.28,
+          gust: 0.14,
+          gustHz: 0.32,
+          initialOffset: 0.85,
+          decimals: 2
+        },
+        {
+          id: 'vertical',
+          label: '纵向偏移',
+          unit: 'm',
+          min: -1.5,
+          max: 1.5,
+          target: 0,
+          tolerance: 0.35,
+          speed: 1.5,
+          drift: -0.23,
+          gust: 0.12,
+          gustHz: 0.27,
+          initialOffset: -0.75,
+          decimals: 2
+        }
+      ],
+      holdSec: 3.5,
+      variance: 0.12
+    },
+    {
       id: 'dock',
       kind: 'param',
       title: '对接环接触与锁紧',

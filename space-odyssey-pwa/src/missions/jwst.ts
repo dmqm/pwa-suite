@@ -336,6 +336,38 @@ export const jwstMission: Mission = {
           tolerance: 5
         }
       ]
+    },
+    {
+      id: 'mirror-lock',
+      kind: 'pilot',
+      title: '镜段校正 · 光轴微调',
+      prompt: '18 块主镜镜段已锁紧，波前传感器仍在读出光轴漂移；持续修正镜段执行器偏差，把光轴稳定在容差内。',
+      hint: '按住 ←/→ 或 A/D 修正光轴偏差；把偏差保持在 ±5 nm 内累计 3.5 秒即通过。',
+      enterAt: 620,
+      windowSec: 22,
+      camera: 'cinematic',
+      shot: 'alignment',
+      weight: 12,
+      note: 'JWST 每块主镜镜段由 6 个位置执行器微调（另有曲率执行器），单步微调精度约 10 nm（NASA 公开口径）；本段把波前校正中的持续微调做成实时手操（玩法压缩时钟）。',
+      axes: [
+        {
+          id: 'optic',
+          label: '光轴偏差',
+          unit: 'nm',
+          min: -30,
+          max: 30,
+          target: 0,
+          tolerance: 5,
+          speed: 20,
+          drift: 4.5,
+          gust: 2.4,
+          gustHz: 0.4,
+          initialOffset: 13,
+          decimals: 1
+        }
+      ],
+      holdSec: 3.5,
+      variance: 0.15
     }
   ]
 };

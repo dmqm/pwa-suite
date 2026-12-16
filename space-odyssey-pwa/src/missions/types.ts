@@ -101,7 +101,43 @@ export interface ParamStage extends StageBase {
   windowSec: number;
 }
 
-export type Stage = CommandStage | ParamStage;
+export interface PilotAxis {
+  id: string;
+  label: string;
+  unit: string;
+  min: number;
+  max: number;
+  /** 目标值，默认位于量程中段附近 */
+  target: number;
+  /** 通过区间 = target ± tolerance（含边界） */
+  tolerance: number;
+  /** 满舵每秒可改变的量（与 unit 一致） */
+  speed: number;
+  /** 恒定扰动速度（单位/秒），正负表示方向 */
+  drift?: number;
+  /** 周期扰动速度幅值（单位/秒） */
+  gust?: number;
+  /** 周期扰动频率（Hz），默认 0.35 */
+  gustHz?: number;
+  /** 初始偏移（相对 target 的单位值） */
+  initialOffset?: number;
+  /** 读数保留小数位，默认 1 */
+  decimals?: number;
+}
+
+export interface PilotStage extends StageBase {
+  kind: 'pilot';
+  /** 控制轴；第一个轴对应左右/AD，第二个轴对应上下/WS */
+  axes: PilotAxis[];
+  /** 所有轴都在容差窗口内累计达到多少秒后通过 */
+  holdSec: number;
+  /** 总窗口（秒），超时未达标判失败 */
+  windowSec: number;
+  /** 每次尝试的扰动随机幅度（0~1），默认 0.15；0 表示固定 */
+  variance?: number;
+}
+
+export type Stage = CommandStage | ParamStage | PilotStage;
 
 /** 环境通话（不参与判定，仅字幕/音效） */
 export interface MissionCallout {
@@ -132,7 +168,7 @@ export interface FlightProfile {
 export interface SpecialContext {
   results: ReadonlyArray<{
     stageId: string;
-    kind: 'command' | 'param';
+    kind: Stage['kind'];
     status: 'resolved' | 'failed';
     factor: number;
     weight: number;

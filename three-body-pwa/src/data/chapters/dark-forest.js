@@ -239,37 +239,27 @@ const chapter = {
         }
       ],
       "interaction": {
-        "type": "multi",
-        "prompt": "关于这次引力波广播，哪些说法是正确的？（多选）",
-        "options": [
-          {
-            "id": "coords",
-            "label": "广播包含三体星系的坐标"
-          },
-          {
-            "id": "source",
-            "label": "广播源在太阳系附近，太阳系也会因此暴露"
-          },
-          {
-            "id": "recall",
-            "label": "广播发出后可以被追回"
-          },
-          {
-            "id": "sophon",
-            "label": "智子能够拦截引力波"
-          },
-          {
-            "id": "oneway",
-            "label": "广播以光速扩散，无法撤回"
-          }
-        ],
-        "answers": [
-          "coords",
-          "source",
-          "oneway"
-        ],
-        "hint": "引力波没有收件人，也没有回执；听见的人都能顺着波源找过来。",
-        "success": "你逐条核对，勾出三项。剩下的两项被红笔划掉，像两个不成立的安慰。"
+        "type": "minigame",
+        "game": "locate",
+        "prompt": "广播日志上只剩下一组目标坐标。在漂移的星图里找到与坐标一致的恒星，把广播对准它。",
+        "hint": "逐项核对横向 X 与纵向 Y 的数值；星图会缓慢漂移，准星靠近后点击或按空格确认。",
+        "success": "你在星图上圈出对应的恒星，广播日志落下一行确认。从这一刻起，两个世界都上了名单；引力波没有回执，也无法撤回。",
+        "config": {
+          "targetCoord": "X +4.2 / Y -1.7",
+          "targetId": "star-b",
+          "tolerance": 26,
+          "windowSec": 20,
+          "drift": 6,
+          "stars": [
+            { "id": "star-a", "label": "A 星", "coord": "X +1.2 / Y -0.8", "x": 18, "y": 32 },
+            { "id": "star-b", "label": "B 星", "coord": "X +4.2 / Y -1.7", "x": 56, "y": 44 },
+            { "id": "star-c", "label": "C 星", "coord": "X -2.6 / Y +3.1", "x": 30, "y": 68 },
+            { "id": "star-d", "label": "D 星", "coord": "X +0.8 / Y +2.4", "x": 82, "y": 64 },
+            { "id": "star-e", "label": "E 星", "coord": "X -4.0 / Y -2.2", "x": 76, "y": 28 }
+          ],
+          "wrongText": "坐标不符：这颗星的方位与日志记录对不上。",
+          "timeoutText": "星图漂出了观测窗口，坐标没能确认。"
+        }
       },
       "codex": [
         "dark-forest-coordinate-exposure",

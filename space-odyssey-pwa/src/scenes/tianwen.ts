@@ -652,6 +652,7 @@ export function createTianwenScene(options: SceneBuildOptions): LevelScene {
   let dustTimer = 0;
   let roverRolling = false;
   let roverProgress = 0;
+  let pilotOffset = 0;
 
   const framing = makeFraming({
     follow: new THREE.Vector3(6.2, 2.8, 8.6),
@@ -694,6 +695,8 @@ export function createTianwenScene(options: SceneBuildOptions): LevelScene {
       const altitude = Math.max(0, telemetry.altitude);
       const x = (telemetry.downrange - LANDING_DOWNRANGE) * DR_SCALE;
       const y = altitude * SCALE;
+      const pilotTarget = state.pilot?.active ? (state.pilot.axes[0]?.offset ?? 0) : 0;
+      if (!state.paused) pilotOffset = THREE.MathUtils.damp(pilotOffset, pilotTarget, 8, dt);
 
       // 阶段状态：动作标记优先；从中间阶段练习进入时按任务时钟回退到对应阶段
       const pastHover = clock >= 430;
@@ -727,9 +730,10 @@ export function createTianwenScene(options: SceneBuildOptions): LevelScene {
       landerParts.ramps.visible = landedNow;
 
       // 飞行器位置、姿态（伞降段带轻微摆动；俯仰来自遥测）
-      craft.position.set(x, y, 0);
+      craft.position.set(x, y, pilotOffset * 2.2);
       const sway = chuteActive && !backDetached ? Math.sin(localTime * 1.5) * 0.035 : 0;
-      craft.rotation.z = -THREE.MathUtils.degToRad(telemetry.pitch) + sway;
+      craft.rotation.z =
+        -THREE.MathUtils.degToRad(telemetry.pitch) + sway + pilotOffset * 0.08;
       craft.rotation.x = chuteActive && !backDetached ? Math.sin(localTime * 1.1 + 0.7) * 0.025 : 0;
 
       // 进入段等离子鞘 / 防热大底烧蚀发光
@@ -854,6 +858,7 @@ export function createTianwenScene(options: SceneBuildOptions): LevelScene {
       dustTimer = 0;
       roverRolling = false;
       roverProgress = 0;
+      pilotOffset = 0;
 
       heatShield.position.set(0, 0.12, 0);
       heatShield.rotation.set(0, 0, 0);

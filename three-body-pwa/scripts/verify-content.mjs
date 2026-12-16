@@ -8,13 +8,16 @@
 import { CHAPTERS, SCENES, SCENES_BY_ID } from '../src/data/chapters.js';
 import { CODEX, CODEX_BY_ID, CODEX_CATEGORIES } from '../src/data/codex.js';
 import { CUTSCENE_IDS } from '../src/cutscene/catalog.js';
+import { MINIGAME_GAMES, validateMinigame } from '../src/minigame/logic.js';
 
 const STRICT = process.env.STRICT_CONTENT === '1';
 const errors = [];
 const fail = (message) => errors.push(message);
 
-const INTERACTION_TYPES = ['choice', 'text', 'number', 'ordering', 'multi', 'match'];
+const INTERACTION_TYPES = ['choice', 'text', 'number', 'ordering', 'multi', 'match', 'minigame'];
+const CLASSIC_INTERACTION_TYPES = ['choice', 'text', 'number', 'ordering', 'multi', 'match'];
 const CUTSCENE_SET = new Set(CUTSCENE_IDS);
+const usedInteractionTypes = new Set();
 
 function assertUnique(ids, label) {
   const seen = new Set();
@@ -56,8 +59,14 @@ function validateInteraction(where, scene) {
     fail(`${where} 交互类型非法：${interaction.type}`);
     return;
   }
+  usedInteractionTypes.add(interaction.type);
   if (!interaction.prompt || !interaction.hint || !interaction.success) {
     fail(`${where} 交互缺少题干/提示/成功反馈`);
+  }
+
+  if (interaction.type === 'minigame') {
+    for (const error of validateMinigame(interaction)) fail(`${where} ${error}`);
+    return;
   }
 
   if (interaction.type === 'choice') {
@@ -140,6 +149,7 @@ const referencedCodex = new Set();
 const usedCutscenes = new Set();
 let totalChars = 0;
 let totalParagraphs = 0;
+const chapterMinigameCounts = new Map();
 
 for (const chapter of CHAPTERS) {
   if (!chapter.name || !chapter.period || !chapter.intro) {
@@ -166,6 +176,11 @@ for (const chapter of CHAPTERS) {
       }
     }
   }
+
+  const minigameCount = chapter.scenes.filter(
+    (scene) => scene.interaction && scene.interaction.type === 'minigame'
+  ).length;
+  chapterMinigameCounts.set(chapter.id, minigameCount);
 
   for (const scene of chapter.scenes) {
     const where = `场景 ${scene.id}`;
@@ -272,6 +287,20 @@ if (STRICT) {
   }
   for (const id of usedCutscenes) {
     if (!CUTSCENE_SET.has(id)) fail(`场景引用了目录外的过场：${id}`);
+  }
+  for (const chapter of CHAPTERS) {
+    if ((chapterMinigameCounts.get(chapter.id) || 0) < 1) {
+      fail(`章节 ${chapter.id} 至少需要 1 个 minigame 场景`);
+    }
+  }
+  const minigameScenes = SCENES.filter((scene) => scene.interaction.type === 'minigame');
+  if (minigameScenes.length < 8) fail(`minigame 场景不足 8 个：${minigameScenes.length}`);
+  const usedGames = new Set(minigameScenes.map((scene) => scene.interaction.game));
+  for (const game of MINIGAME_GAMES) {
+    if (!usedGames.has(game)) fail(`小游戏机制未被任何场景使用：${game}`);
+  }
+  for (const type of CLASSIC_INTERACTION_TYPES) {
+    if (!usedInteractionTypes.has(type)) fail(`既有交互类型没有场景使用：${type}`);
   }
 }
 

@@ -37,6 +37,7 @@ import {
 } from './storage.ts';
 import type { Progress, QualityPref, Settings } from './storage.ts';
 import type { Mission, MissionId, StageAction } from './missions/types.ts';
+import type { PilotSnapshot } from './missions/pilot.ts';
 
 type View = 'menu' | 'brief' | 'running' | 'failed' | 'complete' | 'degraded';
 
@@ -47,10 +48,11 @@ interface DebugSnapshot {
   status: string;
   stageId: string | null;
   stageTitle: string | null;
-  stageKind: 'command' | 'param' | null;
+  stageKind: 'command' | 'param' | 'pilot' | null;
   remaining: number | null;
   options: Array<{ id: string; label: string }>;
   fields: Array<{ id: string; target: number; min: number; max: number; step: number; unit: string }>;
+  pilot: PilotSnapshot | null;
   paused: boolean;
   timeScale: number;
   fastForward: boolean;
@@ -84,6 +86,7 @@ interface DebugApi {
   menu(): void;
   choose(optionId: string): void;
   submit(values: Record<string, number>): void;
+  pilot(input: Record<string, number>): void;
   setTimeScale(scale: number): void;
   pause(): void;
   resume(): void;
@@ -152,6 +155,10 @@ function boot(renderer: RendererBundle): void {
   let lossTimer: number | null = null;
   /** 是否因为上下文丢失而暂停（恢复时只恢复这种暂停） */
   let lossPaused = false;
+  /** 手操阶段当前按住的键盘 / 屏幕按钮 / 调试输入 */
+  const heldKeys = new Set<string>();
+  let touchInputs: Record<string, number> = {};
+  let debugPilotInputs: Record<string, number> | null = null;
   let lastTelemetry: Telemetry = {
     t: 0,
     altitude: 0,
@@ -209,6 +216,7 @@ function boot(renderer: RendererBundle): void {
     if (view === 'degraded') return;
     view = 'degraded';
     lossPaused = false;
+    resetPilotLocalInputs();
     loop.stop();
     loop.setPaused(false);
     audio.setEngine(0);
@@ -299,6 +307,7 @@ function boot(renderer: RendererBundle): void {
     cruiseActive = false;
     debugScale = null;
     ffHoldUntil = 0;
+    resetPilotLocalInputs();
     overlayEl.dataset.paused = 'false';
     loop.setTimeScale(1);
     loop.setPaused(false);
@@ -351,6 +360,7 @@ function boot(renderer: RendererBundle): void {
     debugScale = null;
     ffHoldUntil = 0;
     epilogueCameraApplied = false;
+    resetPilotLocalInputs();
     overlayEl.dataset.paused = 'false';
     loop.setTimeScale(1);
     loop.setPaused(false);
@@ -399,6 +409,7 @@ function boot(renderer: RendererBundle): void {
     debugScale = null;
     ffHoldUntil = 0;
     epilogueCameraApplied = false;
+    resetPilotLocalInputs();
     overlayEl.dataset.paused = 'false';
     loop.setTimeScale(1);
     loop.setPaused(false);
@@ -453,6 +464,53 @@ function boot(renderer: RendererBundle): void {
     cruiseActive = false;
   }
 
+  const PILOT_KEY_CODES = new Set([
+    'ArrowLeft',
+    'ArrowRight',
+    'ArrowUp',
+    'ArrowDown',
+    'KeyA',
+    'KeyD',
+    'KeyW',
+    'KeyS'
+  ]);
+
+  function resetPilotLocalInputs(): void {
+    heldKeys.clear();
+    touchInputs = {};
+    debugPilotInputs = null;
+  }
+
+  function keyboardPilotAxis(axisIndex: number): number {
+    if (axisIndex === 0) {
+      const positive = heldKeys.has('ArrowRight') || heldKeys.has('KeyD') ? 1 : 0;
+      const negative = heldKeys.has('ArrowLeft') || heldKeys.has('KeyA') ? 1 : 0;
+      return positive - negative;
+    }
+    if (axisIndex === 1) {
+      const positive = heldKeys.has('ArrowUp') || heldKeys.has('KeyW') ? 1 : 0;
+      const negative = heldKeys.has('ArrowDown') || heldKeys.has('KeyS') ? 1 : 0;
+      return positive - negative;
+    }
+    return 0;
+  }
+
+  function applyPilotInputs(): void {
+    const active = runner?.activeStage;
+    if (!runner || view !== 'running' || !active || active.kind !== 'pilot') return;
+    if (debugPilotInputs) {
+      runner.setPilotInput(debugPilotInputs);
+      return;
+    }
+    const inputs: Record<string, number> = {};
+    active.axes.forEach((axis, index) => {
+      const key = keyboardPilotAxis(index);
+      const touch = touchInputs[axis.id] ?? 0;
+      inputs[axis.id] = Math.max(-1, Math.min(1, key + touch));
+    });
+    runner.setPilotInput(inputs);
+  }
+
   function syncCruiseState(): void {
     if (canCruise() && cruiseWanted && !fastForward) {
       cruiseActive = true;
@@ -464,6 +522,7 @@ function boot(renderer: RendererBundle): void {
 
   function stepLogic(dt: number): void {
     if (view !== 'running' || !runner) return;
+    applyPilotInputs();
     const events = runner.tick(dt);
     lastTelemetry = sampleProfile(runner.mission.profile, runner.clock);
     if (events.length > 0) handleEvents(events);
@@ -472,6 +531,8 @@ function boot(renderer: RendererBundle): void {
     if (runner.status === 'running' || runner.status === 'paused') {
       screens.updateStageTimer(runner.remainingWindow());
     }
+    const pilotSnapshot = runner.pilotSnapshot();
+    if (pilotSnapshot) screens.updatePilot(pilotSnapshot);
     updateHud();
   }
 
@@ -490,7 +551,8 @@ function boot(renderer: RendererBundle): void {
         {
           clock: runner?.clock ?? mission?.startTime ?? 0,
           telemetry: lastTelemetry,
-          paused
+          paused,
+          pilot: runner?.pilotSnapshot() ?? null
         },
         dt
       );
@@ -552,6 +614,7 @@ function boot(renderer: RendererBundle): void {
       switch (event.type) {
         case 'stage-active': {
           const stage = event.stage;
+          resetPilotLocalInputs();
           fastForward = false;
           cruiseActive = false;
           ffAvailable = Boolean(stage.fastForward);
@@ -572,17 +635,33 @@ function boot(renderer: RendererBundle): void {
                 if (!runner) return;
                 handleEvents(runner.submit(values));
               },
+              onPilotAxis: (axisId, value) => {
+                if (view !== 'running' || !runner) return;
+                if (runner.activeStage?.id !== stage.id) return;
+                if (value === 0) {
+                  const nextTouch = { ...touchInputs };
+                  delete nextTouch[axisId];
+                  touchInputs = nextTouch;
+                } else {
+                  touchInputs = { ...touchInputs, [axisId]: value };
+                }
+                applyPilotInputs();
+              },
               onPause: togglePause,
               // 暂停/失败/结束时 UI 只忽略这次点击，不锁卡片（Runner 会拒绝输入）
               isInputOpen: () => view === 'running' && runner?.status === 'running',
-              onBlocked: () => hud.toast('任务已暂停：按空格 / Esc 恢复后才能提交', 2200)
+              onBlocked: () =>
+                hud.toast('任务已暂停：按空格 / Esc 恢复后才能继续操作', 2200)
             },
             runner?.remainingWindow() ?? null
           );
+          const pilotSnapshot = runner?.pilotSnapshot();
+          if (pilotSnapshot) screens.updatePilot(pilotSnapshot);
           break;
         }
         case 'stage-resolved': {
           screens.close();
+          resetPilotLocalInputs();
           hud.syncStages(runner?.stageStates ?? new Map());
           hud.log(`✔ ${event.stage.title}：${event.outcome.detail}`, 'good');
           hud.showStageResult(
@@ -616,6 +695,7 @@ function boot(renderer: RendererBundle): void {
         case 'stage-failed': {
           const actual = screens.currentValues();
           screens.close();
+          resetPilotLocalInputs();
           if (!runner || !mission) break;
           view = 'failed';
           ffAvailable = false;
@@ -717,6 +797,7 @@ function boot(renderer: RendererBundle): void {
     }
 
     view = 'complete';
+    resetPilotLocalInputs();
     loop.setPaused(true);
     resetCruise();
     fastForward = false;
@@ -768,6 +849,10 @@ function boot(renderer: RendererBundle): void {
     if (runner) {
       if (next) runner.pause();
       else runner.resume();
+    }
+    if (next) {
+      resetPilotLocalInputs();
+      runner?.setPilotInput({});
     }
     hud.setPaused(next);
     overlayEl.dataset.paused = next ? 'true' : 'false';
@@ -851,6 +936,30 @@ function boot(renderer: RendererBundle): void {
         event.preventDefault();
         togglePause();
       }
+      return;
+    }
+    if (
+      PILOT_KEY_CODES.has(event.code) &&
+      view === 'running' &&
+      runner?.activeStage?.kind === 'pilot'
+    ) {
+      event.preventDefault();
+      if (paused) return;
+      if (!heldKeys.has(event.code)) {
+        heldKeys.add(event.code);
+        applyPilotInputs();
+      }
+    }
+  });
+
+  window.addEventListener('keyup', (event) => {
+    if (heldKeys.delete(event.code)) applyPilotInputs();
+  });
+
+  window.addEventListener('blur', () => {
+    if (heldKeys.size > 0 || Object.keys(touchInputs).length > 0) {
+      resetPilotLocalInputs();
+      runner?.setPilotInput({});
     }
   });
 
@@ -893,6 +1002,7 @@ function boot(renderer: RendererBundle): void {
                 unit: field.unit
               }))
             : [],
+        pilot: runner?.pilotSnapshot() ?? null,
         paused,
         timeScale: loop.getTimeScale(),
         fastForward,
@@ -944,6 +1054,11 @@ function boot(renderer: RendererBundle): void {
     submit(values: Record<string, number>): void {
       if (!runner) return;
       handleEvents(runner.submit(values));
+    },
+    pilot(input: Record<string, number>): void {
+      if (!runner) return;
+      debugPilotInputs = { ...input };
+      applyPilotInputs();
     },
     setTimeScale(scale: number): void {
       debugScale = scale;

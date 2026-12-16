@@ -198,39 +198,23 @@ const chapter = {
         }
       ],
       interaction: {
-        type: 'multi',
-        prompt: '清点 647 号小宇宙的账本：哪些属于必须归还大宇宙的「借来的质量」？',
-        answers: [
-          'grass',
-          'air',
-          'fish'
-        ],
-        options: [
-          {
-            id: 'grass',
-            label: '草地、土壤与屋顶的瓦片'
-          },
-          {
-            id: 'air',
-            label: '小宇宙里的空气与光'
-          },
-          {
-            id: 'fish',
-            label: '玻璃生态球里的小鱼与水草'
-          },
-          {
-            id: 'memory',
-            label: '程心与关一帆在这里度过的记忆',
-            feedback: '记忆没有质量，也不会被账本记下。'
-          },
-          {
-            id: 'plaque',
-            label: '铜牌上刻着的 647 这个编号',
-            feedback: '编号只是小宇宙的名字，不是被借走的物质。'
-          }
-        ],
-        hint: '账本记录的是从大宇宙取走的物质：草地、空气、光，以及生态球里的水草和鱼。',
-        success: '你一一念出草地、空气与光、生态球。架子上的玻璃罐依次暗下去，通往大宇宙的门轻轻响了一声。'
+        type: 'minigame',
+        game: 'ledger',
+        prompt: '647 号小宇宙的登记簿摊在桌上。把从大宇宙借来的质量放上「归还」天平，把记忆与编号留在架子上，然后广播归还。',
+        hint: '账本记录的是从大宇宙取走的物质：草地、空气、光，以及生态球里的水草和鱼；记忆和编号没有质量，不属于要归还的部分。',
+        success: '你一一念出草地、空气与光、生态球。架子上的玻璃罐依次暗下去，通往大宇宙的门轻轻响了一声。',
+        config: {
+          returnLabel: '归还大宇宙',
+          keepLabel: '留在小宇宙',
+          submitLabel: '归还并广播',
+          items: [
+            { id: 'grass', label: '草地、土壤与屋顶的瓦片', borrowed: true, mass: 12 },
+            { id: 'air', label: '小宇宙里的空气与光', borrowed: true, mass: 6 },
+            { id: 'fish', label: '玻璃生态球里的小鱼与水草', borrowed: true, mass: 2 },
+            { id: 'memory', label: '程心与关一帆在这里度过的记忆', borrowed: false, mass: 0 },
+            { id: 'plaque', label: '铜牌上刻着的 647 这个编号', borrowed: false, mass: 0 }
+          ]
+        }
       },
       codex: [
         'universe-647',

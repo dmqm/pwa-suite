@@ -62,32 +62,26 @@ const chapter = {
         }
       ],
       "interaction": {
-        "type": "choice",
-        "prompt": "摧毁 187J3X1 的是什么？",
-        "answer": "photoid",
-        "options": [
-          {
-            "id": "photoid",
-            "label": "光粒"
-          },
-          {
-            "id": "foil",
-            "label": "二向箔",
-            "feedback": "二向箔会让空间二维化，而不是抹掉一颗恒星。"
-          },
-          {
-            "id": "droplet",
-            "label": "水滴",
-            "feedback": "水滴是探测器，无法摧毁恒星。"
-          },
-          {
-            "id": "blackhole",
-            "label": "黑洞",
-            "feedback": "观测中没有黑洞形成的迹象。"
-          }
-        ],
-        "hint": "它小得几乎无法观测，却携带了恒星质量级别的能量。",
-        "success": "你把这颗恒星的编号写进报告。黑暗森林法则不再只是罗辑的猜想，而是一次可以被观测验证的处决。"
+        "type": "minigame",
+        "game": "aim",
+        "prompt": "观测站锁定了 187J3X1 的坐标。移动准星跟踪那颗漂移的恒星，按住蓄能，能量足够后松开发射光粒。",
+        "hint": "按住蓄能时准星不要离开目标；蓄能条越过刻度后再松开，偏得太远就会擦过恒星。",
+        "success": "你把这颗恒星的编号写进报告。黑暗森林法则不再只是罗辑的猜想，而是一次可以被观测验证的处决。",
+        "config": {
+          "centerX": 320,
+          "centerY": 158,
+          "orbitRadius": 30,
+          "orbitSpeed": 0.8,
+          "targetRadius": 13,
+          "tolerance": 34,
+          "chargeSec": 1.15,
+          "minCharge": 0.65,
+          "windowSec": 18,
+          "initialAngle": 0.4,
+          "weakText": "光粒还没完成加速，刚离开发射器就偏进了深空。",
+          "missText": "光粒擦过目标边缘，没能摧毁恒星核心。",
+          "timeoutText": "观测窗口已经关闭，187J3X1 消失在深空背景里。"
+        }
       },
       "codex": [
         "spell",

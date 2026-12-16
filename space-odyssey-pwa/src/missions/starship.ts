@@ -225,6 +225,37 @@ export const starshipMission: Mission = {
       ]
     },
     {
+      id: 'reentry-trim',
+      kind: 'pilot',
+      title: '再入段 · 栅格舵配平',
+      prompt: '再入气流与等离子鞘扰动箭体，持续修正栅格舵横滚偏差，把箭体稳定在容差带内。',
+      hint: '按住 ←/→ 或 A/D 抵消横滚扰动；把偏差保持在 ±1.5° 内累计 3.5 秒即通过。',
+      enterAt: 300,
+      windowSec: 22,
+      camera: 'chase',
+      weight: 12,
+      note: 'SpaceX Flight 5：再入段由栅格舵持续修正箭体滚转与姿态，本关把再入姿态配平做成实时手操（玩法时钟）。',
+      axes: [
+        {
+          id: 'roll',
+          label: '横滚偏差',
+          unit: '°',
+          min: -6,
+          max: 6,
+          target: 0,
+          tolerance: 1.5,
+          speed: 4.5,
+          drift: 0.7,
+          gust: 0.45,
+          gustHz: 0.3,
+          initialOffset: 3.2,
+          decimals: 1
+        }
+      ],
+      holdSec: 3.5,
+      variance: 0.15
+    },
+    {
       id: 'landingburn',
       kind: 'param',
       title: '再入与着陆点火',

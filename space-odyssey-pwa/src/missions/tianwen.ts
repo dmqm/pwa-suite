@@ -252,6 +252,37 @@ export const tianwenMission: Mission = {
       ]
     },
     {
+      id: 'hover-translate',
+      kind: 'pilot',
+      title: '悬停避障 · 平移对准',
+      prompt: '着陆巡视器在约 100 m 高度悬停，持续修正平移偏差，对准平坦着陆区。',
+      hint: '按住 ←/→ 或 A/D 修正横向偏移；把偏差保持在 ±1.2 m 内累计 3.5 秒即通过。',
+      enterAt: 450,
+      windowSec: 22,
+      camera: 'chase',
+      weight: 12,
+      note: '据公开任务流程，天问一号着陆巡视器在约 100 m 高度悬停避障并平移至平坦着陆区，随后缓速下降；本段为玩法手操。',
+      axes: [
+        {
+          id: 'lateral',
+          label: '横向偏差',
+          unit: 'm',
+          min: -6,
+          max: 6,
+          target: 0,
+          tolerance: 1.2,
+          speed: 4.5,
+          drift: 1,
+          gust: 0.5,
+          gustHz: 0.3,
+          initialOffset: 3,
+          decimals: 1
+        }
+      ],
+      holdSec: 3.5,
+      variance: 0.15
+    },
+    {
       id: 'touchdown',
       kind: 'command',
       title: '关机与着陆确认',

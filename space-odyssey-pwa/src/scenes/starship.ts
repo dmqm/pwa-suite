@@ -336,6 +336,7 @@ export function createStarshipScene(options: SceneBuildOptions): LevelScene {
   let flashTimer = 0;
   let localTime = 0;
   let engineOn = false;
+  let pilotOffset = 0;
 
   const framing = makeFraming({
     follow: new THREE.Vector3(-15, 8, 23),
@@ -369,9 +370,12 @@ export function createStarshipScene(options: SceneBuildOptions): LevelScene {
       const { telemetry, clock } = state;
       const y = telemetry.altitude * SCALE;
       const x = telemetry.downrange * SCALE * 0.06;
+      const pilotTarget = state.pilot?.active ? (state.pilot.axes[0]?.offset ?? 0) : 0;
+      if (!state.paused) pilotOffset = THREE.MathUtils.damp(pilotOffset, pilotTarget, 8, dt);
 
-      booster.position.set(x, Math.max(0, y), 0);
-      booster.rotation.z = -THREE.MathUtils.degToRad(telemetry.pitch);
+      booster.position.set(x, Math.max(0, y), pilotOffset * 2.2);
+      booster.rotation.z =
+        -THREE.MathUtils.degToRad(telemetry.pitch) + pilotOffset * 0.16;
 
       // 太阳跟随助推器（只平移、不转向，保持固定的光照方向）
       const followY = Math.max(0, y);
@@ -431,6 +435,7 @@ export function createStarshipScene(options: SceneBuildOptions): LevelScene {
       armValue = 0;
       flashTimer = 0;
       engineOn = false;
+      pilotOffset = 0;
       if (Array.isArray(captureFlash.material)) return;
       captureFlash.material.opacity = 0;
       // 重挂时恢复本关的太阳方向/强度与阴影视锥（灯光对象由渲染器全局共享）

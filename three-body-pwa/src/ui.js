@@ -26,6 +26,7 @@ import { ACHIEVEMENT_CATEGORIES } from './data/achievements.js';
 import { ENDINGS, resolveEnding } from './data/endings.js';
 import { parseRoute, go } from './router.js';
 import { getCutsceneInfo, openCutscene } from './cutscene/catalog.js';
+import { createMinigameView } from './minigame/mount.js';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => {
@@ -59,6 +60,8 @@ export function createUI({ store }) {
   let confirmClear = false;
   let toastTimer = null;
   let cutscene = null;
+  let minigameView = null;
+  let minigameSceneId = null;
   const collapsedObservations = new Set();
 
   function toast(message) {
@@ -102,6 +105,7 @@ export function createUI({ store }) {
   function render() {
     if (!app) return;
     const route = parseRoute();
+    if (minigameView) minigameView.detach();
     let html = '';
     if (route.name === 'chapter') html = renderChapter(route.id);
     else if (route.name === 'scene') html = renderScene(route.id);
@@ -114,6 +118,52 @@ export function createUI({ store }) {
     if (codexDetail) html += renderCodexOverlay();
     if (confirmClear) html += renderClearOverlay();
     app.innerHTML = html;
+    syncMinigame(route);
+  }
+
+  function syncMinigame(route) {
+    const scene = route.name === 'scene' ? SCENES_BY_ID.get(route.id) : null;
+    const completed = scene ? Boolean(store.get().scenes[scene.id]) : false;
+    if (!scene || completed) {
+      if (minigameView) {
+        minigameView.destroy();
+        minigameView = null;
+        minigameSceneId = null;
+      }
+      return;
+    }
+    const blockedByOverlay = Boolean(codexDetail || confirmClear);
+    if (minigameView && minigameSceneId === scene.id) {
+      if (blockedByOverlay) return;
+      const container = app.querySelector(`[data-minigame="${scene.id}"]`);
+      if (container) minigameView.attach(container);
+      return;
+    }
+    if (blockedByOverlay) return;
+    if (minigameView) {
+      minigameView.destroy();
+      minigameView = null;
+      minigameSceneId = null;
+    }
+    if (scene.interaction.type !== 'minigame') return;
+    const container = app.querySelector(`[data-minigame="${scene.id}"]`);
+    if (!container) return;
+    minigameSceneId = scene.id;
+    minigameView = createMinigameView(
+      scene.interaction,
+      {
+        onWin: () => completeScene(scene),
+        onFail: () => recordFailure(scene)
+      }
+    );
+    minigameView.attach(container);
+  }
+
+  function resumeMinigameAfterOverlay() {
+    if (!minigameView || !app) return;
+    if (codexDetail || confirmClear) return;
+    const container = app.querySelector(`[data-minigame="${minigameSceneId}"]`);
+    if (container) minigameView.attach(container);
   }
 
   // ---------- 时间线 ----------
@@ -465,6 +515,16 @@ export function createUI({ store }) {
   function renderInteraction(scene) {
     const interaction = scene.interaction;
     const flashHere = flash && flash.sceneId === scene.id ? flash : null;
+
+    if (interaction.type === 'minigame') {
+      return `
+        <section class="interaction minigame" data-game="${escapeHtml(interaction.game)}">
+          <p class="prompt">${escapeHtml(interaction.prompt)}</p>
+          <div class="mg-mount" data-minigame="${escapeHtml(scene.id)}"></div>
+        </section>
+      `;
+    }
+
     let body = '';
 
     if (interaction.type === 'choice') {
@@ -592,6 +652,35 @@ export function createUI({ store }) {
 
   function renderDoneInteraction(scene, record) {
     const interaction = scene.interaction;
+
+    if (interaction.type === 'minigame') {
+      const chapter = CHAPTERS_BY_ID.get(scene.chapterId);
+      const nextScene = chapter.scenes[scene.index + 1] || null;
+      const nextHref = nextScene ? `#/scene/${nextScene.id}` : `#/chapter/${chapter.id}`;
+      const nextLabel = nextScene ? '继续下一场景' : '查看章节结算';
+      const chips = scene.codex
+        .map((id) => {
+          const entry = CODEX_BY_ID.get(id);
+          return entry
+            ? `<button type="button" class="chip codex-chip" data-action="codex-open" data-codex="${id}">${escapeHtml(entry.title)}</button>`
+            : '';
+        })
+        .join('');
+
+      return `
+        <section class="interaction done minigame-done">
+          <p class="done-label">已归档 · ${record.firstTry ? '首次即完成' : `${record.attempts} 次尝试`}</p>
+          <p class="prompt">${escapeHtml(interaction.prompt)}</p>
+          <p class="success">${escapeHtml(interaction.success)}</p>
+          ${chips ? `<div class="chips"><span class="chips-label">解锁档案</span>${chips}</div>` : ''}
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="${nextHref}">${nextLabel}</a>
+            <a class="btn btn-ghost" href="#/chapter/${chapter.id}">返回章节</a>
+          </div>
+        </section>
+      `;
+    }
+
     let answerText = '';
 
     if (interaction.type === 'choice') {
@@ -1023,6 +1112,17 @@ export function createUI({ store }) {
     render();
   }
 
+  function recordFailure(scene) {
+    store.update((prev) => ({
+      ...prev,
+      drafts: {
+        ...prev.drafts,
+        [scene.id]: (prev.drafts[scene.id] || 0) + 1,
+      },
+      lastSceneId: scene.id,
+    }));
+  }
+
   function failAttempt(scene, message, extra = {}) {
     const previousAttempts = store.get().drafts[scene.id] || 0;
     const attempts = previousAttempts + 1;
@@ -1147,9 +1247,11 @@ export function createUI({ store }) {
         if (cutscene) break;
         const cutsceneId = target.dataset.cutscene;
         if (!getCutsceneInfo(cutsceneId)) break;
+        if (minigameView) minigameView.detach();
         cutscene = openCutscene(cutsceneId, {
           onClose: () => {
             cutscene = null;
+            resumeMinigameAfterOverlay();
           },
         });
         break;

@@ -874,6 +874,245 @@ button.btn.ghost {
   color: var(--warn);
 }
 
+/* ---------- pilot（实时手操） ---------- */
+
+.pilot-panel {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.pilot-axes {
+  display: grid;
+  gap: 10px;
+}
+
+.pilot-axis {
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.66);
+  transition: border-color 0.1s ease;
+}
+
+.pilot-axis[data-inside='true'] {
+  border-color: rgba(52, 211, 153, 0.55);
+}
+
+.pilot-axis-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+.pilot-axis-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.pilot-axis-readout b {
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.pilot-axis-readout em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--ink-dim);
+}
+
+.pilot-deviation {
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--ink-dim);
+}
+
+.pilot-axis[data-inside='true'] .pilot-deviation b {
+  color: var(--ok);
+}
+
+.pilot-axis[data-inside='false'] .pilot-deviation b {
+  color: var(--warn);
+}
+
+.pilot-track {
+  position: relative;
+  height: 22px;
+  margin: 8px 0 4px;
+  border-radius: 11px;
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+}
+
+.pilot-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(52, 211, 153, 0.24);
+  border-left: 1px solid rgba(52, 211, 153, 0.55);
+  border-right: 1px solid rgba(52, 211, 153, 0.55);
+  pointer-events: none;
+}
+
+.pilot-target {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(226, 232, 240, 0.65);
+  pointer-events: none;
+}
+
+.pilot-marker {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  background: #e0f2fe;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+  transition: left 0.05s linear;
+  pointer-events: none;
+}
+
+.pilot-axis[data-inside='true'] .pilot-marker {
+  border-color: var(--ok);
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.7);
+}
+
+.pilot-axis[data-inside='false'] .pilot-marker {
+  border-color: var(--warn);
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.7);
+}
+
+.pilot-scale {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink-faint);
+}
+
+.pilot-hold {
+  display: grid;
+  gap: 6px;
+}
+
+.pilot-hold-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.pilot-hold-head b {
+  font-family: var(--mono);
+  color: var(--ink);
+}
+
+.pilot-progress {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(148, 163, 184, 0.2);
+  overflow: hidden;
+}
+
+.pilot-progress i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, var(--accent), var(--ok));
+  transition: transform 0.08s linear;
+}
+
+.pilot-status {
+  font-size: 11.5px;
+  color: var(--ink-dim);
+}
+
+.pilot-status[data-tone='good'] {
+  color: var(--ok);
+}
+
+.pilot-status[data-tone='warn'] {
+  color: var(--warn);
+}
+
+.pilot-controls {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pilot-control-group {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  flex: 1;
+}
+
+.pilot-control-label {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--ink-faint);
+}
+
+.pilot-control-row {
+  display: flex;
+  gap: 8px;
+}
+
+.pilot-btn {
+  width: 56px;
+  height: 46px;
+  border-radius: 12px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: rgba(15, 23, 42, 0.9);
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background 0.08s ease, transform 0.08s ease, border-color 0.08s ease;
+}
+
+.pilot-btn:hover,
+.pilot-btn:focus-visible {
+  border-color: var(--accent);
+  background: rgba(14, 165, 233, 0.16);
+}
+
+.pilot-btn[data-active='true'] {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.28);
+  transform: scale(0.96);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+}
+
+.pilot-keyhint {
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--ink-faint);
+  text-align: center;
+}
+
 /* ---------- failure / debrief ---------- */
 
 .fail-reason {
@@ -1209,6 +1448,48 @@ table.grades td .src {
   .challenge-item > span:not(.challenge-state) {
     grid-column: 1 / -1;
   }
+
+  .pilot-panel {
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .pilot-axis {
+    padding: 6px 8px;
+  }
+
+  .pilot-axis-head {
+    font-size: 11px;
+  }
+
+  .pilot-axis-readout b {
+    font-size: 14px;
+  }
+
+  .pilot-deviation {
+    margin-left: 3px;
+    font-size: 10px;
+  }
+
+  .pilot-track {
+    height: 18px;
+    margin: 6px 0 3px;
+  }
+
+  .pilot-marker {
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+  }
+
+  .pilot-btn {
+    width: 56px;
+    height: 44px;
+  }
+
+  .pilot-keyhint {
+    font-size: 10px;
+  }
 }
 
 /* 暂停时阶段卡变暗：判定入口冻结（runner 会拒绝 choose/submit），只有暂停按钮可用 */
@@ -1289,6 +1570,28 @@ table.grades td .src {
 
   .hud-clock {
     font-size: 20px;
+  }
+
+  .pilot-panel {
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .pilot-axis {
+    padding: 5px 8px;
+  }
+
+  .pilot-track {
+    height: 16px;
+    margin: 4px 0 2px;
+  }
+
+  .pilot-btn {
+    height: 38px;
+  }
+
+  .pilot-keyhint {
+    display: none;
   }
 }
 

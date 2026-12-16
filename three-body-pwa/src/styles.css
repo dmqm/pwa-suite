@@ -1800,3 +1800,263 @@ body.cutscene-open {
     font-size: 28px;
   }
 }
+
+/* ---------- 场景小游戏 ---------- */
+
+.interaction.minigame {
+  padding-bottom: 18px;
+}
+
+.interaction.minigame .prompt {
+  margin-bottom: 14px;
+}
+
+.mg-mount {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mg-canvas-wrap {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: #050a14;
+  box-shadow: inset 0 0 42px rgba(95, 212, 255, 0.07);
+}
+
+.mg-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  touch-action: none;
+  cursor: crosshair;
+  outline: none;
+}
+
+.mg-canvas:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: -3px;
+}
+
+.mg-hud {
+  padding: 0 2px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+.mg-controls {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mg-controls:disabled {
+  opacity: 0.55;
+}
+
+.mg-control-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mg-control {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: rgba(120, 180, 255, 0.04);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.mg-control input[type='range'] {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--cyan);
+}
+
+.mg-control output {
+  min-width: 3.2em;
+  color: var(--cyan);
+  font-family: 'Cascadia Code', Consolas, 'Courier New', monospace;
+  font-size: 12px;
+  text-align: right;
+}
+
+.mg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mg-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 13.5px;
+  touch-action: manipulation;
+}
+
+.mg-hold-btn {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mg-chip {
+  appearance: none;
+  padding: 7px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: rgba(120, 180, 255, 0.06);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.mg-chip:hover,
+.mg-chip:focus-visible {
+  border-color: var(--cyan);
+  background: var(--cyan-soft);
+}
+
+.mg-chip[aria-pressed='true'],
+.mg-chip.selected {
+  border-color: var(--cyan);
+  background: var(--cyan-soft);
+  color: var(--cyan);
+}
+
+.mg-star-buttons {
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+
+.mg-ledger-controls {
+  display: grid;
+  gap: 6px;
+  max-height: 260px;
+  overflow: auto;
+}
+
+.mg-ledger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: rgba(120, 180, 255, 0.03);
+}
+
+.mg-ledger-name {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.mg-ledger-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+}
+
+.mg-result {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 107, 94, 0.45);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 107, 94, 0.1);
+}
+
+.mg-result[data-state='won'] {
+  border-color: rgba(110, 231, 183, 0.45);
+  background: rgba(110, 231, 183, 0.1);
+}
+
+.mg-result[hidden] {
+  display: none;
+}
+
+.mg-result-title {
+  margin: 0;
+  color: #ffc9c4;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.mg-result[data-state='won'] .mg-result-title {
+  color: var(--green);
+}
+
+.mg-result-message {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.mg-result-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.mg-result .mg-btn {
+  justify-self: start;
+  margin-top: 4px;
+}
+
+.mg-result[data-state='won'] [data-mg-retry] {
+  display: none;
+}
+
+.minigame-done .prompt {
+  margin-bottom: 10px;
+  color: var(--muted);
+}
+
+@media (max-width: 560px) {
+  .interaction.minigame {
+    padding: 16px 12px;
+  }
+
+  .mg-control-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mg-control {
+    grid-template-columns: 1fr auto;
+  }
+
+  .mg-control input[type='range'] {
+    grid-column: 1 / -1;
+  }
+
+  .mg-ledger-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mg-ledger-actions {
+    justify-content: flex-end;
+  }
+
+  .mg-actions .mg-btn {
+    flex: 1 1 auto;
+  }
+}

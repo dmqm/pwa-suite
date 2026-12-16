@@ -534,6 +534,8 @@ export function createShenzhouScene(options: SceneBuildOptions): LevelScene {
   let hatchProgress = 0;
   let crewTimer = -1;
   let rcsOpacity = 0;
+  let pilotX = 0;
+  let pilotY = 0;
 
   // 复用对象
   const ascentEuler = new THREE.Euler(0, 0, 0, 'XYZ');
@@ -569,6 +571,12 @@ export function createShenzhouScene(options: SceneBuildOptions): LevelScene {
     update(state: SceneState, dt: number): void {
       localTime += dt;
       const { telemetry, clock } = state;
+      const pilotTargetX = state.pilot?.active ? (state.pilot.axes[0]?.offset ?? 0) : 0;
+      const pilotTargetY = state.pilot?.active ? (state.pilot.axes[1]?.offset ?? 0) : 0;
+      if (!state.paused) {
+        pilotX = THREE.MathUtils.damp(pilotX, pilotTargetX, 8, dt);
+        pilotY = THREE.MathUtils.damp(pilotY, pilotTargetY, 8, dt);
+      }
 
       // 练习模式从后续阶段直接开始时的兜底：按任务时钟补齐已发生的事件
       if (clock >= 160) separated = true;
@@ -597,6 +605,8 @@ export function createShenzhouScene(options: SceneBuildOptions): LevelScene {
           lateral.y * (1 - dockProgress),
           gap - FAR_GAP
         );
+        shenzhou.position.x += pilotX * 1.1;
+        shenzhou.position.y += pilotY * 1.1;
       } else {
         shenzhou.position.set(0, 0, 0);
       }
@@ -726,6 +736,8 @@ export function createShenzhouScene(options: SceneBuildOptions): LevelScene {
       hatchProgress = 0;
       crewTimer = -1;
       rcsOpacity = 0;
+      pilotX = 0;
+      pilotY = 0;
       shenzhou.quaternion.identity();
       shenzhou.position.set(0, 0, 0);
       for (const wing of shenzhouParts.wingGroups) wing.scale.x = 0.08;

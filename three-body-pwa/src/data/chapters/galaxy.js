@@ -242,52 +242,27 @@ const chapter = {
         }
       ],
       interaction: {
-        type: 'match',
-        prompt: '把死线里的事物与它们的特征配对。',
-        left: [
-          {
-            id: 'deadline',
-            label: '死线'
-          },
-          {
-            id: 'light',
-            label: '死线里的光'
-          },
-          {
-            id: 'clocks',
-            label: '两只钟'
-          },
-          {
-            id: 'door',
-            label: '门上的铜牌'
-          }
-        ],
-        right: [
-          {
-            id: 'divide',
-            label: '把大宇宙的时间分成两半'
-          },
-          {
-            id: 'turtle',
-            label: '慢得像在水里爬行'
-          },
-          {
-            id: 'dilation',
-            label: '显示外面已过去千万年'
-          },
-          {
-            id: 'number',
-            label: '刻着六四七'
-          }
-        ],
-        answer: {
-          deadline: 'divide',
-          light: 'turtle',
-          clocks: 'dilation',
-          door: 'number'
-        },
-        hint: '暗线把时间分成两半；舷窗外的星光慢得像水里的鱼。',
-        success: '你把死线的特征一条条对齐：光速被压低，时间被拉开，门牌上的数字则指向宇宙尽头的下一站。'
+        type: 'minigame',
+        game: 'steer',
+        prompt: '星舰接近蓝星附近的死线。死线把时间切成两半，只留下狭窄的缺口。操控飞船穿过全部缺口，抵达门牌刻着 647 的坐标。',
+        hint: '死线缺口会缓慢上下移动；提前把飞船对准缺口中心，撞上死线就会立刻失败。',
+        success: '你把死线的特征一条条对齐：光速被压低，时间被拉开，门牌上的数字则指向宇宙尽头的下一站。',
+        config: {
+          variant: 'deadline',
+          speed: 8.6,
+          goal: 100,
+          verticalSpeed: 68,
+          shipRadius: 4,
+          startY: 50,
+          gates: [
+            { at: 20, gapY: 34, gapHalf: 16, wobble: 8, phase: 0.1 },
+            { at: 38, gapY: 66, gapHalf: 17, wobble: 9, phase: 1.3 },
+            { at: 56, gapY: 32, gapHalf: 16, wobble: 9, phase: 2.5 },
+            { at: 74, gapY: 66, gapHalf: 16, wobble: 9, phase: 0.9 },
+            { at: 90, gapY: 48, gapHalf: 16, wobble: 7, phase: 2.0 }
+          ],
+          hitText: '飞船撞上了死线，时间在船体里停住了。'
+        }
       },
       codex: [
         'curvature-drive',

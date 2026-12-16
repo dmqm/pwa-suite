@@ -63,32 +63,22 @@ const chapter = {
         }
       ],
       "interaction": {
-        "type": "choice",
-        "prompt": "三体坐标最终由谁广播？",
-        "answer": "blue",
-        "options": [
-          {
-            "id": "blue",
-            "label": "蓝色空间号船员夺取万有引力号后广播"
-          },
-          {
-            "id": "luoji",
-            "label": "罗辑",
-            "feedback": "罗辑在威慑纪元已经交出执剑人身份。"
-          },
-          {
-            "id": "chengxin",
-            "label": "程心",
-            "feedback": "程心没有执行这次广播。"
-          },
-          {
-            "id": "un",
-            "label": "联合国",
-            "feedback": "联合国早已失去对深空舰队的控制。"
-          }
-        ],
-        "hint": "两艘逃逸的战舰在太阳系外相遇，后来者接管了前者。",
-        "success": "天线启动的瞬间，舰体轻轻震动。几光年外，三体星系的命运被写进了一条无法撤回的电波。"
+        "type": "minigame",
+        "game": "tune",
+        "prompt": "万有引力号的广播天线开始充能。校准广播载频与引力波相位，让信号完全锁定并保持发射。",
+        "hint": "载频决定波形的疏密，相位决定波峰的位置；两项都进入绿色区间后保持片刻，广播才会真正发出。",
+        "success": "天线启动的瞬间，舰体轻轻震动。几光年外，三体星系的命运被写进了一条无法撤回的电波。",
+        "config": {
+          "freqLabel": "广播载频",
+          "phaseLabel": "引力波相位",
+          "targetFreq": 68,
+          "targetPhase": 34,
+          "tolFreq": 3.5,
+          "tolPhase": 4.5,
+          "holdMs": 1400,
+          "startFreq": 84,
+          "startPhase": 62
+        }
       },
       "codex": [
         "gravity-ship",

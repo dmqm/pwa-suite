@@ -281,6 +281,7 @@ export function createApolloScene(options: SceneBuildOptions): LevelScene {
 
   let dustTimer = 0;
   let localTime = 0;
+  let pilotOffset = 0;
 
   const framing = makeFraming({
     follow: new THREE.Vector3(4.6, 2.4, 6.4),
@@ -307,9 +308,12 @@ export function createApolloScene(options: SceneBuildOptions): LevelScene {
       const x = telemetry.downrange * SCALE;
       const ground = surfaceY(x, 0);
       const y = ground + telemetry.altitude * SCALE;
+      const pilotTarget = state.pilot?.active ? (state.pilot.axes[0]?.offset ?? 0) : 0;
+      if (!state.paused) pilotOffset = THREE.MathUtils.damp(pilotOffset, pilotTarget, 8, dt);
 
-      lander.position.set(x, y, 0);
+      lander.position.set(x, y, pilotOffset * 3.2);
       lander.rotation.z = -THREE.MathUtils.degToRad(telemetry.pitch);
+      lander.rotation.x = pilotOffset * 0.12;
 
       // 下降发动机只在动力下降段工作
       const powered = clock >= 0 && clock < 752;
@@ -345,6 +349,7 @@ export function createApolloScene(options: SceneBuildOptions): LevelScene {
     },
     reset(): void {
       dustTimer = 0;
+      pilotOffset = 0;
       (dust.material as THREE.PointsMaterial).opacity = 0;
       landerParts.plume.visible = false;
       // 重挂时恢复本关太阳方向与阴影视锥

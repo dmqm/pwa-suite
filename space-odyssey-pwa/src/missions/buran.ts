@@ -30,7 +30,7 @@ export const buranMission: Mission = {
   challenges: [
     PRECISION_CHALLENGE,
     DECISIVE_CHALLENGE,
-    specialChallenge('全程放行自动程序，手动干预次数为 0')
+    specialChallenge('指令阶段全程放行自动程序，手动干预次数为 0（手操侧风配平不计入）')
   ],
   specialCheck: (summary) => ({
     earned: summary.interventions === 0,
@@ -273,6 +273,38 @@ export const buranMission: Mission = {
           consequence: '轨道器无动力，无法复飞，冲出跑道'
         }
       ]
+    },
+    {
+      id: 'crosswind-align',
+      kind: 'pilot',
+      title: '侧风进场 · 跑道中线修正',
+      prompt: '15–20 m/s 侧风把轨道器推离跑道中线，持续修正偏差，保持在自动着陆允许的走廊内。',
+      hint: '按住 ←/→ 或 A/D 抵消侧风；把中线偏差保持在 ±1.0 m 内累计 3.5 秒即通过。',
+      enterAt: 856,
+      windowSec: 22,
+      camera: 'cinematic',
+      shot: 'approach',
+      weight: 12,
+      note: '暴风雪号 1988-11-15：侧风约 15–20 m/s，自动着陆程序接管进场；本段把监控席上的侧风中线修正做成实时手操（玩法压缩时钟）。',
+      axes: [
+        {
+          id: 'centerline',
+          label: '跑道中线偏差',
+          unit: 'm',
+          min: -5,
+          max: 5,
+          target: 0,
+          tolerance: 1,
+          speed: 3.5,
+          drift: 0.85,
+          gust: 0.45,
+          gustHz: 0.3,
+          initialOffset: -2.6,
+          decimals: 1
+        }
+      ],
+      holdSec: 3.5,
+      variance: 0.15
     },
     {
       id: 'landing',

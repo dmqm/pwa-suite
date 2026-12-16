@@ -383,15 +383,30 @@ const chapter = {
         }
       ],
       "interaction": {
-        "type": "text",
-        "prompt": "程心与艾AA乘坐哪艘飞船逃离了太阳系？",
-        "answers": [
-          "星环号",
-          "星环",
-          "星环号飞船"
-        ],
-        "hint": "这艘船的名字，和维德建造它的星环城只差一个字。",
-        "success": "你回头望去，冥王星、地球和太阳都已沉进那幅画里。星环号拖着一条低光速的航迹，把掩体纪元甩在身后。"
+        "type": "minigame",
+        "game": "steer",
+        "prompt": "二向箔的边界正从太阳系内侧追来。操控星环号上下机动，穿过塌缩的二维碎片缺口，在被边界追上之前冲出画框。",
+        "hint": "飞船会自动前进，你只需要上下躲避；贴着缺口中心穿过，擦碰会让领先距离骤减，被边界追上就来不及了。",
+        "success": "你回头望去，冥王星、地球和太阳都已沉进那幅画里。星环号拖着一条低光速的航迹，把掩体纪元甩在身后。",
+        "config": {
+          "variant": "escape",
+          "speed": 9.2,
+          "goal": 100,
+          "verticalSpeed": 66,
+          "shipRadius": 4,
+          "startY": 50,
+          "lead": 20,
+          "leak": 1.1,
+          "hitPenalty": 14,
+          "gates": [
+            { "at": 24, "gapY": 30, "gapHalf": 19, "wobble": 6, "phase": 0.2 },
+            { "at": 47, "gapY": 66, "gapHalf": 18, "wobble": 7, "phase": 1.3 },
+            { "at": 70, "gapY": 38, "gapHalf": 17, "wobble": 8, "phase": 2.4 },
+            { "at": 89, "gapY": 64, "gapHalf": 17, "wobble": 6, "phase": 0.7 }
+          ],
+          "hitText": "星环号擦上了二维化碎片，领先距离骤然缩小。",
+          "caughtText": "二维化边界追上了星环号，画面在身后合拢。"
+        }
       },
       "codex": [
         "curvature-drive",

@@ -528,6 +528,7 @@ export function createJwstScene(options: SceneBuildOptions): LevelScene {
   let alignTimer = 0;
   let mirrorFlashTimer = 0;
   let mirrorWasLocked = false;
+  let pilotOffset = 0;
 
   return {
     root,
@@ -536,6 +537,8 @@ export function createJwstScene(options: SceneBuildOptions): LevelScene {
     update(state: SceneState, dt: number): void {
       localTime += dt;
       const { clock, telemetry } = state;
+      const pilotTarget = state.pilot?.active ? (state.pilot.axes[0]?.offset ?? 0) : 0;
+      if (!state.paused) pilotOffset = THREE.MathUtils.damp(pilotOffset, pilotTarget, 8, dt);
 
       // 压缩时钟兜底：即使没有 action 也按阶段时间推进展开表现
       if (clock >= 40) {
@@ -553,7 +556,9 @@ export function createJwstScene(options: SceneBuildOptions): LevelScene {
       adapterSep = THREE.MathUtils.damp(adapterSep, adapterSepTarget, 0.9, dt);
 
       // 平台随俯仰轻微倾斜（遥测 pitch 0 = 竖直）
-      craft.rotation.z = -THREE.MathUtils.degToRad(telemetry.pitch) * 0.012;
+      craft.position.x = pilotOffset * 1.2;
+      craft.rotation.z =
+        -THREE.MathUtils.degToRad(telemetry.pitch) * 0.012 + pilotOffset * 0.03;
       craft.rotation.y = Math.sin(localTime * 0.13) * 0.02;
 
       // 太阳翼：分离后展开
@@ -603,12 +608,14 @@ export function createJwstScene(options: SceneBuildOptions): LevelScene {
         const wobble =
           jitter * 0.025 * Math.sin(localTime * 19 + segment.index * 1.7);
         segment.group.rotation.x = wobble;
-        segment.group.rotation.y = wobble * 0.6;
+        segment.group.rotation.y =
+          wobble * 0.6 + pilotOffset * 0.035 * Math.sin(segment.index * 1.7);
         segment.group.rotation.z =
           jitter * 0.015 * Math.cos(localTime * 15 + segment.index);
       });
 
-      secondaryMirror.position.x = jitter * 0.05 * Math.sin(localTime * 23);
+      secondaryMirror.position.x =
+        jitter * 0.05 * Math.sin(localTime * 23) + pilotOffset * 0.35;
       secondaryMirror.position.y = 0.4 + jitter * 0.05 * Math.sin(localTime * 17 + 1.3);
       secondaryMirror.rotation.z = jitter * 0.04 * Math.sin(localTime * 13);
 
@@ -723,8 +730,10 @@ export function createJwstScene(options: SceneBuildOptions): LevelScene {
       alignTimer = 0;
       mirrorFlashTimer = 0;
       mirrorWasLocked = false;
+      pilotOffset = 0;
 
       craft.rotation.set(0, 0, 0);
+      craft.position.x = 0;
       solar.scale.set(0.08, 1, 0.12);
       solar.rotation.z = -0.4;
       shield.layers.forEach((layer) => {

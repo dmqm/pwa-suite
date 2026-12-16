@@ -6,12 +6,15 @@ import type { QualityLevel } from '../engine/quality.ts';
 import type { LightRig } from '../engine/lights.ts';
 import type { Telemetry } from '../flight/profile.ts';
 import type { StageAction } from '../missions/types.ts';
+import type { PilotSnapshot } from '../missions/pilot.ts';
 
 export interface SceneState {
   /** 任务时钟（秒，暂停时冻结） */
   clock: number;
   telemetry: Telemetry;
   paused: boolean;
+  /** 当前手操阶段实时状态；没有手操阶段时为 null */
+  pilot?: PilotSnapshot | null;
 }
 
 export interface SceneBuildOptions {
