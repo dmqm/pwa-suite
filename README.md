@@ -74,6 +74,8 @@ pwa-suite/
 
 ## 本地开发
 
+完整开发、验证、OpenSpec 需求与归档流程见 [`DEVELOPMENT.md`](./DEVELOPMENT.md)。
+
 ### 门户（静态）
 
 ```bash
@@ -94,6 +96,7 @@ npm run dev:spots    # 山河集章 → :5173
 npm run dev:space    # 太空奥德赛 → :5173
 npm run dev:video    # 光影簿 → :5173
 npm run dev:health   # 健康簿 → :5173
+npm run dev:three-body # 三体 · 纪元回响 → :5173
 ```
 
 ### 完整构建（与 CI 一致）

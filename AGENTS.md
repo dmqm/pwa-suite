@@ -2,6 +2,16 @@
 
 `pwa-suite` 是「1 个静态门户 + 10 个独立 Vite 子应用」的 **假 monorepo**：没有 npm workspaces、没有根级依赖、没有测试套件。根目录只负责聚合与部署，各子应用彼此独立。
 
+## 开发流程（必须遵守）
+
+所有开发、修复、文档与部署改动都必须先阅读并遵守 `DEVELOPMENT.md`。核心要求：
+
+- **需求先行**：用户可观察行为、数据模型/备份格式、缓存/离线/部署策略、门户联动或应用增删，必须先建立并校验 OpenSpec 变更；纯文档修正、无行为变化的内部重构，以及恢复既有规格的 bug 修复可豁免。
+- **规格即事实**：`openspec/specs/` 是当前行为的主规格；`openspec/changes/` 只放未完成变更。完成后必须归档变更、同步主规格，并确保 `openspec validate --all --strict` 通过且 `openspec list` 无遗留已完成变更。
+- **规格覆盖**：门户由 `app-center-portal` 覆盖；10 个子应用分别由 `personal-habit-tracker`、`personal-things-inventory`、`image-hub-*`、`personal-diary`、`animal-match-game`、`travel-spot-*`、`space-odyssey-game`、`personal-video-log`、`personal-health-*`、`three-body-explorer-*` 覆盖。
+- **验证方式**：本仓库没有测试套件。每次代码改动必须执行受影响应用的构建 + 可用 lint/`verify:*` + 390×844 与 1440×1200 浏览器手工冒烟；涉及离线、缓存、数据或备份时还必须做对应专项验证（详见 `DEVELOPMENT.md`）。
+- **收尾同步**：功能/命令/存储/离线变化更新对应 README；流程或横切规则变化更新本文件与 `DEVELOPMENT.md`；不提交 `dist/`、`_site/`、`node_modules/`。
+
 ## 关键事实（先看这些）
 
 - **没有测试**。全仓没有任何 `*.test.*` / `*.spec.*`，根与各子应用都无 `test` 脚本。验证 = 构建通过 + 手工在浏览器里点。
@@ -50,9 +60,10 @@ npm --prefix video-log-pwa run build
 npm --prefix health-log-pwa run build
 npm --prefix three-body-pwa run build
 
-# lint 只存在于四个 React 应用（space-odyssey 的 `lint` 脚本就是 `tsc -b`）
+# lint 存在于 my-things / image-hub / diary / video-log / health-log（space-odyssey 的 `lint` 脚本就是 `tsc -b`）
 npm --prefix my-things-pwa run lint
 npm --prefix image-hub-pwa run lint
+npm --prefix diary-pwa run lint
 npm --prefix video-log-pwa run lint
 npm --prefix health-log-pwa run lint
 
@@ -84,5 +95,5 @@ python -m http.server 8000 --directory portal   # 打开 http://localhost:8000/
 
 ## 服务缓存
 
-- 门户 `portal/sw.js` 是 stale-while-revalidate，`CACHE_NAME = 'pwa-hub-v16'`：**改了门户 `portal/css/`、`portal/js/`、`portal/index.html` 要递增这个版本号**，否则老缓存不失效。`SUB_APPS` 里列出的子应用路径会被门户 SW 直接放行（不接管子应用自己的缓存）。
+- 门户 `portal/sw.js` 是 stale-while-revalidate，**改了门户 `portal/css/`、`portal/js/`、`portal/index.html` 要递增其中的 `CACHE_NAME`**（当前值以 `portal/sw.js` 为准），否则老缓存不失效。`SUB_APPS` 里列出的子应用路径会被门户 SW 直接放行（不接管子应用自己的缓存）。
 - 各子应用的 SW 由自身构建生成（habit 是 cache-only；my-things 用 `vite-plugin-pwa` 自动更新），不要在门户层去改它们。

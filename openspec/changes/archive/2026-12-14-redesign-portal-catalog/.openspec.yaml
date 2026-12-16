@@ -1,0 +1,3 @@
+schema: spec-driven
+created: 2026-12-14
+goal: 把门户从 iOS 手机桌面式启动器重构为自适应卡片目录，移除 Dock、分页与详情浮层

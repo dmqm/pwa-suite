@@ -60,7 +60,7 @@
 
 ## 🌐 部署至 GitHub Pages
 
-本应用**不单独维护 CI**，也没有自己的 `.github/`。仓库 `pwa-suite` 根目录的 `.github/workflows/deploy.yml` 会统一构建三个子应用，把产物复制到 `_site/` 并推到 `gh-pages` 分支。向根仓库 `main` 分支推送代码即自动触发。
+本应用**不单独维护 CI**，也没有自己的 `.github/`。仓库 `pwa-suite` 根目录的 `.github/workflows/deploy.yml` 会统一构建全部子应用，把产物复制到 `_site/` 并推到 `gh-pages` 分支。向根仓库 `main` 分支推送代码即自动触发。
 
 - 门户：`https://dmqm.github.io/pwa-suite/`
 - 本应用：`https://dmqm.github.io/pwa-suite/my-things-pwa/`
