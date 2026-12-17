@@ -295,10 +295,6 @@ input:focus-visible {
   box-shadow: 0 0 0 1px rgba(95, 212, 255, 0.12), 0 18px 40px rgba(0, 0, 0, 0.28);
 }
 
-.chapter-card.locked {
-  opacity: 0.55;
-}
-
 .chapter-hit {
   display: grid;
   grid-template-columns: 56px 1fr;
@@ -311,10 +307,6 @@ input:focus-visible {
   font: inherit;
   text-align: left;
   cursor: pointer;
-}
-
-.chapter-card.locked .chapter-hit {
-  cursor: not-allowed;
 }
 
 .chapter-node {
@@ -412,10 +404,6 @@ input:focus-visible {
   font-size: 12px;
 }
 
-.lock-note {
-  color: var(--amber);
-}
-
 .done-note {
   color: var(--green);
 }
@@ -497,10 +485,6 @@ input:focus-visible {
   border-color: rgba(95, 212, 255, 0.34);
 }
 
-.scene-row.locked {
-  opacity: 0.5;
-}
-
 .scene-hit {
   display: grid;
   grid-template-columns: 40px 1fr auto;
@@ -514,10 +498,6 @@ input:focus-visible {
   font: inherit;
   text-align: left;
   cursor: pointer;
-}
-
-.scene-row.locked .scene-hit {
-  cursor: not-allowed;
 }
 
 .scene-index {

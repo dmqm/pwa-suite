@@ -17,7 +17,6 @@ import {
   chapterStats,
   completedSceneCount,
   isChapterComplete,
-  isChapterUnlocked,
   resumeTarget,
   totalPoints,
   unlockedCodexIds,
@@ -216,18 +215,13 @@ export function createUI({ store }) {
   }
 
   function renderChapterCard(chapter, index, scenes) {
-    const unlockedFlag = isChapterUnlocked(index, CHAPTERS, scenes);
     const stats = chapterStats(chapter, scenes);
     const complete = isChapterComplete(chapter, scenes);
     const pct = percent(stats.completed, stats.total);
-    const status = !unlockedFlag ? 'locked' : complete ? 'done' : 'current';
-    const action = unlockedFlag
-      ? `data-action="open-chapter" data-chapter="${chapter.id}"`
-      : `data-action="locked-chapter"`;
 
     return `
-      <li class="chapter-card ${status}">
-        <button type="button" class="chapter-hit" ${action}>
+      <li class="chapter-card ${complete ? 'done' : ''}">
+        <button type="button" class="chapter-hit" data-action="open-chapter" data-chapter="${chapter.id}">
           <span class="chapter-node"><i>${chapterLabel(index)}</i></span>
           <span class="chapter-body">
             <span class="chapter-top">
@@ -240,11 +234,9 @@ export function createUI({ store }) {
               <span>${stats.completed}/${stats.total} 场景</span>
               <span>${stats.codex} 档案</span>
               ${
-                !unlockedFlag
-                  ? `<span class="lock-note">完成上一章后解锁</span>`
-                  : complete
-                    ? `<span class="done-note">已完成</span>`
-                    : `<span>${pct}%</span>`
+                complete
+                  ? `<span class="done-note">已完成</span>`
+                  : `<span>${pct}%</span>`
               }
             </span>
           </span>
@@ -261,8 +253,6 @@ export function createUI({ store }) {
     const index = CHAPTERS.indexOf(chapter);
     const state = store.get();
     const scenes = state.scenes;
-
-    if (!isChapterUnlocked(index, CHAPTERS, scenes)) return renderLockedChapter(chapter);
 
     const stats = chapterStats(chapter, scenes);
     const complete = isChapterComplete(chapter, scenes);
@@ -286,7 +276,7 @@ export function createUI({ store }) {
         </header>
 
         <ol class="scene-list">
-          ${chapter.scenes.map((scene, sceneIndex) => renderSceneRow(chapter, scene, sceneIndex, scenes)).join('')}
+          ${chapter.scenes.map((scene, sceneIndex) => renderSceneRow(scene, sceneIndex, scenes)).join('')}
         </ol>
 
         ${renderChapterReview(chapter, scenes)}
@@ -357,19 +347,14 @@ export function createUI({ store }) {
     `;
   }
 
-  function renderSceneRow(chapter, scene, sceneIndex, scenes) {
+  function renderSceneRow(scene, sceneIndex, scenes) {
     const done = Boolean(scenes[scene.id]);
-    const reached =
-      done || chapter.scenes.slice(0, sceneIndex).every((item) => Boolean(scenes[item.id]));
-    const status = done ? 'done' : reached ? 'current' : 'locked';
-    const action = reached
-      ? `data-action="open-scene" data-scene="${scene.id}"`
-      : `data-action="locked-scene"`;
-    const note = done ? '已完成' : reached ? (sceneIndex === 0 ? '开始' : '继续') : '未解锁';
+    const status = done ? 'done' : 'open';
+    const note = done ? '已完成' : '进入';
 
     return `
       <li class="scene-row ${status}">
-        <button type="button" class="scene-hit" ${action}>
+        <button type="button" class="scene-hit" data-action="open-scene" data-scene="${scene.id}">
           <span class="scene-index">${String(sceneIndex + 1).padStart(2, '0')}</span>
           <span class="scene-row-body">
             <strong>${escapeHtml(scene.title)}</strong>
@@ -409,23 +394,14 @@ export function createUI({ store }) {
     const scene = SCENES_BY_ID.get(sceneId);
     if (!scene) return renderNotFound();
     const chapter = CHAPTERS_BY_ID.get(scene.chapterId);
-    const chapterIndex = CHAPTERS.indexOf(chapter);
     const state = store.get();
-
-    if (!isChapterUnlocked(chapterIndex, CHAPTERS, state.scenes)) return renderLockedChapter(chapter);
-
-    const reached =
-      Boolean(state.scenes[scene.id]) ||
-      chapter.scenes.slice(0, scene.index).every((item) => Boolean(state.scenes[item.id]));
-    if (!reached) return renderLockedScene(scene);
 
     const record = state.scenes[scene.id] || null;
     const dots = chapter.scenes
-      .map((item, itemIndex) => {
+      .map((item) => {
         const done = Boolean(state.scenes[item.id]);
         const active = item.id === scene.id;
-        const open = done || chapter.scenes.slice(0, itemIndex).every((prev) => Boolean(state.scenes[prev.id]));
-        return `<span class="dot ${done ? 'done' : active ? 'active' : open ? 'open' : ''}" aria-hidden="true"></span>`;
+        return `<span class="dot ${done ? 'done' : active ? 'active' : 'open'}" aria-hidden="true"></span>`;
       })
       .join('');
 
@@ -971,7 +947,7 @@ export function createUI({ store }) {
         <section class="about-block">
           <h2>怎么玩</h2>
           <ul>
-            <li>从序章开始，按顺序解锁八个章节；每章由 5–9 个场景组成，共 50 个场景。</li>
+            <li>八个章节与章节内场景均可自由进入；每章由 5–9 个场景组成，共 50 个场景。</li>
             <li>每个场景有一次交互：单选、文本填空、数值输入、排序、多选或配对。答错会给出提示，可以继续重试。</li>
             <li>每场景有 2–3 个可点击的「场景观察」，补充叙事并可能解锁隐藏档案。</li>
             <li>首次完成场景得 100 观测值，首次即答对额外 +50；重玩可以回顾剧情，但不会重复计分。</li>
@@ -1033,58 +1009,17 @@ export function createUI({ store }) {
     `;
   }
 
-  function renderLockedChapter(chapter) {
-    return `
-      <section class="view view-empty">
-        <p class="eyebrow">未解锁</p>
-        <h1>${escapeHtml(chapter ? chapter.name : '该章节')}</h1>
-        <p class="chapter-intro">先完成上一章的全部场景，时间线才会打开这一页。</p>
-        <a class="btn btn-primary" href="#/">回到时间线</a>
-      </section>
-    `;
-  }
-
-  function renderLockedScene(scene) {
-    return `
-      <section class="view view-empty">
-        <p class="eyebrow">未解锁</p>
-        <h1>${escapeHtml(scene.title)}</h1>
-        <p class="chapter-intro">先完成本章前一个场景，再回到这里。</p>
-        <a class="btn btn-primary" href="#/chapter/${scene.chapterId}">返回章节</a>
-      </section>
-    `;
-  }
-
   // ---------- 交互 ----------
 
   function openChapter(chapterId) {
     const chapter = CHAPTERS_BY_ID.get(chapterId);
     if (!chapter) return;
-    const index = CHAPTERS.indexOf(chapter);
-    if (!isChapterUnlocked(index, CHAPTERS, store.get().scenes)) {
-      toast('该章节尚未解锁');
-      return;
-    }
     go(`#/chapter/${chapter.id}`);
   }
 
   function openScene(sceneId) {
     const scene = SCENES_BY_ID.get(sceneId);
     if (!scene) return;
-    const chapter = CHAPTERS_BY_ID.get(scene.chapterId);
-    const index = CHAPTERS.indexOf(chapter);
-    const scenes = store.get().scenes;
-    if (!isChapterUnlocked(index, CHAPTERS, scenes)) {
-      toast('该章节尚未解锁');
-      return;
-    }
-    const reached =
-      Boolean(scenes[scene.id]) ||
-      chapter.scenes.slice(0, scene.index).every((item) => Boolean(scenes[item.id]));
-    if (!reached) {
-      toast('先完成前一个场景');
-      return;
-    }
     go(`#/scene/${scene.id}`);
   }
 
@@ -1167,12 +1102,6 @@ export function createUI({ store }) {
         break;
       case 'open-scene':
         openScene(target.dataset.scene);
-        break;
-      case 'locked-chapter':
-        toast('完成上一章后解锁');
-        break;
-      case 'locked-scene':
-        toast('先完成前一个场景');
         break;
       case 'observe': {
         const scene = SCENES_BY_ID.get(target.dataset.scene);

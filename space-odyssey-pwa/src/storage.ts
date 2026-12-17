@@ -19,8 +19,6 @@ export interface MissionBest {
 }
 
 export interface Progress {
-  /** 已解锁关卡数 1..关卡总数 */
-  unlocked: number;
   best: Partial<Record<MissionId, MissionBest>>;
   /** 每关已获得的挑战勋章；只保存已获得项 */
   medals: Partial<Record<MissionId, ChallengeId[]>>;
@@ -38,9 +36,8 @@ export interface StorageLike {
   setItem(key: string, value: string): void;
 }
 
-/** 合法关卡集合与解锁上限跟随关卡注册表，新增关卡无需改这里 */
+/** 合法关卡集合跟随关卡注册表，新增关卡无需改这里 */
 const MISSION_IDS: MissionId[] = MISSIONS.map((mission) => mission.id);
-const MAX_UNLOCKED = Math.max(1, MISSIONS.length);
 const CHALLENGE_IDS: ChallengeId[] = ['precision', 'decisive', 'special'];
 const QUALITY_VALUES: QualityPref[] = ['auto', 'high', 'low'];
 
@@ -51,7 +48,7 @@ function starsFor(score: number, thresholds: [number, number]): number {
 }
 
 export function defaultProgress(): Progress {
-  return { unlocked: 1, best: {}, medals: {}, updatedAt: 0 };
+  return { best: {}, medals: {}, updatedAt: 0 };
 }
 
 export function defaultSettings(): Settings {
@@ -105,15 +102,8 @@ export function decodeProgress(text: string | null | undefined): Progress {
   }
   if (!isRecord(parsed)) return defaultProgress();
 
-  const { unlocked, best, medals, updatedAt } = parsed;
-  if (
-    !isFiniteNumber(unlocked) ||
-    !Number.isInteger(unlocked) ||
-    unlocked < 1 ||
-    unlocked > MAX_UNLOCKED
-  ) {
-    return defaultProgress();
-  }
+  // 旧版存档的 unlocked 字段直接忽略：全部关卡默认可选
+  const { best, medals, updatedAt } = parsed;
   if (!isRecord(best)) return defaultProgress();
   if (!isFiniteNumber(updatedAt) || updatedAt < 0) return defaultProgress();
   const decodedMedals = medals === undefined ? {} : decodeMedals(medals);
@@ -132,17 +122,7 @@ export function decodeProgress(text: string | null | undefined): Progress {
     decodedBest[key as MissionId] = entry;
   }
 
-  // 跨字段一致性：有最佳记录的关卡必须已解锁；解锁数不得超过「已通关数 + 1」
-  let completed = 0;
-  for (const key of Object.keys(decodedBest) as MissionId[]) {
-    const mission = MISSIONS.find((m) => m.id === key);
-    if (!mission) return defaultProgress();
-    if (mission.order > unlocked) return defaultProgress();
-    completed = Math.max(completed, mission.order);
-  }
-  if (unlocked > Math.min(MAX_UNLOCKED, completed + 1)) return defaultProgress();
-
-  return { unlocked, best: decodedBest, medals: decodedMedals, updatedAt };
+  return { best: decodedBest, medals: decodedMedals, updatedAt };
 }
 
 export function decodeSettings(text: string | null | undefined): Settings {
@@ -224,19 +204,17 @@ export function saveSettings(settings: Settings, storage?: StorageLike | null): 
   }
 }
 
-/** 通关后写入：解锁下一关（最多到最后一关）、刷新最佳分与星级 */
+/** 通关后写入：刷新最佳分与星级、累积勋章 */
 export function recordMissionResult(
   progress: Progress,
   result: {
     missionId: MissionId;
-    order: number;
     score: number;
     stars: number;
     at: number;
     medals?: ChallengeId[];
   }
 ): Progress {
-  const unlocked = Math.max(progress.unlocked, Math.min(MAX_UNLOCKED, result.order + 1));
   const prev = progress.best[result.missionId];
   const stars = Math.min(3, Math.max(1, Math.round(result.stars)));
   const score = Math.min(100, Math.max(0, Math.round(result.score)));
@@ -253,9 +231,5 @@ export function recordMissionResult(
     }
     medals[result.missionId] = [...earned];
   }
-  return { unlocked, best, medals, updatedAt: result.at };
-}
-
-export function isUnlocked(progress: Progress, order: number): boolean {
-  return order <= progress.unlocked;
+  return { best, medals, updatedAt: result.at };
 }

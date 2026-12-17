@@ -666,10 +666,6 @@ button.btn.ghost {
   white-space: nowrap;
 }
 
-.mission-meta .locked {
-  color: var(--ink-faint);
-}
-
 .stars {
   letter-spacing: 1px;
 }
