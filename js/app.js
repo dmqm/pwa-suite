@@ -101,8 +101,8 @@ function createTile(app) {
   link.href = app.url;
   link.dataset.appId = app.id;
   link.style.setProperty('--app-color', app.color);
-  link.setAttribute('aria-label', `${app.name}，${app.subtitle}`);
-  link.title = `${app.name} · ${app.subtitle}`;
+  link.setAttribute('aria-label', app.name);
+  link.title = app.name;
 
   const name = document.createElement('span');
   name.className = 'app-tile-name';
