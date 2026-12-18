@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="应用中心" />
-  <meta name="description" content="聚合小日常、收纳簿、图像工坊等本地 PWA 应用的一站式入口" />
+  <meta name="description" content="聚合生活簿、小日常、收纳簿等本地 PWA 应用的一站式入口" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
@@ -38,11 +38,23 @@
         <div class="brand">
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 48 48" width="36" height="36" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect width="48" height="48" rx="10.5" fill="#171D24" />
-              <rect x="8.8" y="8.8" width="14" height="14" rx="3.7" fill="#34C759" />
-              <rect x="25.2" y="8.8" width="14" height="14" rx="3.7" fill="#007AFF" />
-              <rect x="8.8" y="25.2" width="14" height="14" rx="3.7" fill="#E07A5F" />
-              <rect x="25.2" y="25.2" width="14" height="14" rx="3.7" fill="#F59E0B" />
+              <defs>
+                <linearGradient id="brandBg" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#5B93FF" />
+                  <stop offset="0.55" stop-color="#3E63F2" />
+                  <stop offset="1" stop-color="#342CC8" />
+                </linearGradient>
+              </defs>
+              <rect width="48" height="48" rx="10.8" fill="url(#brandBg)" />
+              <rect x="6.8" y="6.8" width="10.2" height="10.2" rx="2.5" fill="#47D174" />
+              <rect x="18.9" y="6.8" width="10.2" height="10.2" rx="2.5" fill="#33B4F5" />
+              <rect x="31" y="6.8" width="10.2" height="10.2" rx="2.5" fill="#956EF9" />
+              <rect x="6.8" y="18.9" width="10.2" height="10.2" rx="2.5" fill="#F9AE2C" />
+              <rect x="18.9" y="18.9" width="10.2" height="10.2" rx="2.5" fill="#F56767" />
+              <rect x="31" y="18.9" width="10.2" height="10.2" rx="2.5" fill="#2CC1B4" />
+              <rect x="6.8" y="31" width="10.2" height="10.2" rx="2.5" fill="#EC5DA9" />
+              <rect x="18.9" y="31" width="10.2" height="10.2" rx="2.5" fill="#93CF24" />
+              <rect x="31" y="31" width="10.2" height="10.2" rx="2.5" fill="#F58A37" />
             </svg>
           </span>
           <div class="brand-copy">

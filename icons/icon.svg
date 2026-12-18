@@ -1,30 +1,86 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="应用中心">
   <defs>
-    <linearGradient id="plateG" x1="0" y1="0" x2="0" y2="512" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#232B33"/>
-      <stop offset="1" stop-color="#0D1116"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5B93FF"/>
+      <stop offset="0.55" stop-color="#3E63F2"/>
+      <stop offset="1" stop-color="#342CC8"/>
     </linearGradient>
-    <linearGradient id="sheenG" x1="0" y1="0" x2="0" y2="300" gradientUnits="userSpaceOnUse">
+    <radialGradient id="glow" cx="0.16" cy="0.1" r="0.8">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shade" cx="0.86" cy="0.94" r="0.72">
+      <stop offset="0" stop-color="#0A1264" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#0A1264" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#78EE9B"/><stop offset="1" stop-color="#16A54C"/>
+    </linearGradient>
+    <linearGradient id="gS" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#68D0FF"/><stop offset="1" stop-color="#0C96E6"/>
+    </linearGradient>
+    <linearGradient id="gV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#BBA7FF"/><stop offset="1" stop-color="#7A46F5"/>
+    </linearGradient>
+    <linearGradient id="gA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFDA6E"/><stop offset="1" stop-color="#F28F00"/>
+    </linearGradient>
+    <linearGradient id="gC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFA486"/><stop offset="1" stop-color="#EF435C"/>
+    </linearGradient>
+    <linearGradient id="gT" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6FEBDA"/><stop offset="1" stop-color="#0C9C90"/>
+    </linearGradient>
+    <linearGradient id="gP" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F9A8D6"/><stop offset="1" stop-color="#DD3590"/>
+    </linearGradient>
+    <linearGradient id="gL" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#CAF468"/><stop offset="1" stop-color="#63AD0A"/>
+    </linearGradient>
+    <linearGradient id="gO" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFB873"/><stop offset="1" stop-color="#EA641A"/>
+    </linearGradient>
+    <linearGradient id="tileSheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.36"/>
+      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="topSheen" x1="0" y1="0" x2="0" y2="256" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.10"/>
       <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
     </linearGradient>
-    <clipPath id="roundG"><rect width="512" height="512" rx="112"/></clipPath>
+    <filter id="tileShadow" x="-30%" y="-30%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="7" stdDeviation="8" flood-color="#0A1466" flood-opacity="0.34"/>
+    </filter>
+    <clipPath id="round"><rect width="512" height="512" rx="116"/></clipPath>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#plateG)"/>
-  <g clip-path="url(#roundG)">
-    <rect width="512" height="256" fill="url(#sheenG)"/>
+
+  <g clip-path="url(#round)">
+    <rect width="512" height="512" fill="url(#bg)"/>
+    <rect width="512" height="512" fill="url(#glow)"/>
+    <rect width="512" height="512" fill="url(#shade)"/>
+
+    <g filter="url(#tileShadow)">
+      <rect x="65" y="65" width="114" height="114" rx="28" fill="url(#gG)"/>
+      <rect x="199" y="65" width="114" height="114" rx="28" fill="url(#gS)"/>
+      <rect x="333" y="65" width="114" height="114" rx="28" fill="url(#gV)"/>
+      <rect x="65" y="199" width="114" height="114" rx="28" fill="url(#gA)"/>
+      <rect x="199" y="199" width="114" height="114" rx="28" fill="url(#gC)"/>
+      <rect x="333" y="199" width="114" height="114" rx="28" fill="url(#gT)"/>
+      <rect x="65" y="333" width="114" height="114" rx="28" fill="url(#gP)"/>
+      <rect x="199" y="333" width="114" height="114" rx="28" fill="url(#gL)"/>
+      <rect x="333" y="333" width="114" height="114" rx="28" fill="url(#gO)"/>
+    </g>
+    <g>
+      <rect x="65" y="65" width="114" height="114" rx="28" fill="url(#tileSheen)"/>
+      <rect x="199" y="65" width="114" height="114" rx="28" fill="url(#tileSheen)"/>
+      <rect x="333" y="65" width="114" height="114" rx="28" fill="url(#tileSheen)"/>
+      <rect x="65" y="199" width="114" height="114" rx="28" fill="url(#tileSheen)"/>
+      <rect x="199" y="199" width="114" height="114" rx="28" fill="url(#tileSheen)"/>
+      <rect x="333" y="199" width="114" height="114" rx="28" fill="url(#tileSheen)"/>
+      <rect x="65" y="333" width="114" height="114" rx="28" fill="url(#tileSheen)"/>
+      <rect x="199" y="333" width="114" height="114" rx="28" fill="url(#tileSheen)"/>
+      <rect x="333" y="333" width="114" height="114" rx="28" fill="url(#tileSheen)"/>
+    </g>
+    <rect width="512" height="256" fill="url(#topSheen)"/>
   </g>
-  
-  <circle cx="256" cy="256" r="186" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="8" stroke-dasharray="1 26" stroke-linecap="round"/>
-  <circle cx="442" cy="256" r="15" fill="#34C759"/>
-  <circle cx="349" cy="417" r="15" fill="#007AFF"/>
-  <circle cx="163" cy="417" r="15" fill="#E07A5F"/>
-  <circle cx="70" cy="256" r="15" fill="#F59E0B"/>
-  <circle cx="163" cy="95" r="15" fill="#6366F1"/>
-  <circle cx="349" cy="95" r="15" fill="#2E8B57"/>
-  <rect x="168" y="168" width="176" height="176" rx="44" fill="#FFFFFF"/>
-  <rect x="188" y="188" width="64" height="64" rx="16" fill="#34C759"/>
-  <rect x="260" y="188" width="64" height="64" rx="16" fill="#007AFF"/>
-  <rect x="188" y="260" width="64" height="64" rx="16" fill="#E07A5F"/>
-  <rect x="260" y="260" width="64" height="64" rx="16" fill="#F59E0B"/>
 </svg>

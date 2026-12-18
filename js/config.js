@@ -10,6 +10,17 @@
  */
 export const APPS = [
   {
+    id: 'life-log',
+    name: '生活簿',
+    subtitle: '个人记录与收藏',
+    description: '日记 · 物品 · 影音 · 健康',
+    url: './life-log-pwa/',
+    color: '#2F5D50',
+    icon: './icons/apps/life-log.svg',
+    emoji: '📒',
+    tags: ['生活', '日记', '收纳', '影音', '健康', '记录']
+  },
+  {
     id: 'habit-tracker',
     name: '小日常',
     subtitle: '习惯追踪',
@@ -30,17 +41,6 @@ export const APPS = [
     icon: './icons/apps/my-things.svg',
     emoji: '📦',
     tags: ['收纳', '清单']
-  },
-  {
-    id: 'image-hub',
-    name: '图像工坊',
-    subtitle: '图像处理与创作',
-    description: '搜图生图 · 表情包 · 滤镜涂鸦',
-    url: './image-hub-pwa/',
-    color: '#6366F1',
-    icon: './icons/apps/image-hub.svg',
-    emoji: '🖼️',
-    tags: ['图像', '创意']
   },
   {
     id: 'diary',
