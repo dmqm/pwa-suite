@@ -19,7 +19,7 @@ build_app() {
 }
 
 build_app "habit-tracker-pwa"
-build_app "image-hub-pwa"
+build_app "life-log-pwa"
 build_app "my-things-pwa"
 build_app "diary-pwa"
 build_app "animal-match-pwa"

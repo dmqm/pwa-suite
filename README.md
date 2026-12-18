@@ -9,9 +9,9 @@
 | 入口 | 地址 |
 |------|------|
 | **应用中心（门户）** | https://dmqm.github.io/pwa-suite/ |
+| 生活簿 | https://dmqm.github.io/pwa-suite/life-log-pwa/ |
 | 小日常 | https://dmqm.github.io/pwa-suite/habit-tracker-pwa/ |
 | 收纳簿 | https://dmqm.github.io/pwa-suite/my-things-pwa/ |
-| 图像工坊 | https://dmqm.github.io/pwa-suite/image-hub-pwa/ |
 | 一页日记 | https://dmqm.github.io/pwa-suite/diary-pwa/ |
 | 喵汪消消乐 | https://dmqm.github.io/pwa-suite/animal-match-pwa/ |
 | 山河集章 | https://dmqm.github.io/pwa-suite/travel-spots-pwa/ |
@@ -24,9 +24,9 @@
 
 | 应用 | 目录 | 说明 |
 |------|------|------|
+| 生活簿 | `life-log-pwa/` | 统一记录与收藏入口，首批并入日记、收纳、影音、健康四个模块；与旧应用共享本地数据库 |
 | 小日常 | `habit-tracker-pwa/` | 习惯追踪（保留较新版本，含热力图、加密备份） |
 | 收纳簿 | `my-things-pwa/` | 物品收纳与保质期管理 |
-| 图像工坊 | `image-hub-pwa/` | 搜图、AI 生图、图像处理 |
 | 一页日记 | `diary-pwa/` | 本地优先的私人日记（心情天气、标签检索、图片、备份） |
 | 喵汪消消乐 | `animal-match-pwa/` | 猫狗主题交换式三消（无尽关卡、主题切换、离线可玩） |
 | 山河集章 | `travel-spots-pwa/` | 全国 5A 景区收集打卡（省份进度、成就徽章、JSON 备份、离线可玩） |
@@ -59,8 +59,8 @@ pwa-suite/
 │   └── icons/              # 门户图标：icon.svg + icon-maskable.svg
 │       └── apps/           # 10 个应用的 96×96 SVG 图标
 ├── scripts/build-site.sh   # 统一构建脚本
+├── life-log-pwa/           # 生活簿：统一外壳与四模块
 ├── habit-tracker-pwa/      # 子应用源码
-├── image-hub-pwa/
 ├── my-things-pwa/
 ├── diary-pwa/
 ├── animal-match-pwa/
@@ -88,7 +88,7 @@ python -m http.server 8000 --directory portal
 
 ```bash
 npm run dev:habit    # 小日常 → :5173
-npm run dev:image    # 图像工坊 → :5173
+npm run dev:life     # 生活簿 → :5173
 npm run dev:things   # 收纳簿 → :5173
 npm run dev:diary    # 一页日记 → :5173
 npm run dev:animal   # 喵汪消消乐 → :5173
@@ -120,8 +120,9 @@ npm run build
 |--------|--------|
 | `dmqm.github.io/habit-tracker-pwa/` | `dmqm.github.io/pwa-suite/habit-tracker-pwa/` |
 | `dmqm.github.io/my-things-pwa/` | `dmqm.github.io/pwa-suite/my-things-pwa/` |
-| `dmqm.github.io/image-hub-pwa/` | `dmqm.github.io/pwa-suite/image-hub-pwa/` |
 | `dmqm.github.io/everyday-habit-pwa/` | 已弃用，请使用 `habit-tracker-pwa` |
+
+> 图像工坊（`image-hub-pwa`）已下线并从门户与构建中移除，源码保留在 Git 历史中；其旧地址不再提供。原生活簿四个模块的旧应用在并行验证期继续保留。
 
 各应用数据存储在浏览器本地，迁移仓库**不会**自动迁移用户数据；可通过各应用内的 JSON 导出/导入功能迁移。
 

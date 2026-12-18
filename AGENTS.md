@@ -8,7 +8,7 @@
 
 - **需求先行**：用户可观察行为、数据模型/备份格式、缓存/离线/部署策略、门户联动或应用增删，必须先建立并校验 OpenSpec 变更；纯文档修正、无行为变化的内部重构，以及恢复既有规格的 bug 修复可豁免。
 - **规格即事实**：`openspec/specs/` 是当前行为的主规格；`openspec/changes/` 只放未完成变更。完成后必须归档变更、同步主规格，并确保 `openspec validate --all --strict` 通过且 `openspec list` 无遗留已完成变更。
-- **规格覆盖**：门户由 `app-center-portal` 覆盖；10 个子应用分别由 `personal-habit-tracker`、`personal-things-inventory`、`image-hub-*`、`personal-diary`、`animal-match-game`、`travel-spot-*`、`space-odyssey-game`、`personal-video-log`、`personal-health-*`、`three-body-explorer-*` 覆盖。
+- **规格覆盖**：门户由 `app-center-portal` 覆盖；10 个子应用分别由 `life-log-app`、`personal-habit-tracker`、`personal-things-inventory`、`personal-diary`、`animal-match-game`、`travel-spot-*`、`space-odyssey-game`、`personal-video-log`、`personal-health-*`、`three-body-explorer-*` 覆盖。
 - **验证方式**：本仓库没有测试套件。每次代码改动必须执行受影响应用的构建 + 可用 lint/`verify:*` + 390×844 与 1440×1200 浏览器手工冒烟；涉及离线、缓存、数据或备份时还必须做对应专项验证（详见 `DEVELOPMENT.md`）。
 - **收尾同步**：功能/命令/存储/离线变化更新对应 README；流程或横切规则变化更新本文件与 `DEVELOPMENT.md`；不提交 `dist/`、`_site/`、`node_modules/`。
 
@@ -27,8 +27,8 @@
 | `portal/js/config.js` | **门户的应用清单**，卡片唯一数据源 | — |
 | `scripts/build-site.sh` | 全量构建：逐个子应用 `npm ci && npm run build`，产物汇总到 `_site/` | bash |
 | `habit-tracker-pwa/` | 小日常；**单文件构建**（`vite-plugin-singlefile`） | Vite 5 + 原生 JS |
+| `life-log-pwa/` | 生活簿；统一外壳承载日记、收纳、影音、健康四模块，与旧应用共享本地数据库 | React 19 + TS + Vite 8 + Dexie |
 | `my-things-pwa/` | 收纳簿；构建含 `tsc -b` 类型检查 | React 19 + TS + Vite 8 + Dexie |
-| `image-hub-pwa/` | 图像工坊（`image-hub-pwa`） | React 19 + TS + Vite 8 |
 | `diary-pwa/` | 一页日记 | React 19 + TS + Vite 8 + Dexie |
 | `animal-match-pwa/` | 喵汪消消乐；猫狗主题三消，**单文件构建**（`vite-plugin-singlefile`） | Vite 5 + 原生 JS |
 | `travel-spots-pwa/` | 山河集章；5A 打卡，**单文件构建** | Vite 5 + 原生 JS |
@@ -42,7 +42,7 @@
 ```bash
 # 单应用开发（端口都默认 5173，同一时刻只能起一个）
 npm run dev:habit     # → habit-tracker-pwa
-npm run dev:image     # → image-hub-pwa
+npm run dev:life      # → life-log-pwa
 npm run dev:things    # → my-things-pwa
 npm run dev:animal    # → animal-match-pwa
 npm run dev:space     # → space-odyssey-pwa
@@ -50,9 +50,9 @@ npm run dev:video     # → video-log-pwa
 npm run dev:health    # → health-log-pwa
 npm run dev:three-body # → three-body-pwa
 
-# 单应用构建（推荐用于验证；my-things / image-hub / space-odyssey / video-log / health-log 会用 tsc -b 做类型检查）
+# 单应用构建（推荐用于验证；life-log / my-things / space-odyssey / video-log / health-log 会用 tsc -b 做类型检查）
+npm --prefix life-log-pwa run build
 npm --prefix my-things-pwa run build
-npm --prefix image-hub-pwa run build
 npm --prefix habit-tracker-pwa run build
 npm --prefix animal-match-pwa run build
 npm --prefix space-odyssey-pwa run build
@@ -60,9 +60,9 @@ npm --prefix video-log-pwa run build
 npm --prefix health-log-pwa run build
 npm --prefix three-body-pwa run build
 
-# lint 存在于 my-things / image-hub / diary / video-log / health-log（space-odyssey 的 `lint` 脚本就是 `tsc -b`）
+# lint 存在于 life-log / my-things / diary / video-log / health-log（space-odyssey 的 `lint` 脚本就是 `tsc -b`）
+npm --prefix life-log-pwa run lint
 npm --prefix my-things-pwa run lint
-npm --prefix image-hub-pwa run lint
 npm --prefix diary-pwa run lint
 npm --prefix video-log-pwa run lint
 npm --prefix health-log-pwa run lint
@@ -80,7 +80,7 @@ python -m http.server 8000 --directory portal   # 打开 http://localhost:8000/
 ## 部署（GitHub Pages）
 
 - `.github/workflows/deploy.yml`：push 到 `main` → Node 20 构建 → `peaceiris/actions-gh-pages` 把 `_site/` 推到 `gh-pages` 分支。站点从 `gh-pages` 分支的根目录服务。
-- **相对路径 `base: './'` 是承重的**：所有子应用都靠它才能在 `/pwa-suite/<app>/` 子目录下工作。不要改成绝对 `/`。（`image-hub-pwa` 用 `NODE_ENV` 判断，dev 时才是 `/`。）
+- **相对路径 `base: './'` 是承重的**：所有子应用都靠它才能在 `/pwa-suite/<app>/` 子目录下工作。不要改成绝对 `/`。
 - 每个子应用的 `dist` 被复制成 `_site/<目录名>/`，所以门户里 `portal/js/config.js` 的 `url` 是 `./<目录名>/`。
 
 ## 增删子应用时要同步改的地方
