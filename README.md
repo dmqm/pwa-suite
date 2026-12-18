@@ -45,7 +45,7 @@
 - 页头「关于」浮层承接离线优先、数据保存在本机、可添加到主屏幕的说明。
 - 应用清单与图标路径的唯一数据源是 `portal/js/config.js`（`icon` / `emoji` / `tags` 字段）；`emoji` 只在 SVG 加载失败时兜底。
 - 应用图标在 `portal/icons/apps/<id>.svg`，统一「应用色圆角底板 + 白色线性符号 + 顶部内高光」。
-- 门户安装图标仍是 SVG（`portal/icons/icon.svg` 为 `any`、`portal/icons/icon-maskable.svg` 为 `maskable`），**不生成 PNG**。
+- 门户安装图标采用「蓝紫满版渐变底 + 3×3 多彩应用磁贴」构图：`portal/icons/icon.svg`、`icon-192.png`、`icon-512.png` 为 `any`，`portal/icons/icon-maskable.svg`（3×3 磁贴按中心 80% 安全区缩放）为 `maskable`，`icon-180.png` 为全出血 Apple Touch Icon。
 - 新增应用：在 `portal/js/config.js` 加条目 → 在 `portal/icons/apps/` 放一个同构 SVG → 在 `portal/sw.js` 的 `PRECACHE` 补一行。
 
 ## 仓库结构
@@ -54,9 +54,9 @@
 pwa-suite/
 ├── portal/                 # 应用中心门户（纯静态，构建时复制到 _site/ 根目录）
 │   ├── index.html          # 应用抽屉：页头、搜索与图标网格
-│   ├── manifest.json / sw.js # 门户 PWA（安装图标仍为 SVG，不生成 PNG）
+│   ├── manifest.json / sw.js # 门户 PWA（安装图标含 SVG 与 PNG）
 │   ├── css/ js/
-│   └── icons/              # 门户图标：icon.svg + icon-maskable.svg
+│   └── icons/              # 门户图标：icon.svg、icon-maskable.svg 与 180/192/512 PNG
 │       └── apps/           # 10 个应用的 96×96 SVG 图标
 ├── scripts/build-site.sh   # 统一构建脚本
 ├── life-log-pwa/           # 生活簿：统一外壳与四模块
