@@ -489,7 +489,13 @@ code {
 
 @media (min-width: 720px) {
   .ll-summary-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+}
+
+@media (max-width: 719px) {
+  .ll-summary-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 
@@ -824,7 +830,9 @@ code {
 .module-diary .sheet-overlay,
 .module-health .sheet-overlay,
 .module-video .sheet-overlay,
-.module-things .modal-overlay {
+.module-things .modal-overlay,
+.module-habit .modal-overlay,
+.module-habit .habit-overlay {
   z-index: 300 !important;
 }
 
@@ -839,7 +847,13 @@ code {
 
 @media (min-width: 720px) {
   .ll-stat-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+}
+
+@media (max-width: 719px) {
+  .ll-stat-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 
@@ -881,6 +895,10 @@ code {
 @media (min-width: 680px) {
   .ll-backup-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ll-backup-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 
@@ -924,6 +942,10 @@ code {
 
 .ll-backup-icon--health {
   background: #2e8b68;
+}
+
+.ll-backup-icon--habit {
+  background: #1f9d74;
 }
 
 .ll-backup-head h3 {

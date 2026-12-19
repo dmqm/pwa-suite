@@ -131,7 +131,7 @@ function scopeCss(source, scope, keyframeNames) {
 }
 
 const modulesRoot = path.resolve(process.argv[2] ?? 'src/modules');
-for (const scope of ['diary', 'things', 'video', 'health']) {
+for (const scope of ['diary', 'things', 'video', 'health', 'habit']) {
   const dir = path.join(modulesRoot, scope);
   const sourcePath = path.join(dir, 'source.css');
   if (!fs.existsSync(sourcePath)) continue;

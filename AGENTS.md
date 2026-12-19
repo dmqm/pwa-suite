@@ -26,8 +26,8 @@
 | `portal/` | 门户（纯静态、零依赖）：`index.html` `css/` `js/` `icons/` `manifest.json` `sw.js`；构建时整体复制到 `_site/` 根 | 原生 ES module |
 | `portal/js/config.js` | **门户的应用清单**，卡片唯一数据源 | — |
 | `scripts/build-site.sh` | 全量构建：逐个子应用 `npm ci && npm run build`，产物汇总到 `_site/` | bash |
-| `habit-tracker-pwa/` | 小日常；**单文件构建**（`vite-plugin-singlefile`） | Vite 5 + 原生 JS |
-| `life-log-pwa/` | 生活簿；统一外壳承载日记、收纳、影音、健康四模块，与旧应用共享本地数据库 | React 19 + TS + Vite 8 + Dexie |
+| `habit-tracker-pwa/` | 小日常；**单文件构建**（`vite-plugin-singlefile`）；已作为「打卡」模块并入生活簿，旧入口并行保留 | Vite 5 + 原生 JS |
+| `life-log-pwa/` | 生活簿；统一外壳承载日记、收纳、影音、健康、打卡（小日常）五模块，与旧应用共享本地数据库与 `localStorage` | React 19 + TS + Vite 8 + Dexie |
 | `my-things-pwa/` | 收纳簿；构建含 `tsc -b` 类型检查 | React 19 + TS + Vite 8 + Dexie |
 | `diary-pwa/` | 一页日记 | React 19 + TS + Vite 8 + Dexie |
 | `animal-match-pwa/` | 喵汪消消乐；猫狗主题三消，**单文件构建**（`vite-plugin-singlefile`） | Vite 5 + 原生 JS |

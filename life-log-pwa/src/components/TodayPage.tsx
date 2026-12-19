@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import {
   Clapperboard,
   HeartPulse,
+  ListChecks,
   NotebookPen,
   PackagePlus,
   PenLine,
@@ -15,6 +16,7 @@ const QUICK_ACTIONS = [
   { href: '#/collection/things?new=1', label: '添物品', icon: PackagePlus },
   { href: '#/collection/video?new=1', label: '加影音', icon: Clapperboard },
   { href: '#/daily/health', label: '记健康', icon: HeartPulse },
+  { href: '#/daily/habit', label: '去打卡', icon: ListChecks },
 ];
 
 export function TodayPage() {
@@ -60,6 +62,15 @@ export function TodayPage() {
       accent: '#2E8B68',
       icon: HeartPulse,
     },
+    {
+      href: '#/daily/habit',
+      label: '打卡',
+      value: snapshot.habit.todayChecked,
+      unit: `/${snapshot.habit.todayTotal} 今日`,
+      meta: `共 ${snapshot.habit.total} 个习惯 · 完成率 ${snapshot.habit.rate}%`,
+      accent: '#1F9D74',
+      icon: ListChecks,
+    },
   ];
 
   return (
@@ -82,7 +93,7 @@ export function TodayPage() {
 
         <div className="ll-hero-copy">
           <h1>今天，留下一点记录</h1>
-          <p>日记、物品、影音与健康都在这本生活簿里，数据只保存在这台设备。</p>
+          <p>日记、健康、打卡、物品与影音都在这本生活簿里，数据只保存在这台设备。</p>
           <div className="ll-quick-actions">
             {QUICK_ACTIONS.map((action) => {
               const Icon = action.icon;
@@ -98,7 +109,7 @@ export function TodayPage() {
       </section>
 
       <div className="ll-section-head">
-        <h2 className="ll-section-title">四个抽屉</h2>
+        <h2 className="ll-section-title">五个抽屉</h2>
         <span className="ll-section-hint">全部保存在本机</span>
       </div>
 
@@ -128,7 +139,7 @@ export function TodayPage() {
 
       <div className="ll-section-head">
         <h2 className="ll-section-title">最近记录</h2>
-        <span className="ll-section-hint">来自四个模块</span>
+        <span className="ll-section-hint">来自五个模块</span>
       </div>
 
       {snapshot.activities.length === 0 ? (

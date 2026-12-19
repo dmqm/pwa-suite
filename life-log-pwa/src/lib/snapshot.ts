@@ -3,9 +3,11 @@ import { db as diaryDb, type DiaryEntry } from '../modules/diary/db/db';
 import { db as thingsDb, type Item } from '../modules/things/db/db';
 import { db as videoDb, STATUS_LABELS, type VideoItem } from '../modules/video/db/db';
 import { db as healthDb, type Measurement, type MetricDef } from '../modules/health/db/db';
+import { getHabitSnapshot, useHabitRevision } from '../modules/habit/lib/store';
+import type { HabitSnapshot } from '../modules/habit/types';
 import { localTodayISO, formatShortDateTime } from './download';
 
-export type ModuleKey = 'diary' | 'things' | 'video' | 'health';
+export type ModuleKey = 'diary' | 'things' | 'video' | 'health' | 'habit';
 
 export interface LifeSnapshot {
   degraded: boolean;
@@ -37,6 +39,7 @@ export interface LifeSnapshot {
     latestText?: string;
     latestStamp?: string;
   };
+  habit: HabitSnapshot;
   activities: ActivityItem[];
 }
 
@@ -54,6 +57,7 @@ const MODULE_META: Record<ModuleKey, { label: string; href: string; dot: string 
   things: { label: '物品', href: '#/collection/things', dot: '#2f6fa8' },
   video: { label: '影音', href: '#/collection/video', dot: '#6d4bba' },
   health: { label: '健康', href: '#/daily/health', dot: '#2e8b68' },
+  habit: { label: '打卡', href: '#/daily/habit', dot: '#1f9d74' },
 };
 
 export function moduleMeta(module: ModuleKey) {
@@ -135,6 +139,15 @@ async function loadSnapshot(): Promise<LifeSnapshot> {
     b.createdAt.localeCompare(a.createdAt),
   )[0];
 
+  let habitSnapshot: HabitSnapshot;
+  try {
+    habitSnapshot = getHabitSnapshot();
+  } catch (error) {
+    degraded = true;
+    console.error('读取打卡本地数据失败:', error);
+    habitSnapshot = EMPTY_HABIT_SNAPSHOT;
+  }
+
   let healthLatestText = '';
   let healthLatestStamp = '';
   if (latestMeasurement && (!latestJournal || latestMeasurement.measuredAt >= latestJournal.createdAt)) {
@@ -190,6 +203,28 @@ async function loadSnapshot(): Promise<LifeSnapshot> {
       stamp: healthLatestStamp,
     });
   }
+  if (habitSnapshot.latestCheckedHabit) {
+    const { habit, date } = habitSnapshot.latestCheckedHabit;
+    activities.push({
+      id: `habit-check-${habit.id}-${date}`,
+      module: 'habit',
+      kind: '打卡',
+      href: '#/daily/habit',
+      detail: `${habit.name} · 累计打卡 ${habitSnapshot.totalChecks} 天`,
+      stamp: date,
+    });
+  } else if (habitSnapshot.latestCreatedHabit) {
+    const habit = habitSnapshot.latestCreatedHabit;
+    activities.push({
+      id: `habit-created-${habit.id}`,
+      module: 'habit',
+      kind: '习惯',
+      href: '#/daily/habit',
+      detail: habit.name,
+      stamp: habit.createdAt,
+    });
+  }
+
   activities.sort((a, b) => {
     if (!a.stamp && !b.stamp) return 0;
     if (!a.stamp) return 1;
@@ -227,6 +262,7 @@ async function loadSnapshot(): Promise<LifeSnapshot> {
       latestText: healthLatestText || undefined,
       latestStamp: healthLatestStamp || undefined,
     },
+    habit: habitSnapshot,
     activities,
   };
 }
@@ -238,21 +274,35 @@ function formatMeasurement(row: Measurement, defs: Map<string, MetricDef>): stri
   return `${def?.name ?? '健康指标'} ${row.value}${pair}${unit} · ${formatShortDateTime(row.measuredAt)}`;
 }
 
+const EMPTY_HABIT_SNAPSHOT: HabitSnapshot = {
+  total: 0,
+  todayTotal: 0,
+  todayChecked: 0,
+  rate: 0,
+  totalChecks: 0,
+};
+
 const EMPTY_SNAPSHOT: LifeSnapshot = {
   degraded: false,
   diary: { total: 0, today: 0, photos: 0 },
   things: { unique: 0, total: 0, expiring: 0, expired: 0 },
   video: { total: 0, watching: 0, want: 0, posters: 0 },
   health: { measurements: 0, measurementsToday: 0, journals: 0, digests: 0 },
+  habit: EMPTY_HABIT_SNAPSHOT,
   activities: [],
 };
 
 export function useLifeSnapshot(): LifeSnapshot {
-  return useLiveQuery(loadSnapshot, [], EMPTY_SNAPSHOT);
+  const habitRevision = useHabitRevision();
+  return useLiveQuery(loadSnapshot, [habitRevision], EMPTY_SNAPSHOT);
 }
 
 export function formatActivityTime(stamp: string | undefined): string {
   if (!stamp) return '最近添加';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(stamp)) {
+    const [, month, day] = stamp.split('-');
+    return `${Number(month)}月${Number(day)}日`;
+  }
   return formatShortDateTime(stamp);
 }
 

@@ -78,7 +78,7 @@ export default function App() {
         <nav className="ll-side-nav">
           <NavLinks active={route.page} tone="side" />
         </nav>
-        <p className="ll-side-note">日记 · 物品 · 影音 · 健康<br />数据只保存在本机</p>
+        <p className="ll-side-note">日记 · 健康 · 打卡<br />物品 · 影音 · 只存本机</p>
       </aside>
 
       <div className="ll-column">

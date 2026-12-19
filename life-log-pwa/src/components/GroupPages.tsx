@@ -1,6 +1,10 @@
 import { lazy, Suspense } from 'react';
-import { HeartPulse, NotebookPen, Package, Clapperboard } from 'lucide-react';
+import { HeartPulse, ListChecks, NotebookPen, Package, Clapperboard } from 'lucide-react';
 import type { CollectionModuleId, DailyModuleId } from '../lib/route';
+
+const HabitModule = lazy(() =>
+  import('../modules/habit/HabitModule').then((module) => ({ default: module.HabitModule })),
+);
 
 const DiaryModule = lazy(() =>
   import('../modules/diary/DiaryModule').then((module) => ({ default: module.DiaryModule })),
@@ -37,7 +41,7 @@ export function DailyPage({
         <p className="ll-eyebrow">日常</p>
         <h1 className="ll-display-title">把每天发生的，写下来</h1>
         <p className="ll-page-desc">
-          日记与健康记录都留在本机浏览器里，无需账号，也不会上传到任何服务器。
+          日记、健康与打卡都留在本机浏览器里，无需账号，也不会上传到任何服务器。
         </p>
       </header>
 
@@ -58,10 +62,24 @@ export function DailyPage({
           <HeartPulse size={15} aria-hidden="true" />
           健康
         </a>
+        <a
+          href="#/daily/habit"
+          className={module === 'habit' ? 'is-active' : ''}
+          aria-current={module === 'habit' ? 'page' : undefined}
+        >
+          <ListChecks size={15} aria-hidden="true" />
+          打卡
+        </a>
       </nav>
 
       <Suspense fallback={<ModuleFallback />}>
-        {module === 'diary' ? <DiaryModule initialCreate={initialCreate} /> : <HealthModule />}
+        {module === 'diary' ? (
+          <DiaryModule initialCreate={initialCreate} />
+        ) : module === 'health' ? (
+          <HealthModule />
+        ) : (
+          <HabitModule />
+        )}
       </Suspense>
     </div>
   );

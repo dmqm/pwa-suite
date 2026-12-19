@@ -1,4 +1,4 @@
-export type DailyModuleId = 'diary' | 'health';
+export type DailyModuleId = 'diary' | 'health' | 'habit';
 export type CollectionModuleId = 'things' | 'video';
 
 export type ShellRoute =
@@ -25,9 +25,11 @@ export function parseHash(hash: string): ShellRoute {
   const create = query.get('new') === '1';
 
   if (segments[0] === 'daily') {
+    const module: DailyModuleId =
+      segments[1] === 'health' ? 'health' : segments[1] === 'habit' ? 'habit' : 'diary';
     return {
       page: 'daily',
-      module: segments[1] === 'health' ? 'health' : 'diary',
+      module,
       create,
     };
   }

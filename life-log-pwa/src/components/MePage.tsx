@@ -4,6 +4,7 @@ import {
   Download,
   HardDrive,
   HeartPulse,
+  ListChecks,
   NotebookPen,
   Package,
   ShieldCheck,
@@ -34,6 +35,14 @@ import {
   validateBackup as validateHealthBackup,
 } from '../modules/health/lib/backup';
 import { db as healthDb } from '../modules/health/db/db';
+import { habitStore, readHabitStorage } from '../modules/habit/lib/store';
+import {
+  buildHabitBackupFile,
+  decryptHabitEnvelope,
+  isHabitBackup,
+  isHabitEncryptedEnvelope,
+  validateHabitBackup,
+} from '../modules/habit/lib/backup';
 
 type Notice = { kind: 'info' | 'error'; text: string } | null;
 
@@ -145,6 +154,26 @@ export function MePage() {
       });
     });
 
+  const exportHabit = () =>
+    run('导出打卡备份失败', async () => {
+      const { state } = readHabitStorage();
+      const password = window.prompt(
+        '可选：输入密码后导出为本地加密备份（密码只在当前设备用于加解密，不会上传）。\n\n留空或取消则导出普通 JSON。',
+      );
+      const file = await buildHabitBackupFile(state, password?.trim() ? password.trim() : undefined);
+      downloadText(
+        `生活簿_打卡备份_${stamp()}${file.encrypted ? '_encrypted' : ''}.json`,
+        'application/json',
+        file.text,
+      );
+      setNotice({
+        kind: 'info',
+        text: file.encrypted
+          ? `已导出加密打卡备份：${state.habits.length} 个习惯`
+          : `已导出 ${state.habits.length} 个习惯的打卡备份`,
+      });
+    });
+
   const handleImport = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     const input = event.target;
@@ -211,6 +240,48 @@ export function MePage() {
         return;
       }
 
+      if (isHabitEncryptedEnvelope(raw)) {
+        const password = window.prompt(
+          '识别为加密的打卡备份，请输入解密密码（全程在本机浏览器内解密）：',
+        );
+        if (password === null) {
+          setNotice({ kind: 'info', text: '已取消导入，现有数据未改动' });
+          return;
+        }
+        if (!password.trim()) throw new Error('密码不能为空');
+        const parsed = await decryptHabitEnvelope(raw, password.trim());
+        const parts = [`${parsed.habits.length} 个习惯`];
+        if (parsed.theme) parts.push(`主题 ${parsed.theme}`);
+        if (parsed.notifications !== undefined) parts.push('通知开关');
+        const confirmed = window.confirm(
+          `识别为打卡备份（已本地解密）：${parts.join('、')}。\n导入会整体替换当前打卡习惯，是否继续？`,
+        );
+        if (!confirmed) {
+          setNotice({ kind: 'info', text: '已取消导入，现有数据未改动' });
+          return;
+        }
+        habitStore.replaceFromBackup(parsed);
+        setNotice({ kind: 'info', text: `打卡导入完成：${parsed.habits.length} 个习惯` });
+        return;
+      }
+
+      if (isHabitBackup(raw)) {
+        const parsed = validateHabitBackup(raw);
+        const parts = [`${parsed.habits.length} 个习惯`];
+        if (parsed.theme) parts.push(`主题 ${parsed.theme}`);
+        if (parsed.notifications !== undefined) parts.push('通知开关');
+        const confirmed = window.confirm(
+          `识别为小日常打卡备份：${parts.join('、')}。\n导入会整体替换当前打卡习惯，是否继续？`,
+        );
+        if (!confirmed) {
+          setNotice({ kind: 'info', text: '已取消导入，现有数据未改动' });
+          return;
+        }
+        habitStore.replaceFromBackup(parsed);
+        setNotice({ kind: 'info', text: `打卡导入完成：${parsed.habits.length} 个习惯` });
+        return;
+      }
+
       if ('items' in raw || 'categories' in raw || 'locations' in raw) {
         const parsed = validateThingsBackup(raw);
         const confirmed = window.confirm(
@@ -240,7 +311,7 @@ export function MePage() {
         <p className="ll-eyebrow">我的</p>
         <h1 className="ll-display-title">这本生活簿，只属于你</h1>
         <p className="ll-page-desc">
-          所有数据都保存在当前浏览器里。换设备或清理站点数据前，请先导出备份。
+          所有数据都保存在当前浏览器里。换设备或清理站点数据前，请先按模块导出备份。
         </p>
       </header>
 
@@ -282,6 +353,16 @@ export function MePage() {
           </span>
           <strong>{snapshot.health.measurements}</strong>
           <span>{snapshot.health.journals} 篇日志 · {snapshot.health.digests} 篇汇总</span>
+        </div>
+        <div className="ll-stat-card">
+          <span className="ll-stat-label">
+            <ListChecks size={15} aria-hidden="true" />
+            打卡
+          </span>
+          <strong>{snapshot.habit.total}</strong>
+          <span>
+            今日打卡 {snapshot.habit.todayChecked}/{snapshot.habit.todayTotal} · 累计 {snapshot.habit.totalChecks} 天
+          </span>
         </div>
       </section>
 
@@ -364,6 +445,24 @@ export function MePage() {
             </button>
           </div>
         </article>
+
+        <article className="ll-backup-card">
+          <div className="ll-backup-head">
+            <span className="ll-backup-icon ll-backup-icon--habit" aria-hidden="true">
+              <ListChecks size={16} />
+            </span>
+            <div>
+              <h3>打卡</h3>
+              <p>{snapshot.habit.total} 个习惯 · 今日 {snapshot.habit.todayChecked}/{snapshot.habit.todayTotal}</p>
+            </div>
+          </div>
+          <div className="ll-backup-actions">
+            <button type="button" className="ll-btn ll-btn--primary" onClick={() => void exportHabit()} disabled={busy}>
+              <Download size={15} aria-hidden="true" />
+              导出 JSON
+            </button>
+          </div>
+        </article>
       </section>
 
       <div className="ll-section-head">
@@ -372,7 +471,7 @@ export function MePage() {
       </div>
       <section className="ll-import-card">
         <p>
-          选择 JSON 文件后会自动识别来源：旧版一页日记（按 ID 合并）、收纳簿（整体替换）、健康簿（整体替换）以及光影簿备份（整体替换）。导入前会先完整校验并让你确认；文件不合法或取消时不会改动现有数据。
+          选择 JSON 文件后会自动识别来源：旧版一页日记（按 ID 合并）、收纳簿（整体替换）、健康簿（整体替换）、光影簿备份（整体替换）以及小日常打卡备份（普通或本地加密，整体替换；加密备份会提示输入密码并在本机解密）。导入前会先完整校验并让你确认；文件不合法、密码错误或取消时不会改动现有数据。
         </p>
         <input
           ref={fileInputRef}
@@ -405,13 +504,13 @@ export function MePage() {
           <HardDrive size={16} aria-hidden="true" />
           <span>
             生活簿继续使用旧应用的四个本地数据库（<code>DiaryDatabase</code>、<code>MyThingsDatabase</code>、
-            <code>VideoLogDatabase</code>、<code>HealthLogDatabase</code>），同源下与旧应用共享同一份数据，不需要手工搬迁。
+            <code>VideoLogDatabase</code>、<code>HealthLogDatabase</code>）与打卡本地存档键 <code>habit_tracker_data</code>，同源下与旧应用共享同一份数据，不需要手工搬迁。
           </span>
         </p>
         <p className="ll-info-row">
           <ShieldCheck size={16} aria-hidden="true" />
           <span>
-            旧应用目前继续保留在门户，可随时打开核对；验证稳定后再从门户移除。移除旧入口不会删除浏览器里的本地数据，健康备份也不会包含 AI API Key。
+            旧应用（含小日常）目前继续保留在门户，可随时打开核对；验证稳定后再从门户移除。移除旧入口不会删除浏览器里的本地数据，健康备份也不会包含 AI API Key，打卡加密备份全程在本机浏览器内加解密。
           </span>
         </p>
       </section>

@@ -24,8 +24,8 @@
 
 | 应用 | 目录 | 说明 |
 |------|------|------|
-| 生活簿 | `life-log-pwa/` | 统一记录与收藏入口，首批并入日记、收纳、影音、健康四个模块；与旧应用共享本地数据库 |
-| 小日常 | `habit-tracker-pwa/` | 习惯追踪（保留较新版本，含热力图、加密备份） |
+| 生活簿 | `life-log-pwa/` | 统一记录与收藏入口，已并入日记、收纳、影音、健康与小日常打卡五个模块；与旧应用共享本地数据库与 `localStorage` 存档 |
+| 小日常 | `habit-tracker-pwa/` | 习惯追踪（保留较新版本，含热力图、加密备份）；已作为「打卡」模块并入生活簿，旧入口并行保留 |
 | 收纳簿 | `my-things-pwa/` | 物品收纳与保质期管理 |
 | 一页日记 | `diary-pwa/` | 本地优先的私人日记（心情天气、标签检索、图片、备份） |
 | 喵汪消消乐 | `animal-match-pwa/` | 猫狗主题交换式三消（无尽关卡、主题切换、离线可玩） |
@@ -59,7 +59,7 @@ pwa-suite/
 │   └── icons/              # 门户图标：icon.svg、icon-maskable.svg 与 180/192/512 PNG
 │       └── apps/           # 10 个应用的 96×96 SVG 图标
 ├── scripts/build-site.sh   # 统一构建脚本
-├── life-log-pwa/           # 生活簿：统一外壳与四模块
+├── life-log-pwa/           # 生活簿：统一外壳与五模块
 ├── habit-tracker-pwa/      # 子应用源码
 ├── my-things-pwa/
 ├── diary-pwa/
@@ -122,7 +122,7 @@ npm run build
 | `dmqm.github.io/my-things-pwa/` | `dmqm.github.io/pwa-suite/my-things-pwa/` |
 | `dmqm.github.io/everyday-habit-pwa/` | 已弃用，请使用 `habit-tracker-pwa` |
 
-> 图像工坊（`image-hub-pwa`）已下线并从门户与构建中移除，源码保留在 Git 历史中；其旧地址不再提供。原生活簿四个模块的旧应用在并行验证期继续保留。
+> 图像工坊（`image-hub-pwa`）已下线并从门户与构建中移除，源码保留在 Git 历史中；其旧地址不再提供。已并入生活簿的旧应用（一页日记、收纳簿、光影簿、健康簿、小日常）在并行验证期继续保留入口；山河集章未并入。
 
 各应用数据存储在浏览器本地，迁移仓库**不会**自动迁移用户数据；可通过各应用内的 JSON 导出/导入功能迁移。
 
