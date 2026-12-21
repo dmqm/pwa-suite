@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import {
   Clapperboard,
   HeartPulse,
@@ -19,9 +19,51 @@ const QUICK_ACTIONS = [
   { href: '#/daily/habit', label: '去打卡', icon: ListChecks },
 ];
 
+function useLocalToday(): Date {
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    let midnightTimer = 0;
+    const scheduleMidnight = () => {
+      const current = new Date();
+      const next = new Date(
+        current.getFullYear(),
+        current.getMonth(),
+        current.getDate() + 1,
+        0,
+        0,
+        1,
+      );
+      midnightTimer = window.setTimeout(() => {
+        setNow(new Date());
+        scheduleMidnight();
+      }, Math.max(1000, next.getTime() - current.getTime()));
+    };
+    const refreshIfDayChanged = () => {
+      const current = new Date();
+      setNow((previous) =>
+        previous.toDateString() === current.toDateString() ? previous : current,
+      );
+    };
+    scheduleMidnight();
+    const interval = window.setInterval(refreshIfDayChanged, 60_000);
+    document.addEventListener('visibilitychange', refreshIfDayChanged);
+    window.addEventListener('focus', refreshIfDayChanged);
+    return () => {
+      window.clearTimeout(midnightTimer);
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', refreshIfDayChanged);
+      window.removeEventListener('focus', refreshIfDayChanged);
+    };
+  }, []);
+
+  return now;
+}
+
 export function TodayPage() {
-  const snapshot = useLifeSnapshot();
-  const now = new Date();
+  const now = useLocalToday();
+  const dayKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+  const snapshot = useLifeSnapshot(dayKey);
   const day = String(now.getDate()).padStart(2, '0');
   const month = `${now.getMonth() + 1}月`;
 
@@ -32,7 +74,7 @@ export function TodayPage() {
       value: snapshot.diary.total,
       unit: '篇',
       meta: `今日 ${snapshot.diary.today} 篇 · 图片 ${snapshot.diary.photos} 张`,
-      accent: '#C45E3F',
+      accent: 'var(--ll-accent-diary)',
       icon: NotebookPen,
     },
     {
@@ -41,7 +83,7 @@ export function TodayPage() {
       value: snapshot.things.total,
       unit: '件',
       meta: `共 ${snapshot.things.unique} 种 · 临期/过期 ${snapshot.things.expiring + snapshot.things.expired}`,
-      accent: '#2F6FA8',
+      accent: 'var(--ll-accent-things)',
       icon: PackagePlus,
     },
     {
@@ -50,25 +92,25 @@ export function TodayPage() {
       value: snapshot.video.total,
       unit: '部',
       meta: `在看 ${snapshot.video.watching} · 想看 ${snapshot.video.want}`,
-      accent: '#6D4BBA',
+      accent: 'var(--ll-accent-video)',
       icon: Clapperboard,
     },
     {
       href: '#/daily/health',
       label: '健康',
       value: snapshot.health.measurementsToday,
-      unit: '条今日测量',
-      meta: `测量 ${snapshot.health.measurements} · 日志 ${snapshot.health.journals}`,
-      accent: '#2E8B68',
+      unit: '条 · 今日',
+      meta: `累计测量 ${snapshot.health.measurements} · 日志 ${snapshot.health.journals}`,
+      accent: 'var(--ll-accent-health)',
       icon: HeartPulse,
     },
     {
       href: '#/daily/habit',
       label: '打卡',
-      value: snapshot.habit.todayChecked,
-      unit: `/${snapshot.habit.todayTotal} 今日`,
+      value: `${snapshot.habit.todayChecked}/${snapshot.habit.todayTotal}`,
+      unit: '今日打卡',
       meta: `共 ${snapshot.habit.total} 个习惯 · 完成率 ${snapshot.habit.rate}%`,
-      accent: '#1F9D74',
+      accent: 'var(--ll-accent-habit)',
       icon: ListChecks,
     },
   ];
@@ -144,7 +186,23 @@ export function TodayPage() {
 
       {snapshot.activities.length === 0 ? (
         <div className="ll-empty">
-          还没有任何记录。从上面挑一个抽屉开始，写一条日记、记一件物品或一部想看的电影都可以。
+          <p className="ll-empty-copy">
+            还没有任何记录。从下面挑一个抽屉开始，写一条日记、记一件物品或加一部影音都可以。
+          </p>
+          <div className="ll-empty-actions">
+            <a className="ll-btn ll-btn--primary" href="#/daily/diary?new=1">
+              <PenLine size={15} aria-hidden="true" />
+              写日记
+            </a>
+            <a className="ll-btn" href="#/collection/things?new=1">
+              <PackagePlus size={15} aria-hidden="true" />
+              添物品
+            </a>
+            <a className="ll-btn" href="#/collection/video?new=1">
+              <Clapperboard size={15} aria-hidden="true" />
+              加影音
+            </a>
+          </div>
         </div>
       ) : (
         <div className="ll-activity-list">

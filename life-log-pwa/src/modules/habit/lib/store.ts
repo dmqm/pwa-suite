@@ -19,7 +19,7 @@ function createEmptyState(): HabitState {
   return {
     habits: [],
     selectedDate: todayString(),
-    theme: 'dark',
+    theme: 'auto',
     notifications: false,
   };
 }
@@ -49,7 +49,7 @@ export function readHabitStorage(): { state: HabitState; exists: boolean; corrup
       state: {
         habits: parsed.habits as Habit[],
         selectedDate: todayString(),
-        theme: isHabitTheme(parsed.theme) ? parsed.theme : 'dark',
+        theme: isHabitTheme(parsed.theme) ? parsed.theme : 'auto',
         notifications: parsed.notifications === true,
       },
       exists: true,
@@ -172,7 +172,7 @@ function createDemoState(): HabitState {
       },
     ],
     selectedDate: today,
-    theme: 'dark',
+    theme: 'auto',
     notifications: false,
   };
 }

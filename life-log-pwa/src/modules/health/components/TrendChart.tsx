@@ -1,3 +1,4 @@
+import { ChartNoAxesColumn } from 'lucide-react';
 import type { ChartPoint } from '../lib/stats';
 import { formatNumber } from '../lib/stats';
 
@@ -35,7 +36,12 @@ function shortDate(ms: number): string {
 export function TrendChart({ series, unit, emptyHint }: TrendChartProps) {
   const allPoints = series.flatMap((item) => item.points);
   if (allPoints.length === 0) {
-    return <div className="chart-empty">{emptyHint ?? '该区间暂无记录'}</div>;
+    return (
+      <div className="chart-empty">
+        <ChartNoAxesColumn size={22} aria-hidden="true" />
+        <span>{emptyHint ?? '该区间暂无记录'}</span>
+      </div>
+    );
   }
 
   const xs = allPoints.map((point) => point.x);

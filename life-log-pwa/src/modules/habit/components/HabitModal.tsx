@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Habit, HabitColor, HabitDraft, HabitTimeOfDay } from '../types';
 import { habitStore } from '../lib/store';
+import { useModalBehavior } from '../../../lib/useModalBehavior';
 import {
   DEFAULT_COLOR,
   DEFAULT_FREQUENCY,
@@ -33,20 +34,14 @@ export function HabitModal({ habit, onClose }: HabitModalProps) {
   );
   const [error, setError] = useState('');
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useModalBehavior<HTMLDivElement>(onClose);
 
   useEffect(() => {
     nameInputRef.current?.focus();
   }, []);
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
-
   const toggleWeekday = (day: number) => {
+    if (error) setError('');
     setFrequency((prev) => {
       if (prev.includes(day)) return prev.filter((item) => item !== day);
       return [...prev, day].sort((a, b) => a - b);
@@ -95,6 +90,8 @@ export function HabitModal({ habit, onClose }: HabitModalProps) {
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="modal-container"
         role="dialog"
         aria-modal="true"

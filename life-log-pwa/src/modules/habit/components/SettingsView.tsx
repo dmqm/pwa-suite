@@ -5,9 +5,9 @@ import { THEME_OPTIONS } from './constants';
 
 function showTestNotification() {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  const title = '小日常通知开启成功！';
+  const title = '打卡提醒通知已开启';
   const options: NotificationOptions = {
-    body: '每天我都会按时提醒您进行习惯打卡哦 🌱',
+    body: '这是一条测试通知；本应用暂不提供定时或周期提醒。',
     icon: './icon.svg',
     tag: 'habit-welcome',
   };
@@ -43,10 +43,16 @@ function showTestNotification() {
 /** 偏好视图：模块外观主题、通知开关与数据说明。 */
 export function SettingsView() {
   const state = useHabitState();
-  const [notice, setNotice] = useState('');
   const supported = typeof window !== 'undefined' && 'Notification' in window;
-  const active =
-    supported && state.notifications && Notification.permission === 'granted';
+  const active = supported && state.notifications && Notification.permission === 'granted';
+  const [notice, setNotice] = useState(() => {
+    if (!state.notifications) return '';
+    if (!supported) return '当前浏览器或环境不支持系统通知，已把打卡提醒重置为关闭。';
+    if (Notification.permission !== 'granted') {
+      return '检测到系统通知权限已失效，已把打卡提醒重置为关闭；如仍需要，请重新开启并授权。';
+    }
+    return '';
+  });
 
   useEffect(() => {
     if (!state.notifications) return;
@@ -112,8 +118,8 @@ export function SettingsView() {
               <span className="settings-item-title">打卡提醒通知</span>
               <span className="settings-item-desc">
                 {supported
-                  ? '开启后申请通知权限，可发送一次测试通知（暂无定时提醒）'
-                  : '您的浏览器/设备不支持推送通知'}
+                  ? '开启后申请通知权限并发送一次测试通知（暂无定时提醒）'
+                  : '当前浏览器或设备不支持推送通知'}
               </span>
             </div>
             <button
@@ -144,6 +150,9 @@ export function SettingsView() {
           <p className="settings-item-desc habit-settings-text">
             备份导出与导入恢复统一在生活簿「我的」页完成。
           </p>
+          <a className="btn-secondary habit-me-link" href="#/me">
+            去「我的」页备份
+          </a>
         </div>
       </div>
     </section>

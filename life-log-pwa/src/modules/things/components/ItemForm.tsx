@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { db, type Item, type Category, type StorageLocation } from '../db/db';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Camera, X } from 'lucide-react';
+import { Camera, Minus, Plus, X } from 'lucide-react';
+import { useModalBehavior } from '../../../lib/useModalBehavior';
 
-const Icons = { Camera, X };
+const Icons = { Camera, Minus, Plus, X };
 
 interface ItemFormProps {
   itemId: number | null; // null if adding new item
@@ -42,6 +43,7 @@ export const ItemForm: React.FC<ItemFormProps> = ({
   
   const [isCompressing, setIsCompressing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useModalBehavior<HTMLDivElement>(onClose);
 
   // Keyboard occlusion prevention: scroll focused element into view on visualViewport resize
   useEffect(() => {
@@ -199,58 +201,55 @@ export const ItemForm: React.FC<ItemFormProps> = ({
 
   return (
     <div className="modal-overlay open" onClick={onClose}>
-      <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={dialogRef}
+        className="modal-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label={itemId === null ? '登记新物品' : '编辑物品'}
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-handle" />
         <div className="modal-header">
           <span className="modal-title">{itemId === null ? '登记新物品' : '编辑物品'}</span>
-          <button 
-            style={{ background: 'none', border: 'none', color: 'var(--accent-color)', fontSize: '16px', fontWeight: '500', cursor: 'pointer' }}
-            onClick={onClose}
-          >
-            取消
+          <button type="button" className="ll-icon-btn" aria-label="关闭" onClick={onClose}>
+            <Icons.X size={18} aria-hidden="true" />
           </button>
         </div>
-        
+
         <form onSubmit={handleSubmit} className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           {/* Photo upload section */}
           <div style={{ alignSelf: 'center', position: 'relative', width: '100px', height: '100px', marginBottom: '10px' }}>
-            <div 
-              style={{ 
-                width: '100%', 
-                height: '100%', 
-                borderRadius: '16px', 
-                backgroundColor: 'var(--bg-tertiary)',
-                border: '2px dashed var(--border-color)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                overflow: 'hidden',
-                cursor: 'pointer'
-              }}
+            <button
+              type="button"
+              className="things-photo-picker"
+              aria-label={photo ? '更换照片' : '添加照片'}
               onClick={() => fileInputRef.current?.click()}
             >
               {photo ? (
-                <img src={photo} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <img src={photo} alt="预览" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               ) : isCompressing ? (
                 <div style={{ fontSize: '12px', color: 'var(--text-tertiary)' }}>压缩中...</div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', color: 'var(--text-tertiary)' }}>
-                  <Icons.Camera size={26} />
+                  <Icons.Camera size={26} aria-hidden="true" />
                   <span style={{ fontSize: '11px', marginTop: '4px' }}>添加照片</span>
                 </div>
               )}
-            </div>
+            </button>
             {photo && (
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={(e) => { e.stopPropagation(); setPhoto(''); }}
-                style={{ 
-                  position: 'absolute', 
-                  top: '-18px', 
-                  right: '-18px', 
-                  width: '44px', 
-                  height: '44px', 
-                  borderRadius: '50%', 
+                aria-label="移除照片"
+                style={{
+                  position: 'absolute',
+                  top: '-18px',
+                  right: '-18px',
+                  width: '44px',
+                  height: '44px',
+                  borderRadius: '50%',
                   backgroundColor: 'transparent',
                   border: 'none',
                   display: 'flex',
@@ -264,22 +263,22 @@ export const ItemForm: React.FC<ItemFormProps> = ({
                   width: '24px',
                   height: '24px',
                   borderRadius: '50%',
-                  backgroundColor: '#ff3b30',
+                  backgroundColor: 'var(--things-danger-solid)',
                   border: '2px solid var(--bg-secondary)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center'
                 }}>
-                  <Icons.X size={12} color="#fff" />
+                  <Icons.X size={12} color="#fff" aria-hidden="true" />
                 </span>
               </button>
             )}
-            <input 
-              type="file" 
-              ref={fileInputRef} 
-              onChange={handlePhotoChange} 
-              accept="image/*" 
-              style={{ display: 'none' }} 
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handlePhotoChange}
+              accept="image/*"
+              style={{ display: 'none' }}
             />
           </div>
 
@@ -333,30 +332,33 @@ export const ItemForm: React.FC<ItemFormProps> = ({
             <div className="form-group" style={{ margin: 0 }}>
               <label className="form-label">物品数量</label>
               <div className="flex-center" style={{ gap: '8px' }}>
-                <button 
-                  type="button" 
-                  className="btn btn-secondary" 
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  aria-label="减少数量"
                   style={{ padding: '8px 12px', minWidth: '44px', minHeight: '44px' }}
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
                 >
-                  -
+                  <Icons.Minus size={16} aria-hidden="true" />
                 </button>
-                <input 
-                  type="number" 
-                  className="form-control" 
+                <input
+                  type="number"
+                  className="form-control"
+                  aria-label="物品数量"
                   style={{ textAlign: 'center', padding: '8px' }}
-                  value={quantity} 
+                  value={quantity}
                   onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
-                  min={1} 
-                  required 
+                  min={1}
+                  required
                 />
-                <button 
-                  type="button" 
-                  className="btn btn-secondary" 
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  aria-label="增加数量"
                   style={{ padding: '8px 12px', minWidth: '44px', minHeight: '44px' }}
                   onClick={() => setQuantity(quantity + 1)}
                 >
-                  +
+                  <Icons.Plus size={16} aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -414,29 +416,25 @@ export const ItemForm: React.FC<ItemFormProps> = ({
               }}
             >
               {tags.map(tag => (
-                <span 
-                  key={tag} 
-                  className="tag-badge tag-badge-active" 
+                <span
+                  key={tag}
+                  className="tag-badge tag-badge-active"
                   style={{ margin: 0, padding: '4px 8px', display: 'inline-flex', alignItems: 'center' }}
                 >
                   {tag}
-                  <Icons.X 
-                    size={12} 
-                    style={{ marginLeft: '4px', cursor: 'pointer' }} 
-                    onClick={() => handleRemoveTag(tag)} 
-                  />
+                  <button
+                    type="button"
+                    className="things-tag-remove"
+                    aria-label={`移除标签 ${tag}`}
+                    onClick={() => handleRemoveTag(tag)}
+                  >
+                    <Icons.X size={12} aria-hidden="true" />
+                  </button>
                 </span>
               ))}
-              <input 
-                type="text" 
-                style={{ 
-                  border: 'none', 
-                  outline: 'none', 
-                  flex: 1, 
-                  background: 'transparent', 
-                  fontSize: '15px',
-                  minWidth: '60px'
-                }} 
+              <input
+                type="text"
+                className="things-tag-input"
                 value={tagInput}
                 onChange={(e) => setTagInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -456,21 +454,22 @@ export const ItemForm: React.FC<ItemFormProps> = ({
                     key={tag}
                     type="button"
                     style={{
-                      background: 'none',
+                      background: 'var(--bg-secondary)',
                       border: '1px solid var(--border-light)',
                       borderRadius: '100px',
-                      padding: '0 16px',
+                      padding: '0 14px',
                       minHeight: '44px',
                       fontSize: '13px',
                       color: 'var(--text-secondary)',
                       cursor: 'pointer',
-                      backgroundColor: 'var(--bg-secondary)',
                       display: 'inline-flex',
-                      alignItems: 'center'
+                      alignItems: 'center',
+                      gap: '4px',
                     }}
                     onClick={() => handleAddTag(tag)}
                   >
-                    + {tag}
+                    <Icons.Plus size={13} aria-hidden="true" />
+                    {tag}
                   </button>
                 ))}
               </div>
@@ -479,7 +478,7 @@ export const ItemForm: React.FC<ItemFormProps> = ({
 
           {/* Notes */}
           <div className="form-group" style={{ margin: 0 }}>
-            <label className="form-label">备注备注</label>
+            <label className="form-label">备注描述</label>
             <textarea 
               className="form-control" 
               value={notes} 

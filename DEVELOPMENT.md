@@ -116,7 +116,7 @@ openspec list
 | 应用 | 目录 | 构建 | Lint / 专项校验 | 预览端口 | 手工冒烟重点 |
 |---|---|---|---|---|---|
 | 小日常 | `habit-tracker-pwa` | `npm --prefix habit-tracker-pwa run build` | — | 8787 | 习惯增删改、打卡/补打、统计/热力图、加密备份、离线冷启动（已并入生活簿「打卡」模块，旧入口并行保留） |
-| 生活簿 | `life-log-pwa` | `npm --prefix life-log-pwa run build` | `npm --prefix life-log-pwa run lint` | 4173 | 今天页、日常（日记/健康/打卡）、收藏（物品/影音）、我的/备份导入（含打卡加密备份）、旧应用数据共享、离线与样式隔离 |
+| 生活簿 | `life-log-pwa` | `npm --prefix life-log-pwa run build` | `npm --prefix life-log-pwa run lint` | 4173 | 今天页（含移动品牌条与跨午夜刷新）、日常（日记/健康/打卡）、收藏（物品/影音）、五个模块统一页头/标签/弹层与明暗主题隔离、我的/备份中心分段与顶部提示（含打卡加密备份）、旧应用数据共享、路由非法 hash 回退、离线 |
 | 收纳簿 | `my-things-pwa` | `npm --prefix my-things-pwa run build` | `npm --prefix my-things-pwa run lint` | 4173 | 物品 CRUD、照片压缩、空间层级、分类、筛选排序、统计、备份/重置 |
 | 一页日记 | `diary-pwa` | `npm --prefix diary-pwa run build` | `npm --prefix diary-pwa run lint` | 4173 | 日记 CRUD、心情天气、标签检索、图片、备份 |
 | 喵汪消消乐 | `animal-match-pwa` | `npm --prefix animal-match-pwa run build` | — | 8789 | 三消操作、关卡/目标、主题、离线 |

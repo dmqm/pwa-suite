@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Plus } from 'lucide-react';
 
 interface TagPickerProps {
   available: string[];
@@ -53,6 +54,7 @@ export function TagPicker({ available, selected, onChange, allowCustom = true }:
             }}
           />
           <button type="button" className="btn btn-secondary btn-sm" onClick={addCustom}>
+            <Plus size={14} aria-hidden="true" />
             添加
           </button>
         </div>

@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react';
+import { ChartNoAxesColumn } from 'lucide-react';
 import type { Habit } from '../types';
 import { todayString } from '../lib/date';
 import {
@@ -6,7 +7,6 @@ import {
   getHeatmapData,
   getOverallStreaks,
 } from '../lib/stats';
-import { HabitIcon } from './icons';
 
 interface StatsViewProps {
   habits: Habit[];
@@ -31,9 +31,11 @@ export function StatsView({ habits }: StatsViewProps) {
   const rate = getCompletionRateForDate(habits, today);
 
   const is30 = range === 30;
-  const numRows = is30 ? 5 : 7;
-  const numCols = is30 ? 7 : 13;
-  const daysActual = numRows * numCols;
+  const daysActual = is30 ? 30 : 90;
+  const [todayYear, todayMonth, todayDay] = today.split('-').map(Number);
+  const todayWeekday = new Date(todayYear, todayMonth - 1, todayDay).getDay();
+  const startWeekday = (todayWeekday - ((daysActual - 1) % 7) + 7) % 7;
+  const numCols = Math.ceil((startWeekday + daysActual) / 7);
   const heatmapData = getHeatmapData(habits, isAll ? null : effectiveFilter, daysActual, today);
 
   const selectedHabit = isAll
@@ -49,9 +51,9 @@ export function StatsView({ habits }: StatsViewProps) {
 
   const ringOffset = RING_CIRCUMFERENCE - (RING_CIRCUMFERENCE * rate) / 100;
   const gridStyle = {
-    '--num-rows': numRows,
+    '--num-rows': 7,
     '--num-cols': numCols,
-    gridAutoFlow: is30 ? 'row' : 'column',
+    gridAutoFlow: 'column',
   } as CSSProperties;
 
   return (
@@ -109,7 +111,7 @@ export function StatsView({ habits }: StatsViewProps) {
       <div className="glass-card heatmap-card habit-stats-card">
         <div className="heatmap-header">
           <div className="heatmap-title">
-            <HabitIcon name="bar-chart" className="heatmap-title-icon" />
+            <ChartNoAxesColumn size={17} className="heatmap-title-icon" aria-hidden="true" />
             <span>打卡热力图</span>
           </div>
           <div
@@ -175,6 +177,13 @@ export function StatsView({ habits }: StatsViewProps) {
 
         <div className="heatmap-scroll-container">
           <div className="heatmap-grid" style={gridStyle}>
+            {Array.from({ length: startWeekday }, (_, index) => (
+              <div
+                key={`pad-${index}`}
+                className="heatmap-cell heatmap-cell--empty"
+                aria-hidden="true"
+              />
+            ))}
             {heatmapData.map((day) => {
               const tip = isAll
                 ? `${day.date} 完成率 ${day.rate}% (${day.completedCount}/${day.totalHabits} 个习惯)`
@@ -184,7 +193,8 @@ export function StatsView({ habits }: StatsViewProps) {
                   key={day.date}
                   className="heatmap-cell"
                   data-level={day.level}
-                  data-tooltip={tip}
+                  role="img"
+                  aria-label={tip}
                   title={tip}
                 />
               );
@@ -193,8 +203,8 @@ export function StatsView({ habits }: StatsViewProps) {
         </div>
 
         <div className="heatmap-footer">
-          <span>累计打卡: {totalChecks} 次</span>
-          <span className="heatmap-footer-hint">提示: 单元格越亮，完成度越高</span>
+          <span>累计打卡：{totalChecks} 天</span>
+          <span className="heatmap-footer-hint">提示：单元格越亮，完成度越高</span>
         </div>
       </div>
     </section>

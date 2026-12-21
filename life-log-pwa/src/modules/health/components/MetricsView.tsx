@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { ChartNoAxesColumn, EyeOff, Search, SearchX } from 'lucide-react';
 import { db, deleteMeasurement, type Measurement } from '../db/db';
 import { formatDateTimeCN, timestampToISODate } from '../lib/date';
 import { formatReading } from '../lib/stats';
@@ -59,6 +60,13 @@ export function MetricsView() {
 
   const hasFilters = Boolean(keyword || from || to || activeTags.length > 0);
 
+  const clearFilters = () => {
+    setKeyword('');
+    setActiveTags([]);
+    setFrom('');
+    setTo('');
+  };
+
   const handleDelete = async (row: Measurement) => {
     if (!window.confirm(`删除 ${formatDateTimeCN(row.measuredAt)} 的这条记录？`)) return;
     await deleteMeasurement(row.id);
@@ -84,7 +92,15 @@ export function MetricsView() {
       </div>
 
       {!activeDef && (
-        <p className="empty-inline">所有指标都被隐藏了。打开右上角设置 →「指标管理」可以恢复显示。</p>
+        <div className="empty-state empty-state--compact">
+          <div className="empty-icon" aria-hidden="true">
+            <EyeOff size={22} />
+          </div>
+          <p className="empty-title">所有指标都被隐藏了</p>
+          <p className="empty-hint">
+            打开右上角设置 →「指标管理」可以恢复显示。
+          </p>
+        </div>
       )}
 
       {activeDef && (
@@ -110,10 +126,14 @@ export function MetricsView() {
       {activeDef && (
         <section className="section-card">
           <h2 className="card-title">最近记录</h2>
-          <div className="filter-row">
+          <div className="search-field">
+            <span className="search-icon" aria-hidden="true">
+              <Search size={16} />
+            </span>
             <input
-              className="form-control"
+              className="search-input"
               value={keyword}
+              aria-label="搜索测量记录"
               placeholder="搜索备注或标签"
               onChange={(event) => setKeyword(event.target.value)}
             />
@@ -147,25 +167,31 @@ export function MetricsView() {
               <input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
             </label>
             {hasFilters && (
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => {
-                  setKeyword('');
-                  setActiveTags([]);
-                  setFrom('');
-                  setTo('');
-                }}
-              >
+              <button type="button" className="text-button" onClick={clearFilters}>
                 清除筛选
               </button>
             )}
           </div>
           <p className="list-meta">共 {rows.length} 条匹配记录</p>
           {rows.length === 0 ? (
-            <p className="empty-inline">
-              {measurements.length === 0 ? '这个指标还没有记录。' : '没有符合筛选条件的记录。'}
-            </p>
+            <div className="empty-state empty-state--compact">
+              <div className="empty-icon" aria-hidden="true">
+                {measurements.length === 0 ? <ChartNoAxesColumn size={22} /> : <SearchX size={22} />}
+              </div>
+              <p className="empty-title">
+                {measurements.length === 0 ? '这个指标还没有记录' : '没有符合筛选条件的记录'}
+              </p>
+              <p className="empty-hint">
+                {measurements.length === 0
+                  ? '在上方表单记录第一条，趋势与汇总会自动更新。'
+                  : '换个关键词、标签或日期范围试试。'}
+              </p>
+              {measurements.length > 0 && (
+                <button type="button" className="btn btn-secondary btn-sm" onClick={clearFilters}>
+                  清除筛选
+                </button>
+              )}
+            </div>
           ) : (
             <ul className="record-list">
               {rows.slice(0, 50).map((row) => (

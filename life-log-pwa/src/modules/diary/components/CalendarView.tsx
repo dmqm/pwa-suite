@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { listEntryDates } from '../db/db';
 import {
   MONTH_LABELS,
@@ -39,7 +40,7 @@ export function CalendarView({ onSelectDate }: CalendarViewProps) {
           aria-label="上个月"
           onClick={() => setCursor((prev) => shiftMonth(prev.year, prev.monthIndex, -1))}
         >
-          ‹
+          <ChevronLeft size={20} aria-hidden="true" />
         </button>
         <div className="calendar-title">
           {cursor.year} 年 {MONTH_LABELS[cursor.monthIndex]}
@@ -50,7 +51,7 @@ export function CalendarView({ onSelectDate }: CalendarViewProps) {
           aria-label="下个月"
           onClick={() => setCursor((prev) => shiftMonth(prev.year, prev.monthIndex, 1))}
         >
-          ›
+          <ChevronRight size={20} aria-hidden="true" />
         </button>
       </div>
 

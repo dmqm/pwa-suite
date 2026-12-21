@@ -30,7 +30,9 @@ export function HabitCard({ habit, checked, streakDays, onToggle, onEdit }: Habi
     };
   }, []);
 
-  const handleTouchStart = () => {
+  const handleTouchStart = (target: EventTarget | null) => {
+    // 打卡圈、编辑按钮等自身可交互区域不触发长按编辑，避免按住打卡圈松手时同时打卡。
+    if (target instanceof Element && target.closest('button')) return;
     clearPress();
     pressTimer.current = window.setTimeout(() => {
       pressTimer.current = null;
@@ -48,7 +50,7 @@ export function HabitCard({ habit, checked, streakDays, onToggle, onEdit }: Habi
     <div
       className={`glass-card habit-card ${checked ? 'checked' : ''}`}
       data-theme-color={habit.color}
-      onTouchStart={handleTouchStart}
+      onTouchStart={(event) => handleTouchStart(event.target)}
       onTouchEnd={clearPress}
       onTouchCancel={clearPress}
       onTouchMove={clearPress}
@@ -61,6 +63,7 @@ export function HabitCard({ habit, checked, streakDays, onToggle, onEdit }: Habi
           aria-pressed={checked}
           onClick={(event) => {
             event.stopPropagation();
+            clearPress();
             handleToggle();
           }}
         >

@@ -25,6 +25,15 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'me', label: '我的', href: DEFAULT_ROUTES.me, icon: UserRound },
 ];
 
+function routeTitle(route: ShellRoute): string {
+  if (route.page === 'today') return '今天';
+  if (route.page === 'me') return '我的';
+  if (route.page === 'daily') {
+    return route.module === 'diary' ? '日记' : route.module === 'health' ? '健康' : '打卡';
+  }
+  return route.module === 'things' ? '物品' : '影音';
+}
+
 function NavLinks({ active, tone }: { active: ShellRoute['page']; tone: 'side' | 'bottom' }) {
   return (
     <>
@@ -56,12 +65,19 @@ export default function App() {
       window.history.replaceState(null, '', DEFAULT_ROUTES.today);
     }
     const handleHashChange = () => {
+      if (!isKnownHash(window.location.hash)) {
+        window.history.replaceState(null, '', DEFAULT_ROUTES.today);
+      }
       setRoute(parseHash(window.location.hash));
-      mainRef.current?.scrollTo({ top: 0 });
+      mainRef.current?.scrollTo({ top: 0, left: 0 });
     };
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
+
+  useEffect(() => {
+    document.title = `${routeTitle(route)} · 生活簿`;
+  }, [route]);
 
   return (
     <div className="ll-app">
@@ -82,6 +98,16 @@ export default function App() {
       </aside>
 
       <div className="ll-column">
+        <header className="ll-mobile-bar">
+          <a className="ll-mobile-brand" href="#/today" aria-label="生活簿首页">
+            <span className="ll-seal" aria-hidden="true">
+              生
+            </span>
+            <strong>生活簿</strong>
+          </a>
+          <span className="ll-mobile-bar-note">本地记录 · 只存本机</span>
+        </header>
+
         <main className="ll-main" ref={mainRef}>
           {route.page === 'today' && <TodayPage />}
           {route.page === 'daily' && (

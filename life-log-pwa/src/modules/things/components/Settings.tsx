@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { db, type Category, type Item, type StorageLocation, DEFAULT_CATEGORIES, DEFAULT_LOCATIONS } from '../db/db';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Download, Pencil, Trash2, Upload } from 'lucide-react';
+import { Download, Pencil, Trash2, Upload, X } from 'lucide-react';
 import { DynamicIcon } from './Dashboard';
+import { useModalBehavior } from '../../../lib/useModalBehavior';
 
-const Icons = { Download, Pencil, Trash2, Upload };
+const Icons = { Download, Pencil, Trash2, Upload, X };
 interface SettingsProps {
   theme: string;
   setTheme: (theme: string) => void;
@@ -113,6 +114,8 @@ export const Settings: React.FC<SettingsProps> = ({ theme, setTheme }) => {
     setCatIcon(PRESETS_ICONS[0]);
   };
 
+  const dialogRef = useModalBehavior<HTMLDivElement>(handleCloseModal, isAddingCat);
+
   // Create or Update Category
   const handleSaveCategory = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -171,10 +174,6 @@ export const Settings: React.FC<SettingsProps> = ({ theme, setTheme }) => {
 
   return (
     <div>
-      <div className="page-title">
-        <span>系统设置</span>
-      </div>
-
       {/* Theme selection */}
       <div className="section-title">
         <span>显示模式</span>
@@ -211,10 +210,7 @@ export const Settings: React.FC<SettingsProps> = ({ theme, setTheme }) => {
       {/* Category Management */}
       <div className="section-title">
         <span>分类管理</span>
-        <button 
-          style={{ background: 'none', border: 'none', color: 'var(--accent-color)', fontSize: '14px', cursor: 'pointer' }}
-          onClick={() => setIsAddingCat(true)}
-        >
+        <button type="button" className="things-link-btn" onClick={() => setIsAddingCat(true)}>
           新增分类
         </button>
       </div>
@@ -222,15 +218,20 @@ export const Settings: React.FC<SettingsProps> = ({ theme, setTheme }) => {
       {/* Modal to add/edit category */}
       {isAddingCat && (
         <div className="modal-overlay open" onClick={handleCloseModal}>
-          <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+          <div
+            ref={dialogRef}
+            className="modal-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label={editingCatId ? '编辑分类' : '新增分类'}
+            tabIndex={-1}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="modal-handle" />
             <div className="modal-header">
               <span className="modal-title">{editingCatId ? '编辑分类' : '新增分类'}</span>
-              <button 
-                style={{ background: 'none', border: 'none', color: 'var(--accent-color)', fontSize: '16px', fontWeight: '500', cursor: 'pointer' }}
-                onClick={handleCloseModal}
-              >
-                取消
+              <button type="button" className="ll-icon-btn" aria-label="关闭" onClick={handleCloseModal}>
+                <Icons.X size={18} aria-hidden="true" />
               </button>
             </div>
             <form onSubmit={handleSaveCategory} className="modal-body">
@@ -255,12 +256,14 @@ export const Settings: React.FC<SettingsProps> = ({ theme, setTheme }) => {
                     <button
                       key={color}
                       type="button"
+                      aria-label={`颜色 ${color}`}
+                      aria-pressed={catColor === color}
                       style={{
                         width: '44px',
                         height: '44px',
                         borderRadius: '50%',
                         backgroundColor: color,
-                        border: catColor === color ? '3px solid var(--text-primary)' : '1px solid rgba(0,0,0,0.1)',
+                        border: catColor === color ? '3px solid var(--text-primary)' : '1px solid var(--ll-line-strong)',
                         cursor: 'pointer',
                         padding: 0
                       }}
@@ -278,10 +281,12 @@ export const Settings: React.FC<SettingsProps> = ({ theme, setTheme }) => {
                       key={icon}
                       type="button"
                       className="flex-center"
+                      aria-label={`图标 ${icon}`}
+                      aria-pressed={catIcon === icon}
                       style={{
                         minHeight: '44px',
                         borderRadius: '8px',
-                        backgroundColor: catIcon === icon ? 'rgba(var(--accent-rgb), 0.15)' : 'var(--bg-secondary)',
+                        backgroundColor: catIcon === icon ? 'color-mix(in srgb, var(--accent-color) 14%, transparent)' : 'var(--bg-secondary)',
                         border: catIcon === icon ? '1px solid var(--accent-color)' : '1px solid var(--border-light)',
                         color: catIcon === icon ? 'var(--accent-color)' : 'var(--text-secondary)',
                         justifyContent: 'center',
@@ -336,18 +341,23 @@ export const Settings: React.FC<SettingsProps> = ({ theme, setTheme }) => {
               <span style={{ fontSize: '13px', color: 'var(--text-tertiary)' }}>
                 {items.filter((i: Item) => i.categoryId === cat.id).reduce((sum: number, i: Item) => sum + (i.quantity || 1), 0)} 件
               </span>
-              <button 
+              <button
+                type="button"
                 style={{ background: 'none', border: 'none', color: 'var(--accent-color)', cursor: 'pointer', width: '44px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}
                 onClick={(e) => { e.stopPropagation(); handleOpenEdit(cat); }}
                 title="编辑分类"
+                aria-label={`编辑分类 ${cat.name}`}
               >
-                <Icons.Pencil size={16} />
+                <Icons.Pencil size={16} aria-hidden="true" />
               </button>
-              <button 
-                style={{ background: 'none', border: 'none', color: '#ff3b30', cursor: 'pointer', width: '44px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}
+              <button
+                type="button"
+                style={{ background: 'none', border: 'none', color: 'var(--things-danger)', cursor: 'pointer', width: '44px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}
                 onClick={() => handleDeleteCategory(cat.id, cat.name)}
+                title="删除分类"
+                aria-label={`删除分类 ${cat.name}`}
               >
-                <Icons.Trash2 size={16} />
+                <Icons.Trash2 size={16} aria-hidden="true" />
               </button>
             </div>
           </div>

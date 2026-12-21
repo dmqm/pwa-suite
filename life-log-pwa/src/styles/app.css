@@ -5,14 +5,27 @@
   --ll-surface-strong: #ffffff;
   --ll-ink: #1d2925;
   --ll-ink-soft: #58665f;
-  --ll-ink-faint: #8a948d;
+  --ll-ink-faint: #66726b;
   --ll-line: rgba(29, 41, 37, 0.14);
   --ll-line-strong: rgba(29, 41, 37, 0.26);
   --ll-pine: #2f5d50;
+  --ll-pine-solid: #2f5d50;
   --ll-pine-soft: rgba(47, 93, 80, 0.1);
   --ll-seal: #b4472f;
   --ll-seal-soft: rgba(180, 71, 47, 0.1);
   --ll-shadow: 0 18px 46px rgba(32, 45, 38, 0.1);
+  --ll-focus: #2f5d50;
+  --ll-accent-diary: #b65133;
+  --ll-accent-diary-solid: #b65133;
+  --ll-accent-health: #26785a;
+  --ll-accent-health-solid: #26785a;
+  --ll-accent-habit: #1f7a64;
+  --ll-accent-habit-solid: #1f7a64;
+  --ll-accent-things: #2f6fa8;
+  --ll-accent-things-solid: #2f6fa8;
+  --ll-accent-video: #6d4bba;
+  --ll-accent-video-solid: #6d4bba;
+  --ll-overlay: rgba(20, 28, 24, 0.46);
   --ll-font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
     "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
   --ll-font-display: "Songti SC", "STSong", "Noto Serif CJK SC",
@@ -28,16 +41,92 @@
     --ll-surface-strong: #1c2a25;
     --ll-ink: #ece7d9;
     --ll-ink-soft: #a8b7ae;
-    --ll-ink-faint: #76867d;
+    --ll-ink-faint: #8c9a92;
     --ll-line: rgba(236, 231, 217, 0.12);
     --ll-line-strong: rgba(236, 231, 217, 0.24);
     --ll-pine: #6da890;
+    --ll-pine-solid: #2f6a5a;
     --ll-pine-soft: rgba(109, 168, 144, 0.14);
     --ll-seal: #d56b4e;
     --ll-seal-soft: rgba(213, 107, 78, 0.14);
     --ll-shadow: 0 18px 46px rgba(0, 0, 0, 0.42);
+    --ll-focus: #6da890;
+    --ll-accent-diary: #e58c6f;
+    --ll-accent-diary-solid: #b65133;
+    --ll-accent-health: #63c39a;
+    --ll-accent-health-solid: #26785a;
+    --ll-accent-habit: #5fbf98;
+    --ll-accent-habit-solid: #1f7a64;
+    --ll-accent-things: #7aa8d8;
+    --ll-accent-things-solid: #2f6fa8;
+    --ll-accent-video: #a78bfa;
+    --ll-accent-video-solid: #6d4bba;
+    --ll-overlay: rgba(0, 0, 0, 0.62);
     color-scheme: dark;
   }
+}
+
+/* 打卡与物品模块的显式主题偏好：只重设本模块根上的生活簿令牌，不泄漏到外壳 */
+.ll-module-root[data-theme="light"] {
+  --ll-paper: #f2efe6;
+  --ll-paper-deep: #e5dfd1;
+  --ll-surface: #fbf9f3;
+  --ll-surface-strong: #ffffff;
+  --ll-ink: #1d2925;
+  --ll-ink-soft: #58665f;
+  --ll-ink-faint: #66726b;
+  --ll-line: rgba(29, 41, 37, 0.14);
+  --ll-line-strong: rgba(29, 41, 37, 0.26);
+  --ll-pine: #2f5d50;
+  --ll-pine-solid: #2f5d50;
+  --ll-pine-soft: rgba(47, 93, 80, 0.1);
+  --ll-seal: #b4472f;
+  --ll-seal-soft: rgba(180, 71, 47, 0.1);
+  --ll-shadow: 0 18px 46px rgba(32, 45, 38, 0.1);
+  --ll-focus: #2f5d50;
+  --ll-accent-diary: #b65133;
+  --ll-accent-diary-solid: #b65133;
+  --ll-accent-health: #26785a;
+  --ll-accent-health-solid: #26785a;
+  --ll-accent-habit: #1f7a64;
+  --ll-accent-habit-solid: #1f7a64;
+  --ll-accent-things: #2f6fa8;
+  --ll-accent-things-solid: #2f6fa8;
+  --ll-accent-video: #6d4bba;
+  --ll-accent-video-solid: #6d4bba;
+  --ll-overlay: rgba(20, 28, 24, 0.46);
+  color-scheme: light;
+}
+
+.ll-module-root[data-theme="dark"] {
+  --ll-paper: #101815;
+  --ll-paper-deep: #0b110f;
+  --ll-surface: #16211d;
+  --ll-surface-strong: #1c2a25;
+  --ll-ink: #ece7d9;
+  --ll-ink-soft: #a8b7ae;
+  --ll-ink-faint: #8c9a92;
+  --ll-line: rgba(236, 231, 217, 0.12);
+  --ll-line-strong: rgba(236, 231, 217, 0.24);
+  --ll-pine: #6da890;
+  --ll-pine-solid: #2f6a5a;
+  --ll-pine-soft: rgba(109, 168, 144, 0.14);
+  --ll-seal: #d56b4e;
+  --ll-seal-soft: rgba(213, 107, 78, 0.14);
+  --ll-shadow: 0 18px 46px rgba(0, 0, 0, 0.42);
+  --ll-focus: #6da890;
+  --ll-accent-diary: #e58c6f;
+  --ll-accent-diary-solid: #b65133;
+  --ll-accent-health: #63c39a;
+  --ll-accent-health-solid: #26785a;
+  --ll-accent-habit: #5fbf98;
+  --ll-accent-habit-solid: #1f7a64;
+  --ll-accent-things: #7aa8d8;
+  --ll-accent-things-solid: #2f6fa8;
+  --ll-accent-video: #a78bfa;
+  --ll-accent-video-solid: #6d4bba;
+  --ll-overlay: rgba(0, 0, 0, 0.62);
+  color-scheme: dark;
 }
 
 *,
@@ -106,13 +195,53 @@ code {
   flex-direction: column;
 }
 
+.ll-mobile-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) calc(14px + env(safe-area-inset-right, 0px))
+    8px calc(14px + env(safe-area-inset-left, 0px));
+  border-bottom: 1px solid var(--ll-line);
+  background: color-mix(in srgb, var(--ll-surface) 86%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.ll-mobile-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ll-ink);
+  text-decoration: none;
+}
+
+.ll-mobile-brand .ll-seal {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 0.92rem;
+}
+
+.ll-mobile-brand strong {
+  font-family: var(--ll-font-display);
+  font-size: 1.02rem;
+  letter-spacing: 0.05em;
+}
+
+.ll-mobile-bar-note {
+  color: var(--ll-ink-faint);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+}
+
 .ll-main {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: calc(18px + env(safe-area-inset-top, 0px)) 14px
-    calc(94px + env(safe-area-inset-bottom, 0px));
-  scroll-behavior: smooth;
+  padding: 12px calc(14px + env(safe-area-inset-right, 0px))
+    calc(94px + env(safe-area-inset-bottom, 0px)) calc(14px + env(safe-area-inset-left, 0px));
 }
 
 .ll-main::-webkit-scrollbar {
@@ -133,7 +262,8 @@ code {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
-  padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+  padding: 6px calc(10px + env(safe-area-inset-right, 0px))
+    calc(6px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px));
   background: color-mix(in srgb, var(--ll-surface) 88%, transparent);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
@@ -181,9 +311,9 @@ code {
 }
 
 .ll-nav-item--side.is-active {
-  color: var(--ll-surface-strong);
-  background: var(--ll-pine);
-  box-shadow: 0 8px 18px color-mix(in srgb, var(--ll-pine) 28%, transparent);
+  color: #fffdf7;
+  background: var(--ll-pine-solid);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--ll-pine-solid) 28%, transparent);
 }
 
 .ll-brand {
@@ -225,6 +355,10 @@ code {
 }
 
 @media (min-width: 900px) {
+  .ll-mobile-bar {
+    display: none;
+  }
+
   .ll-app {
     display: grid;
     grid-template-columns: 218px minmax(0, 1fr);
@@ -294,9 +428,9 @@ code {
 }
 
 .ll-display-title {
-  margin: 6px 0 8px;
+  margin: 4px 0 6px;
   font-family: var(--ll-font-display);
-  font-size: clamp(1.72rem, 4.8vw, 2.45rem);
+  font-size: clamp(1.45rem, 5.6vw, 2.25rem);
   font-weight: 700;
   line-height: 1.16;
   letter-spacing: -0.01em;
@@ -306,8 +440,8 @@ code {
   margin: 0;
   max-width: 48ch;
   color: var(--ll-ink-soft);
-  font-size: 0.84rem;
-  line-height: 1.7;
+  font-size: 0.82rem;
+  line-height: 1.65;
 }
 
 /* ---------- 今天 ---------- */
@@ -404,6 +538,10 @@ code {
   margin-top: 14px;
 }
 
+.ll-quick-link:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
 .ll-quick-link {
   display: flex;
   align-items: center;
@@ -415,7 +553,7 @@ code {
   background: color-mix(in srgb, var(--ll-surface-strong) 82%, transparent);
   color: var(--ll-ink);
   text-decoration: none;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 650;
   transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
 }
@@ -465,7 +603,7 @@ code {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  margin: 26px 2px 10px;
+  margin: 22px 2px 10px;
 }
 
 .ll-section-title {
@@ -478,7 +616,7 @@ code {
 
 .ll-section-hint {
   color: var(--ll-ink-faint);
-  font-size: 0.68rem;
+  font-size: 0.72rem;
 }
 
 .ll-summary-grid {
@@ -560,8 +698,8 @@ code {
 .ll-summary-meta {
   margin-top: auto;
   color: var(--ll-ink-faint);
-  font-size: 0.66rem;
-  line-height: 1.45;
+  font-size: 0.72rem;
+  line-height: 1.5;
 }
 
 .ll-activity-list {
@@ -617,7 +755,7 @@ code {
 
 .ll-activity-kind {
   color: var(--dot);
-  font-size: 0.66rem;
+  font-size: 0.72rem;
   font-weight: 750;
   letter-spacing: 0.04em;
 }
@@ -625,7 +763,7 @@ code {
 .ll-activity-time {
   flex-shrink: 0;
   color: var(--ll-ink-faint);
-  font-size: 0.64rem;
+  font-size: 0.7rem;
 }
 
 .ll-activity-arrow {
@@ -638,9 +776,25 @@ code {
   border: 1px dashed var(--ll-line-strong);
   border-radius: 18px;
   color: var(--ll-ink-soft);
-  font-size: 0.8rem;
+  font-size: 0.84rem;
   line-height: 1.65;
   text-align: center;
+}
+
+.ll-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.ll-empty-copy {
+  margin: 0;
+}
+
+.ll-empty-actions .ll-btn {
+  text-decoration: none;
 }
 
 /* ---------- 分组切换与模块容器 ---------- */
@@ -649,54 +803,62 @@ code {
   display: inline-flex;
   gap: 4px;
   max-width: 100%;
-  margin: 16px 0 16px;
+  margin: 12px 0 14px;
   padding: 4px;
   border: 1px solid var(--ll-line);
   border-radius: 999px;
   background: color-mix(in srgb, var(--ll-surface) 84%, transparent);
 }
 
-.ll-switch a {
+.ll-switch a,
+.ll-switch button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 38px;
-  padding: 8px 18px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
   border-radius: 999px;
+  background: transparent;
   color: var(--ll-ink-soft);
+  font-family: inherit;
   text-decoration: none;
-  font-size: 0.79rem;
+  font-size: 0.78rem;
   font-weight: 700;
+  cursor: pointer;
   transition: background-color 0.18s ease, color 0.18s ease;
 }
 
-.ll-switch a.is-active {
-  background: var(--ll-pine);
+.ll-switch a.is-active,
+.ll-switch button.is-active {
+  background: var(--ll-pine-solid);
   color: #fffdf7;
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--ll-pine) 30%, transparent);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--ll-pine-solid) 30%, transparent);
 }
 
 .ll-module-root {
-  --ll-text: var(--text, var(--text-primary, #1f2a26));
-  --ll-soft: var(--text-soft, var(--text-secondary, #5f6b64));
-  --ll-faint: var(--text-faint, var(--text-tertiary, #8b9690));
-  --ll-border: var(--border, var(--border-light, rgba(0, 0, 0, 0.1)));
-  --ll-surface: var(--bg-elevated, var(--bg-secondary, #ffffff));
-  --ll-accent: var(--accent, var(--accent-color, #2f5d50));
+  --ll-text: var(--ll-ink);
+  --ll-soft: var(--ll-ink-soft);
+  --ll-faint: var(--ll-ink-faint);
+  --ll-border: var(--ll-line);
+  --ll-accent: var(--ll-pine);
+  --ll-accent-solid: var(--ll-pine-solid);
+  --ll-focus: var(--ll-pine);
   min-width: 0;
-  border: 1px solid var(--ll-border);
-  border-radius: 22px;
-  box-shadow: var(--ll-shadow);
-  color: var(--ll-text);
-  font-family: var(--font-family, var(--ll-font-ui));
+  border: 1px solid var(--ll-line);
+  border-radius: 24px;
+  background: var(--ll-surface);
+  box-shadow: 0 12px 34px rgba(32, 45, 38, 0.08);
+  color: var(--ll-ink);
+  font-family: var(--ll-font-ui);
 }
 
 .ll-module-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 18px 18px 6px;
+  padding: 16px 18px 4px;
 }
 
 .ll-module-title {
@@ -705,60 +867,80 @@ code {
   gap: 8px;
   margin: 0;
   font-family: var(--ll-font-display);
-  font-size: 1.34rem;
+  font-size: 1.32rem;
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: 0.01em;
 }
 
 .ll-module-glyph {
-  font-size: 1.18rem;
+  font-size: 1.1rem;
 }
 
 .ll-module-sub {
-  margin: 4px 0 0;
+  margin: 3px 0 0;
   color: var(--ll-faint);
-  font-size: 0.7rem;
+  font-size: 0.74rem;
   line-height: 1.5;
 }
 
 .ll-head-action {
   flex-shrink: 0;
-  min-height: 38px;
-  padding: 8px 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 17px;
   border: 0;
   border-radius: 999px;
-  background: var(--ll-accent);
+  background: var(--ll-accent-solid);
   color: #fff;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--ll-accent) 30%, transparent);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--ll-accent-solid) 26%, transparent);
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.ll-head-action:hover {
+  filter: brightness(0.95);
+}
+
+.ll-head-action:active {
+  transform: translateY(1px);
 }
 
 .ll-icon-btn {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border: 1px solid var(--ll-border);
+  border: 1px solid var(--ll-line);
   border-radius: 50%;
-  background: var(--ll-surface);
+  background: var(--ll-surface-strong);
   color: var(--ll-text);
   font-size: 1.02rem;
   cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.ll-icon-btn:hover {
+  border-color: var(--ll-line-strong);
 }
 
 .ll-segment {
   display: flex;
-  gap: 4px;
-  margin: 10px 14px 4px;
-  padding: 4px;
+  gap: 2px;
+  margin: 4px 18px 0;
+  padding: 0;
   overflow-x: auto;
-  border: 1px solid var(--ll-border);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--ll-surface) 72%, transparent);
+  border: 0;
+  border-bottom: 1px solid var(--ll-line);
+  border-radius: 0;
+  background: transparent;
   scrollbar-width: none;
 }
 
@@ -767,32 +949,44 @@ code {
 }
 
 .ll-segment button {
+  position: relative;
   flex: 1 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  min-height: 36px;
-  padding: 6px 10px;
+  gap: 4px;
+  min-height: 44px;
+  padding: 8px 7px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 0;
   background: transparent;
   color: var(--ll-soft);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   font-weight: 650;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.ll-segment button:hover {
+  color: var(--ll-ink);
+  background: color-mix(in srgb, var(--ll-ink) 4%, transparent);
 }
 
 .ll-segment button[aria-selected="true"] {
-  background: var(--ll-accent);
-  color: #fff;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--ll-accent) 32%, transparent);
+  background: transparent;
+  color: var(--ll-accent);
+  box-shadow: inset 0 -2px 0 var(--ll-accent);
+}
+
+.ll-segment button svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
 }
 
 .ll-module-body {
-  padding: 10px 16px 20px;
+  padding: 14px 18px 22px;
 }
 
 .ll-module-loading {
@@ -842,7 +1036,7 @@ code {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-  margin-top: 20px;
+  margin-top: 14px;
 }
 
 @media (min-width: 720px) {
@@ -890,6 +1084,14 @@ code {
   display: grid;
   grid-template-columns: 1fr;
   gap: 10px;
+}
+
+.ll-me-notice {
+  margin-top: 12px;
+}
+
+.ll-me .ll-switch {
+  margin: 14px 0 12px;
 }
 
 @media (min-width: 680px) {
@@ -971,7 +1173,7 @@ code {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 42px;
+  min-height: 44px;
   padding: 9px 15px;
   border: 1px solid var(--ll-line);
   border-radius: 12px;
@@ -995,9 +1197,9 @@ code {
 
 .ll-btn--primary {
   border-color: transparent;
-  background: var(--ll-pine);
+  background: var(--ll-pine-solid);
   color: #fffdf7;
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--ll-pine) 26%, transparent);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--ll-pine-solid) 26%, transparent);
 }
 
 .ll-import-card,
@@ -1059,6 +1261,231 @@ code {
   color: var(--ll-pine);
 }
 
+/* ---------- 五模块令牌桥接：把旧模块变量统一到生活簿纸面体系 ---------- */
+
+.ll-module-root.module-diary {
+  --font-family: var(--ll-font-ui);
+  --bg: var(--ll-surface);
+  --bg-elevated: var(--ll-surface-strong);
+  --bg-muted: var(--ll-paper);
+  --text: var(--ll-ink);
+  --text-soft: var(--ll-ink-soft);
+  --text-faint: var(--ll-ink-faint);
+  --accent: var(--ll-accent-diary);
+  --accent-strong: var(--ll-accent-diary);
+  --accent-soft: color-mix(in srgb, var(--ll-accent-diary) 14%, transparent);
+  --border: var(--ll-line);
+  --danger: var(--ll-seal);
+  --shadow: var(--ll-shadow);
+  --radius: 16px;
+  --ll-accent: var(--ll-accent-diary);
+  --ll-accent-solid: var(--ll-accent-diary-solid);
+  --ll-focus: var(--ll-accent-diary);
+  background: var(--ll-surface);
+  color: var(--ll-ink);
+}
+
+.ll-module-root.module-health {
+  --font-family: var(--ll-font-ui);
+  --bg: var(--ll-surface);
+  --bg-elevated: var(--ll-surface-strong);
+  --bg-muted: var(--ll-paper);
+  --text: var(--ll-ink);
+  --text-soft: var(--ll-ink-soft);
+  --text-faint: var(--ll-ink-faint);
+  --accent: var(--ll-accent-health);
+  --accent-strong: var(--ll-accent-health);
+  --accent-soft: color-mix(in srgb, var(--ll-accent-health) 14%, transparent);
+  --border: var(--ll-line);
+  --danger: var(--ll-seal);
+  --warn: #9a6a1f;
+  --shadow: var(--ll-shadow);
+  --radius: 18px;
+  --ll-accent: var(--ll-accent-health);
+  --ll-accent-solid: var(--ll-accent-health-solid);
+  --ll-focus: var(--ll-accent-health);
+  background: var(--ll-surface);
+  color: var(--ll-ink);
+}
+
+.ll-module-root.module-video {
+  --font-family: var(--ll-font-ui);
+  --bg: var(--ll-surface);
+  --bg-deep: var(--ll-surface);
+  --bg-elevated: var(--ll-surface-strong);
+  --bg-muted: var(--ll-paper);
+  --text: var(--ll-ink);
+  --text-soft: var(--ll-ink-soft);
+  --text-faint: var(--ll-ink-faint);
+  --accent: var(--ll-accent-video);
+  --accent-strong: var(--ll-accent-video);
+  --accent-deep: var(--ll-accent-video-solid);
+  --accent-soft: color-mix(in srgb, var(--ll-accent-video) 14%, transparent);
+  --rating: #9a6a1f;
+  --border: var(--ll-line);
+  --danger: var(--ll-seal);
+  --shadow: var(--ll-shadow);
+  --radius: 18px;
+  --ll-accent: var(--ll-accent-video);
+  --ll-accent-solid: var(--ll-accent-video-solid);
+  --ll-focus: var(--ll-accent-video);
+  background: var(--ll-surface);
+  color: var(--ll-ink);
+}
+
+.ll-module-root.module-things[data-theme] {
+  --font-family: var(--ll-font-ui);
+  --bg-primary: var(--ll-surface);
+  --bg-secondary: var(--ll-surface-strong);
+  --bg-tertiary: var(--ll-paper);
+  --text-primary: var(--ll-ink);
+  --text-secondary: var(--ll-ink-soft);
+  --text-tertiary: var(--ll-ink-faint);
+  --accent-color: var(--ll-accent-things);
+  --border-color: var(--ll-line-strong);
+  --border-light: var(--ll-line);
+  --shadow-sm: none;
+  --shadow-md: 0 8px 20px rgba(32, 45, 38, 0.06);
+  --shadow-lg: var(--ll-shadow);
+  --glass-bg: var(--ll-surface-strong);
+  --glass-border: var(--ll-line);
+  --ll-accent: var(--ll-accent-things);
+  --ll-accent-solid: var(--ll-accent-things-solid);
+  --ll-focus: var(--ll-accent-things);
+  background: var(--ll-surface);
+  color: var(--ll-ink);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.ll-module-root.module-things[data-theme="light"] {
+  --accent-rgb: 47, 111, 168;
+}
+
+.ll-module-root.module-things[data-theme="dark"] {
+  --accent-rgb: 122, 168, 216;
+  --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.28);
+}
+
+.ll-module-root.module-habit[data-theme] {
+  --font-family: var(--ll-font-ui);
+  --bg-app: var(--ll-surface);
+  --bg-card: var(--ll-surface-strong);
+  --bg-card-solid: var(--ll-surface-strong);
+  --bg-panel: var(--ll-surface);
+  --border-glass: var(--ll-line);
+  --border-glass-active: var(--ll-line-strong);
+  --shadow-glass: 0 8px 24px rgba(32, 45, 38, 0.07);
+  --shadow-glow: none;
+  --text-primary: var(--ll-ink);
+  --text-secondary: var(--ll-ink-soft);
+  --text-muted: var(--ll-ink-faint);
+  --text-inverse: var(--ll-surface);
+  --color-active: var(--ll-ink);
+  --color-danger: var(--ll-seal);
+  --color-success: var(--ll-accent-habit);
+  --color-warning: #9a6a1f;
+  --blur-amount: 0px;
+  --glass-effect: none;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --color-theme-green: hsl(160 48% 38%);
+  --color-theme-orange: hsl(24 70% 48%);
+  --color-theme-purple: hsl(268 42% 52%);
+  --color-theme-blue: hsl(205 56% 44%);
+  --color-theme-pink: hsl(335 52% 52%);
+  --color-theme-lime: hsl(85 42% 38%);
+  --ll-accent: var(--ll-accent-habit);
+  --ll-accent-solid: var(--ll-accent-habit-solid);
+  --ll-focus: var(--ll-accent-habit);
+  background: var(--ll-surface);
+  color: var(--ll-ink);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.ll-module-root.module-habit .habit-app {
+  background-color: transparent;
+}
+
+.ll-module-root.module-habit .glass-card {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.ll-module-root.module-habit .glass-card:active {
+  transform: none;
+}
+
+.ll-module-root.module-video .fab {
+  display: none;
+}
+
+/* ---------- 统一弹层外观与桌面偏移 ---------- */
+
+.ll-app .ll-module-root .sheet-overlay,
+.ll-app .ll-module-root .modal-overlay {
+  background-color: var(--ll-overlay);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.ll-app .ll-module-root .sheet,
+.ll-app .ll-module-root .modal-sheet,
+.ll-app .ll-module-root .modal-container {
+  background: var(--ll-surface);
+  color: var(--ll-ink);
+  font-family: var(--ll-font-ui);
+  border-top: 1px solid var(--ll-line);
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.2);
+  max-width: 680px;
+  overscroll-behavior: contain;
+}
+
+.ll-app .ll-module-root .sheet-handle,
+.ll-app .ll-module-root .modal-handle {
+  background-color: var(--ll-line-strong);
+}
+
+@media (min-width: 900px) {
+  .ll-app .ll-module-root .sheet-overlay,
+  .ll-app .ll-module-root .modal-overlay {
+    padding-left: 218px;
+  }
+
+  .ll-app .ll-module-root .sheet,
+  .ll-app .ll-module-root .modal-sheet {
+    margin-bottom: 24px;
+    border: 1px solid var(--ll-line);
+    border-radius: 24px;
+  }
+
+  .ll-app .ll-module-root.module-habit .modal-container {
+    left: 218px;
+    right: 0;
+    margin: 0 auto 24px;
+    border: 1px solid var(--ll-line);
+    border-radius: 24px;
+  }
+}
+
+/* 移动端输入框不小于 16px，避免 iOS 聚焦时自动放大页面 */
+@media (max-width: 899px) {
+  .ll-module-root input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  .ll-module-root textarea,
+  .ll-module-root select {
+    font-size: 16px;
+  }
+
+  .ll-segment button {
+    padding: 8px 6px;
+    font-size: 0.76rem;
+  }
+}
+
 .ll-visually-hidden {
   position: absolute;
   width: 1px;
@@ -1072,7 +1499,12 @@ code {
 }
 
 :focus-visible {
-  outline: 2px solid var(--ll-pine);
+  outline: 2px solid var(--ll-focus, var(--ll-pine));
+  outline-offset: 2px;
+}
+
+.ll-app .ll-module-root :focus-visible {
+  outline: 2px solid var(--ll-focus);
   outline-offset: 2px;
 }
 

@@ -1,3 +1,4 @@
+import { CalendarDays } from 'lucide-react';
 import type { Habit } from '../types';
 import { habitStore } from '../lib/store';
 import { formatDate, getWeekDays, todayString, WEEK_DAYS_SHORT } from '../lib/date';
@@ -20,9 +21,10 @@ function getGreeting(hour: number): string {
   return '晚安，回味充实的一天';
 }
 
-/** 打卡视图：问候头部、周日期条、按晨间/午后/晚间/全天分组的习惯卡。 */
+/** 打卡视图：紧凑日期行、周日期条、按晨间/午后/晚间/全天分组的习惯卡。 */
 export function DashboardView({ habits, selectedDate, onCreate, onEdit }: DashboardViewProps) {
   const todayStr = todayString();
+  const isToday = selectedDate === todayStr;
   const greeting = getGreeting(new Date().getHours());
   const [, monthPart = '', dayPart = ''] = selectedDate.split('-');
   const dateLabel =
@@ -34,11 +36,19 @@ export function DashboardView({ habits, selectedDate, onCreate, onEdit }: Dashbo
   return (
     <section className="habit-dashboard" aria-label="打卡">
       <div className="habit-dash-head">
-        <div>
-          <h3 className="habit-dash-title">今日日常</h3>
-          <p className="habit-dash-sub">{greeting}</p>
+        <p className="habit-dash-sub">{isToday ? greeting : `${dateLabel} 的记录`}</p>
+        <div className="habit-dash-meta">
+          {!isToday && (
+            <button
+              type="button"
+              className="habit-today-btn"
+              onClick={() => habitStore.setSelectedDate(todayStr)}
+            >
+              回到今天
+            </button>
+          )}
+          <span className="habit-dash-date">{dateLabel}</span>
         </div>
-        <span className="habit-dash-date">{dateLabel}</span>
       </div>
 
       <div className="week-strip" role="group" aria-label="选择日期">
@@ -47,7 +57,8 @@ export function DashboardView({ habits, selectedDate, onCreate, onEdit }: Dashbo
           const dayName = WEEK_DAYS_SHORT[day.getDay()] ?? '';
           const habitsForDay = getHabitsForDate(habits, dateStr);
           const completed =
-            habitsForDay.length > 0 && habitsForDay.every((habit) => Boolean(habit.history[dateStr]));
+            habitsForDay.length > 0 &&
+            habitsForDay.every((habit) => Boolean(habit.history?.[dateStr]));
           const dayClass = [
             'day-card',
             dateStr === selectedDate ? 'active' : '',
@@ -77,13 +88,30 @@ export function DashboardView({ habits, selectedDate, onCreate, onEdit }: Dashbo
       {habitsForSelectedDate.length === 0 ? (
         <div className="glass-card habit-empty">
           <div className="habit-empty-emoji" aria-hidden="true">
-            🌱
+            <CalendarDays size={30} />
           </div>
-          <p className="habit-empty-title">今天没有安排任何习惯哦</p>
-          <p className="habit-empty-hint">点击「新建习惯」按钮来创建新习惯吧！</p>
-          <button type="button" className="btn-secondary habit-empty-btn" onClick={onCreate}>
-            新建习惯
-          </button>
+          <p className="habit-empty-title">
+            {isToday ? '今天没有安排任何习惯' : `${dateLabel} 没有安排任何习惯`}
+          </p>
+          <p className="habit-empty-hint">
+            {isToday
+              ? '点击「新建习惯」，从今天慢慢积累。'
+              : '切回今天，或新建一个从今天开始打卡的习惯。'}
+          </p>
+          <div className="habit-empty-actions">
+            {!isToday && (
+              <button
+                type="button"
+                className="btn-secondary habit-empty-btn habit-empty-btn--ghost"
+                onClick={() => habitStore.setSelectedDate(todayStr)}
+              >
+                回到今天
+              </button>
+            )}
+            <button type="button" className="btn-secondary habit-empty-btn" onClick={onCreate}>
+              新建习惯
+            </button>
+          </div>
         </div>
       ) : (
         TIME_OF_DAY_CATEGORIES.map((category) => {
@@ -99,7 +127,7 @@ export function DashboardView({ habits, selectedDate, onCreate, onEdit }: Dashbo
               </div>
               <div className="habit-list">
                 {filtered.map((habit) => {
-                  const checked = Boolean(habit.history[selectedDate]);
+                  const checked = Boolean(habit.history?.[selectedDate]);
                   const streakDays = getHabitStreaks(habit).currentStreak;
                   return (
                     <HabitCard

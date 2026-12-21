@@ -41,7 +41,7 @@ export function DailyPage({
         <p className="ll-eyebrow">日常</p>
         <h1 className="ll-display-title">把每天发生的，写下来</h1>
         <p className="ll-page-desc">
-          日记、健康与打卡都留在本机浏览器里，无需账号，也不会上传到任何服务器。
+          日记、健康与打卡都留在本机，无需账号，也不会上传。
         </p>
       </header>
 
@@ -98,7 +98,7 @@ export function CollectionPage({
         <p className="ll-eyebrow">收藏</p>
         <h1 className="ll-display-title">拥有的，与看过的</h1>
         <p className="ll-page-desc">
-          物品和影音都按自己的节奏整理；之后还会加入读书与心愿单，先从这里开始。
+          物品和影音都按自己的节奏整理，数据只保存在这台设备上。
         </p>
       </header>
 

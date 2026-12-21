@@ -969,3 +969,723 @@
   padding: 1px 4px;
   color: var(--text-primary);
 }
+
+/* ---------- 生活簿统一皮肤覆盖 ---------- */
+
+.ll-module-root.module-habit .habit-corrupt-notice{
+  margin: 0 0 12px;
+}
+
+.ll-module-root.module-habit .habit-dash-head{
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.ll-module-root.module-habit .habit-dash-sub{
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--ll-ink-soft);
+}
+
+.ll-module-root.module-habit .habit-dash-meta{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.ll-module-root.module-habit .habit-dash-date{
+  font-family: var(--ll-font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ll-ink);
+}
+
+.ll-module-root.module-habit .habit-today-btn{
+  min-height: 44px;
+  padding: 0 11px;
+  border: 1px solid var(--ll-line);
+  border-radius: 999px;
+  background: var(--ll-surface-strong);
+  color: var(--ll-ink-soft);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ll-module-root.module-habit .week-strip{
+  gap: 2px;
+  margin-bottom: 12px;
+}
+
+.ll-module-root.module-habit .day-card{
+  min-height: 62px;
+  padding: 6px 0 5px;
+  border: 1px solid var(--ll-line);
+  border-radius: 14px;
+  background: var(--ll-surface-strong);
+  box-shadow: none;
+}
+
+.ll-module-root.module-habit .day-card .day-name{
+  font-size: 0.68rem;
+  color: var(--ll-ink-faint);
+  margin-bottom: 2px;
+}
+
+.ll-module-root.module-habit .day-card .day-number{
+  width: 30px;
+  height: 30px;
+  font-size: 0.98rem;
+  color: var(--ll-ink);
+}
+
+.ll-module-root.module-habit .day-card.today:not(.active) .day-number{
+  background: color-mix(in srgb, var(--ll-accent-habit) 14%, transparent);
+  color: var(--ll-accent-habit);
+}
+
+.ll-module-root.module-habit .day-card.active{
+  background: var(--ll-accent-habit-solid);
+  border-color: transparent;
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--ll-accent-habit-solid) 28%, transparent);
+  transform: none;
+}
+
+.ll-module-root.module-habit .day-card.active .day-name,
+.ll-module-root.module-habit .day-card.active .day-number{
+  color: #fff;
+}
+
+.ll-module-root.module-habit .day-card.completed .day-dot{
+  background-color: var(--ll-accent-habit);
+}
+
+.ll-module-root.module-habit .day-card.active .day-dot{
+  background-color: #fff;
+}
+
+.ll-module-root.module-habit .habit-group-title{
+  margin: 14px 0 7px 2px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--ll-ink-faint);
+}
+
+.ll-module-root.module-habit .habit-group-title svg{
+  width: 15px;
+  height: 15px;
+  stroke: var(--ll-ink-faint);
+}
+
+.ll-module-root.module-habit .habit-list{
+  gap: 8px;
+}
+
+.ll-module-root.module-habit .habit-card{
+  margin-bottom: 0;
+  padding: 10px 10px 10px 8px;
+  border-top: 1px solid var(--ll-line);
+  border-right: 1px solid var(--ll-line);
+  border-bottom: 1px solid var(--ll-line);
+  border-left-width: 4px;
+  border-radius: 16px;
+  background: var(--ll-surface-strong);
+  box-shadow: 0 4px 14px rgba(32, 45, 38, 0.04);
+}
+
+.ll-module-root.module-habit .habit-card[data-theme-color='green']{
+  border-left-color: var(--color-theme-green);
+}
+
+.ll-module-root.module-habit .habit-card[data-theme-color='orange']{
+  border-left-color: var(--color-theme-orange);
+}
+
+.ll-module-root.module-habit .habit-card[data-theme-color='purple']{
+  border-left-color: var(--color-theme-purple);
+}
+
+.ll-module-root.module-habit .habit-card[data-theme-color='blue']{
+  border-left-color: var(--color-theme-blue);
+}
+
+.ll-module-root.module-habit .habit-card[data-theme-color='pink']{
+  border-left-color: var(--color-theme-pink);
+}
+
+.ll-module-root.module-habit .habit-card[data-theme-color='lime']{
+  border-left-color: var(--color-theme-lime);
+}
+
+.ll-module-root.module-habit .habit-card.checked{
+  background: color-mix(in srgb, var(--ll-accent-habit) 5%, var(--ll-surface-strong));
+}
+
+.ll-module-root.module-habit .habit-card-left{
+  gap: 10px;
+}
+
+.ll-module-root.module-habit .check-button-wrapper{
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.ll-module-root.module-habit .check-circle-bg{
+  stroke: var(--ll-line-strong);
+  stroke-width: 3;
+}
+
+.ll-module-root.module-habit .check-circle-fill{
+  stroke-width: 3;
+}
+
+.ll-module-root.module-habit .habit-icon-container{
+  width: 20px;
+  height: 20px;
+}
+
+.ll-module-root.module-habit .habit-icon-container svg{
+  stroke: var(--ll-ink-soft);
+}
+
+.ll-module-root.module-habit .checkmark-icon{
+  stroke: #fff;
+}
+
+.ll-module-root.module-habit .habit-details{
+  gap: 1px;
+}
+
+.ll-module-root.module-habit .habit-title{
+  margin-bottom: 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--ll-ink);
+}
+
+.ll-module-root.module-habit .habit-quote{
+  max-width: 100%;
+  font-size: 0.72rem;
+  font-style: normal;
+  color: var(--ll-ink-faint);
+}
+
+.ll-module-root.module-habit .habit-card.checked .habit-title{
+  color: var(--ll-ink-faint);
+}
+
+.ll-module-root.module-habit .habit-card-right{
+  gap: 4px;
+}
+
+.ll-module-root.module-habit .habit-streak{
+  gap: 3px;
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--ll-ink-faint);
+}
+
+.ll-module-root.module-habit .habit-streak svg{
+  width: 15px;
+  height: 15px;
+}
+
+.ll-module-root.module-habit .habit-info-btn{
+  width: 44px;
+  height: 44px;
+  opacity: 0.68;
+  transform: none;
+}
+
+.ll-module-root.module-habit .habit-card:hover .habit-info-btn,
+.ll-module-root.module-habit .habit-card:active .habit-info-btn,
+.ll-module-root.module-habit .habit-info-btn:focus-visible{
+  opacity: 1;
+  transform: none;
+}
+
+.ll-module-root.module-habit .habit-info-btn svg{
+  width: 17px;
+  height: 17px;
+  stroke: var(--ll-ink-soft);
+}
+
+.ll-module-root.module-habit .glass-card{
+  margin-bottom: 12px;
+  padding: 16px;
+  border: 1px solid var(--ll-line);
+  border-radius: 18px;
+  background: var(--ll-surface-strong);
+  box-shadow: none;
+}
+
+.ll-module-root.module-habit .habit-empty{
+  margin-top: 2px;
+  padding: 30px 18px;
+  border: 1px dashed var(--ll-line-strong);
+  box-shadow: none;
+}
+
+.ll-module-root.module-habit .habit-empty-emoji{
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+  font-size: 0;
+  color: var(--ll-accent-habit);
+  filter: none;
+}
+
+.ll-module-root.module-habit .habit-empty-title{
+  font-size: 0.92rem;
+  font-weight: 650;
+  color: var(--ll-ink);
+}
+
+.ll-module-root.module-habit .habit-empty-hint{
+  margin-top: 5px;
+  font-size: 0.76rem;
+  color: var(--ll-ink-faint);
+}
+
+.ll-module-root.module-habit .habit-empty-actions{
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.ll-module-root.module-habit .habit-empty-btn{
+  min-height: 44px;
+  margin-top: 0;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ll-accent-habit-solid);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--ll-accent-habit-solid) 24%, transparent);
+}
+
+.ll-module-root.module-habit .habit-empty-btn--ghost{
+  border: 1px solid var(--ll-line);
+  background: transparent;
+  color: var(--ll-ink-soft);
+  box-shadow: none;
+}
+
+.ll-module-root.module-habit .stats-summary-grid{
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.ll-module-root.module-habit .stat-box{
+  padding: 12px 14px;
+}
+
+.ll-module-root.module-habit .stat-box-value,
+.ll-module-root.module-habit .progress-center-val{
+  font-family: var(--ll-font-display);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.ll-module-root.module-habit .stat-box-value{
+  font-size: 1.85rem;
+}
+
+.ll-module-root.module-habit .stat-value-orange{
+  color: var(--ll-seal);
+}
+
+.ll-module-root.module-habit .stat-value-blue{
+  color: var(--ll-accent-habit);
+}
+
+.ll-module-root.module-habit .stat-box-label,
+.ll-module-root.module-habit .progress-center-lbl{
+  font-size: 0.74rem;
+  color: var(--ll-ink-soft);
+}
+
+.ll-module-root.module-habit .stats-card-title{
+  font-size: 0.88rem;
+  color: var(--ll-ink);
+}
+
+.ll-module-root.module-habit .progress-container svg circle:first-child{
+  stroke: var(--ll-line);
+}
+
+.ll-module-root.module-habit .progress-container svg circle:last-child{
+  stroke: var(--ll-accent-habit);
+}
+
+.ll-module-root.module-habit .heatmap-title{
+  font-size: 0.88rem;
+  color: var(--ll-ink);
+}
+
+.ll-module-root.module-habit .heatmap-title-icon{
+  color: var(--ll-accent-habit);
+  stroke: var(--ll-accent-habit);
+}
+
+.ll-module-root.module-habit .heatmap-segment{
+  padding: 3px;
+  border: 1px solid var(--ll-line);
+  border-radius: 12px;
+  background: var(--ll-paper);
+}
+
+.ll-module-root.module-habit .heatmap-habit-segment{
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+}
+
+.ll-module-root.module-habit .heatmap-segment .segment-item{
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  color: var(--ll-ink-soft);
+  font-size: 0.75rem;
+}
+
+.ll-module-root.module-habit .heatmap-habit-segment .segment-item{
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--ll-line);
+  border-radius: 999px;
+  background: var(--ll-surface-strong);
+}
+
+.ll-module-root.module-habit .heatmap-segment .segment-item.active{
+  border-color: transparent;
+  background: var(--ll-accent-habit-solid);
+  color: #fff;
+  box-shadow: none;
+}
+
+.ll-module-root.module-habit .heatmap-grid{
+  grid-template-columns: repeat(var(--num-cols, 13), minmax(0, 1fr));
+  grid-template-rows: repeat(7, auto);
+  gap: 4px;
+  width: min(100%, calc(var(--num-cols, 13) * 28px + (var(--num-cols, 13) - 1) * 4px));
+  margin-inline: auto;
+}
+
+.ll-module-root.module-habit .heatmap-cell{
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ll-ink) 8%, transparent);
+}
+
+.ll-module-root.module-habit .heatmap-cell--empty{
+  background: transparent;
+}
+
+.ll-module-root.module-habit .heatmap-cell[data-level='0']{
+  background: color-mix(in srgb, var(--ll-ink) 8%, transparent);
+}
+
+.ll-module-root.module-habit .heatmap-cell[data-level='1']{
+  background: color-mix(in srgb, var(--ll-accent-habit) 26%, transparent);
+}
+
+.ll-module-root.module-habit .heatmap-cell[data-level='2']{
+  background: color-mix(in srgb, var(--ll-accent-habit) 48%, transparent);
+}
+
+.ll-module-root.module-habit .heatmap-cell[data-level='3']{
+  background: color-mix(in srgb, var(--ll-accent-habit) 72%, transparent);
+}
+
+.ll-module-root.module-habit .heatmap-cell[data-level='4']{
+  background: var(--ll-accent-habit-solid);
+}
+
+.ll-module-root.module-habit .heatmap-cell:hover::after{
+  content: none;
+}
+
+.ll-module-root.module-habit .heatmap-footer{
+  font-size: 0.74rem;
+  color: var(--ll-ink-soft);
+}
+
+.ll-module-root.module-habit .heatmap-footer-hint{
+  color: var(--ll-ink-faint);
+}
+
+.ll-module-root.module-habit .settings-list{
+  gap: 12px;
+}
+
+.ll-module-root.module-habit .settings-item-title{
+  font-size: 0.9rem;
+  color: var(--ll-ink);
+}
+
+.ll-module-root.module-habit .settings-item-desc{
+  font-size: 0.75rem;
+  color: var(--ll-ink-soft);
+}
+
+.ll-module-root.module-habit .habit-notice{
+  color: var(--ll-seal);
+  font-size: 0.76rem;
+}
+
+.ll-module-root.module-habit .switch-btn{
+  width: 56px;
+  height: 44px;
+  background: transparent;
+}
+
+.ll-module-root.module-habit .switch-btn::before{
+  content: '';
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 7px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--ll-line-strong);
+  transition: background-color var(--transition-fast);
+}
+
+.ll-module-root.module-habit .switch-btn::after{
+  top: 10px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  background: var(--ll-surface-strong);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+}
+
+.ll-module-root.module-habit .switch-btn.active{
+  background: transparent;
+}
+
+.ll-module-root.module-habit .switch-btn.active::before{
+  background: var(--ll-accent-habit-solid);
+}
+
+.ll-module-root.module-habit .switch-btn.active::after{
+  transform: translateX(24px);
+}
+
+.ll-module-root.module-habit .habit-me-link{
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 0 14px;
+  border: 1px solid var(--ll-line);
+  border-radius: 999px;
+  background: var(--ll-surface-strong);
+  color: var(--ll-ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ll-module-root.module-habit .modal-container{
+  padding: 20px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+}
+
+.ll-module-root.module-habit .modal-header{
+  margin-bottom: 16px;
+}
+
+.ll-module-root.module-habit .modal-header h2{
+  font-family: var(--ll-font-display);
+  font-size: 1.22rem;
+  color: var(--ll-ink);
+}
+
+.ll-module-root.module-habit .modal-close-btn{
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ll-line);
+  background: var(--ll-surface-strong);
+}
+
+.ll-module-root.module-habit .modal-close-btn svg{
+  width: 18px;
+  height: 18px;
+  stroke: var(--ll-ink);
+}
+
+.ll-module-root.module-habit .form-group{
+  margin-bottom: 16px;
+}
+
+.ll-module-root.module-habit .form-label{
+  margin-bottom: 7px;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--ll-ink-soft);
+}
+
+.ll-module-root.module-habit .glass-input{
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--ll-line);
+  border-radius: 12px;
+  background: var(--ll-surface-strong);
+  color: var(--ll-ink);
+  box-shadow: none;
+}
+
+.ll-module-root.module-habit .glass-input:focus{
+  border-color: var(--ll-accent-habit);
+  background: var(--ll-surface-strong);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ll-accent-habit) 16%, transparent);
+}
+
+.ll-module-root.module-habit .color-grid{
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.ll-module-root.module-habit .color-option{
+  height: 44px;
+  border: 2px solid transparent;
+}
+
+.ll-module-root.module-habit .color-option.selected{
+  border-color: var(--ll-surface-strong);
+  box-shadow: 0 0 0 2px var(--ll-ink);
+  transform: none;
+}
+
+.ll-module-root.module-habit .color-option svg{
+  stroke: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.28));
+}
+
+.ll-module-root.module-habit .icon-grid{
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+}
+
+.ll-module-root.module-habit .icon-option{
+  height: 46px;
+  aspect-ratio: auto;
+  border: 1px solid var(--ll-line);
+  border-radius: 12px;
+  background: var(--ll-surface-strong);
+}
+
+.ll-module-root.module-habit .icon-option svg{
+  width: 20px;
+  height: 20px;
+  stroke: var(--ll-ink-soft);
+}
+
+.ll-module-root.module-habit .icon-option.selected{
+  border-color: transparent;
+  background: var(--ll-accent-habit-solid);
+}
+
+.ll-module-root.module-habit .icon-option.selected svg{
+  stroke: #fff;
+}
+
+.ll-module-root.module-habit .segment-control{
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--ll-line);
+  border-radius: 12px;
+  background: var(--ll-paper);
+}
+
+.ll-module-root.module-habit .segment-control .segment-item{
+  min-height: 44px;
+  padding: 8px 6px;
+  border-radius: 9px;
+  color: var(--ll-ink-soft);
+  font-size: 0.8rem;
+}
+
+.ll-module-root.module-habit .segment-control .segment-item.active{
+  background: var(--ll-accent-habit-solid);
+  color: #fff;
+}
+
+.ll-module-root.module-habit .day-selector{
+  gap: 4px;
+}
+
+.ll-module-root.module-habit .day-select-btn{
+  min-height: 44px;
+  padding: 6px 0;
+  border: 1px solid var(--ll-line);
+  border-radius: 10px;
+  background: var(--ll-surface-strong);
+  color: var(--ll-ink-soft);
+  font-size: 0.78rem;
+}
+
+.ll-module-root.module-habit .day-select-btn.active{
+  border-color: transparent;
+  background: var(--ll-accent-habit-solid);
+  color: #fff;
+}
+
+.ll-module-root.module-habit .btn-primary{
+  min-height: 46px;
+  padding: 12px 0;
+  border-radius: 12px;
+  background: var(--ll-accent-habit-solid);
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+.ll-module-root.module-habit .btn-danger-outline{
+  min-height: 44px;
+  padding: 10px 0;
+  border: 1px solid color-mix(in srgb, var(--ll-seal) 50%, transparent);
+  border-radius: 12px;
+  color: var(--ll-seal);
+  font-size: 0.85rem;
+}
+
+.ll-module-root.module-habit .btn-danger-outline:active{
+  background: color-mix(in srgb, var(--ll-seal) 12%, transparent);
+}
+
+.ll-module-root.module-habit .btn-secondary{
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--ll-line);
+  border-radius: 999px;
+  background: var(--ll-surface-strong);
+  color: var(--ll-ink);
+  font-size: 0.8rem;
+}
+
+.ll-module-root.module-habit .form-group.habit-form-actions{
+  margin-top: 20px;
+  margin-bottom: 0;
+}
+
+.ll-module-root.module-habit .habit-error{
+  margin: -6px 0 12px;
+  color: var(--ll-seal);
+  font-size: 0.78rem;
+}
+
+@media (min-width: 600px){
+  .ll-module-root.module-habit .week-strip{
+    gap: 6px;
+  }
+}

@@ -53,11 +53,11 @@ export interface ActivityItem {
 }
 
 const MODULE_META: Record<ModuleKey, { label: string; href: string; dot: string }> = {
-  diary: { label: '日记', href: '#/daily/diary', dot: '#c45e3f' },
-  things: { label: '物品', href: '#/collection/things', dot: '#2f6fa8' },
-  video: { label: '影音', href: '#/collection/video', dot: '#6d4bba' },
-  health: { label: '健康', href: '#/daily/health', dot: '#2e8b68' },
-  habit: { label: '打卡', href: '#/daily/habit', dot: '#1f9d74' },
+  diary: { label: '日记', href: '#/daily/diary', dot: 'var(--ll-accent-diary)' },
+  things: { label: '物品', href: '#/collection/things', dot: 'var(--ll-accent-things)' },
+  video: { label: '影音', href: '#/collection/video', dot: 'var(--ll-accent-video)' },
+  health: { label: '健康', href: '#/daily/health', dot: 'var(--ll-accent-health)' },
+  habit: { label: '打卡', href: '#/daily/habit', dot: 'var(--ll-accent-habit)' },
 };
 
 export function moduleMeta(module: ModuleKey) {
@@ -292,9 +292,9 @@ const EMPTY_SNAPSHOT: LifeSnapshot = {
   activities: [],
 };
 
-export function useLifeSnapshot(): LifeSnapshot {
+export function useLifeSnapshot(refreshKey?: string): LifeSnapshot {
   const habitRevision = useHabitRevision();
-  return useLiveQuery(loadSnapshot, [habitRevision], EMPTY_SNAPSHOT);
+  return useLiveQuery(loadSnapshot, [habitRevision, refreshKey], EMPTY_SNAPSHOT);
 }
 
 export function formatActivityTime(stamp: string | undefined): string {

@@ -1,3 +1,4 @@
+import { Star } from 'lucide-react';
 import { STATUS_LABELS, TYPE_LABELS, type VideoItem } from '../db/db';
 import { formatDateDot } from '../lib/date';
 import { genreLabel } from '../lib/genres';
@@ -22,7 +23,10 @@ export function VideoCard({ video, poster, onOpen }: VideoCardProps) {
         <div className="video-card-head">
           <h3 className="video-card-title">{video.title}</h3>
           {video.rating !== undefined ? (
-            <span className="rating-chip">★ {video.rating.toFixed(1)}</span>
+            <span className="rating-chip">
+              <Star size={12} aria-hidden="true" />
+              {video.rating.toFixed(1)}
+            </span>
           ) : (
             <span className="rating-chip rating-empty">未评分</span>
           )}
