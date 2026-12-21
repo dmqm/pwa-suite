@@ -191,3 +191,10 @@ textarea {
 .modal-container {
   padding-bottom: calc(var(--spacing-lg) + var(--safe-area-bottom)) !important;
 }
+
+/* 返回应用中心悬浮入口：窄屏为右上角胶囊预留空间 */
+@media (max-width: 520px) {
+  .header-bar {
+    padding-right: 44px;
+  }
+}

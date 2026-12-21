@@ -6,6 +6,7 @@
  * - 场景与镜头在渲染帧里更新，只是表现的插值，不参与判定。
  */
 
+import { returnToPortal } from './lib/portal-return.ts';
 import './styles.css';
 import * as THREE from 'three';
 
@@ -232,7 +233,7 @@ function boot(renderer: RendererBundle): void {
     screens.showFallback(
       MISSIONS,
       () => {
-        window.location.href = '../';
+        returnToPortal();
       },
       '运行中的 WebGL 上下文丢失且 5 秒内未恢复（可能显存不足或驱动重置）。'
     );
@@ -1100,7 +1101,7 @@ if (bundle) {
   screens.showFallback(
     MISSIONS,
     () => {
-      window.location.href = '../';
+      returnToPortal();
     },
     '浏览器未能创建 WebGL 上下文（可能已禁用硬件加速或显卡驱动不可用）。'
   );

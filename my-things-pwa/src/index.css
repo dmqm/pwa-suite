@@ -456,3 +456,8 @@ select.form-control {
   margin-bottom: 12px;
   opacity: 0.6;
 }
+
+/* 返回应用中心悬浮入口：为右上角胶囊预留空间 */
+.page-title {
+  padding-right: 44px;
+}

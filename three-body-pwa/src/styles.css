@@ -72,7 +72,6 @@ body::before {
 
 .app {
   position: relative;
-  z-index: 1;
   max-width: 780px;
   margin: 0 auto;
   padding: 28px 18px 64px;
@@ -2039,4 +2038,9 @@ body.cutscene-open {
   .mg-actions .mg-btn {
     flex: 1 1 auto;
   }
+}
+
+/* 返回应用中心悬浮入口：顶部面包屑右上角让位 */
+.crumbs {
+  padding-right: 48px;
 }

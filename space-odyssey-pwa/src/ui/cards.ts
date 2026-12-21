@@ -268,6 +268,8 @@ export class Screens {
         </div>
       </div>
     `);
+    // 关卡选择是主页面而非弹层：降低层级，让右上角的“返回应用中心”入口浮在其上
+    this.overlay.dataset.mode = 'menu';
 
     root.querySelectorAll<HTMLButtonElement>('[data-mission]').forEach((button) => {
       button.addEventListener('click', () => {

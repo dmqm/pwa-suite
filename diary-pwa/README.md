@@ -70,3 +70,7 @@ npm --prefix diary-pwa run preview
 | 断网后重新打开，应用外壳与已存数据仍可加载 | 通过 |
 
 说明：headless 浏览器的 Notifications 权限恒为 denied，提醒的「授权成功」路径改用本机 Edge headless（`channel=msedge`）验证，「拒绝」路径用默认 denied 行为验证；通知本身用 `ServiceWorkerRegistration.showNotification` 打桩计数。
+
+## 返回应用中心
+
+作为 pwa-suite 子应用部署在门户子目录时，右上角显示统一的「返回应用中心」悬浮胶囊（`src/lib/portal-return.ts`）；浏览器/Android 系统返回或点击入口一次回到门户首页，直接打开时替换到 `../`。本地 Vite dev/preview 根路径不显示该入口。窄屏头部已为胶囊预留右侧空间。

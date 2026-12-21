@@ -31,3 +31,7 @@ React 19 + TypeScript + Vite 8 + Dexie 4（`dexie-react-hooks`）+ `vite-plugin-
 - Dexie 库 `VideoLogDatabase`，版本 1：`videos`、`posters`（压缩后的海报 Blob）、`settings`。
 - 评分用 `undefined` 表示未评分，不用 0；更新时整条覆盖写入，确保清空的字段被真正删除。
 - 本变更不含 JSON 备份导入导出与外部片库 API。
+
+## 返回应用中心
+
+作为 pwa-suite 子应用部署在门户子目录时，右上角显示统一的「返回应用中心」悬浮胶囊（`src/lib/portal-return.ts`）；浏览器/Android 系统返回或点击入口一次回到门户首页，直接打开时替换到 `../`。本地 Vite dev/preview 根路径不显示该入口。头部右侧为空，胶囊直接浮于右上角。

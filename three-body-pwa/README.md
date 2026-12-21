@@ -22,7 +22,7 @@
 - 原生 JS + Vite，构建使用 `vite-plugin-singlefile`，产物是**单个 `index.html`**（CSS/JS/内容数据全部内联）
 - `base: './'`：产物可部署到任意子目录（门户里的 `./three-body-pwa/`）
 - 零运行时依赖；无路由库（hash 路由）、无 UI 框架、无第三方网络请求
-- 自带 `sw.js` + 构建期生成的 `sw-precache.js` 实现离线可用（缓存名 `three-body-cache-v2`）
+- 自带 `sw.js` + 构建期生成的 `sw-precache.js` 实现离线可用（缓存名 `three-body-cache-v3`）
 
 ## 本地开发
 
@@ -119,3 +119,7 @@ three-body-pwa/
 - 构建产物首屏只有一个 `index.html`，外加 manifest、图标与 Service Worker。
 - 子应用 Service Worker 只接管自己的作用域；门户 `sw.js` 的 `SUB_APPS` 已加入 `three-body-pwa`，门户不会缓存接管子应用请求。
 - GitHub Pages 部署沿用仓库根的工作流：`_site/three-body-pwa/` 由 `scripts/build-site.sh` 生成。
+
+## 返回应用中心
+
+作为 pwa-suite 子应用部署在门户子目录时，右上角显示统一的「返回应用中心」悬浮胶囊（`src/js/portal-return.js`）；浏览器/Android 系统返回或点击入口一次回到门户首页，直接打开时替换到 `../`。本地 Vite dev/preview 根路径不显示该入口。内部 hash 路由继续正常工作，浏览器后退不再逐条回放章节/场景历史而是一次返回门户；缓存版本已递增为 `three-body-cache-v3` 并仅清理本应用前缀缓存。

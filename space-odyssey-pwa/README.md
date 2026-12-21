@@ -132,3 +132,7 @@ api.setTimeScale(20);              // 时间倍率（验证用，正常玩法只
 - 独立安装依赖、独立构建；不依赖根目录 `node_modules`。
 - `base: './'` 是承重条件：产物部署在门户的 `space-odyssey-pwa/` 子目录下。
 - 不修改其他子应用；门户接入见根 `README.md` 与 `portal/js/config.js`。
+
+## 返回应用中心
+
+作为 pwa-suite 子应用部署在门户子目录时，右上角显示统一的「返回应用中心」悬浮胶囊（`src/lib/portal-return.ts`）；浏览器/Android 系统返回或点击入口一次回到门户首页，直接打开时替换到 `../`。本地 Vite dev/preview 根路径不显示该入口。关卡选择主菜单层级低于胶囊，任务简报/失败/结算面板仍盖在入口之上；WebGL 降级页的“返回门户”使用同一返回路径。缓存由 vite-plugin-pwa 自动更新。

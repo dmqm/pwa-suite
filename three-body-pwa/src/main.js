@@ -1,5 +1,6 @@
 /** 应用入口：读取存档 → 建立 store → 挂载界面 → 响应路由 */
 
+import './js/portal-return.js';
 import './styles.css';
 
 import { loadState, createStore } from './state.js';
