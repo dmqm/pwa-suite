@@ -85,13 +85,14 @@ python -m http.server 8000 --directory portal   # 打开 http://localhost:8000/
 
 ## 增删子应用时要同步改的地方
 
-新增/移除一个应用会牵动 4~5 处，漏一处就出现「卡片指向 404」或「门户 SW 抢缓存」：
+新增/移除一个应用会牵动多处，漏一处就出现「卡片指向 404」「门户 SW 抢缓存」或缺少返回入口：
 
 1. `portal/js/config.js` 的 `APPS`（门户卡片）
 2. `portal/sw.js` 的 `SUB_APPS`（让门户 Service Worker **不拦截**子应用路径，否则子应用被门户缓存覆盖）
 3. `scripts/build-site.sh` 的 `build_app` 调用
 4. 根 `package.json` 的 `dev:*` / `build:*` 脚本
 5. `README.md` 的访问地址表
+6. 子应用入口第一行导入本应用的 `portal-return` 运行时（TS 应用 `src/lib/portal-return.ts`，JS 应用 `src/js/portal-return.js`，逻辑保持一致），并为右上角「返回应用中心」胶囊预留空间；该运行时只在部署到门户子目录时生效，本地 dev/preview 根路径自动跳过。
 
 ## 服务缓存
 

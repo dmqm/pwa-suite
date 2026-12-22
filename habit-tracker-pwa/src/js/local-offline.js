@@ -2,7 +2,7 @@
  * 纯本地离线：Cache + IndexedDB 双份壳备份，兼容不同浏览器的 Cache 键名
  */
 
-export const CACHE_NAME = 'habit-tracker-cache-v18';
+export const CACHE_NAME = 'habit-tracker-cache-v19';
 const IDB_NAME = 'habit-tracker-offline';
 const IDB_STORE = 'shell';
 const IDB_KEY = 'index.html';

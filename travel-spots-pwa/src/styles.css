@@ -1505,3 +1505,8 @@ body.is-locked {
     scroll-behavior: auto !important;
   }
 }
+
+/* 返回应用中心悬浮入口：HUD 右上角让位 */
+.hud {
+  padding-right: calc(60px + env(safe-area-inset-right, 0px));
+}

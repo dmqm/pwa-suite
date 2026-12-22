@@ -1,5 +1,6 @@
 /* 应用入口：加载目录 → 读取本地存档 → 渲染并订阅变更 */
 
+import './js/portal-return.js';
 import './styles.css';
 
 import { dataVersion, provinces, regions, source, spots } from './data/spots.js';

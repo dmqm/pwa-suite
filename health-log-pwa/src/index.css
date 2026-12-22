@@ -1169,3 +1169,10 @@ textarea.form-control {
     scroll-behavior: auto !important;
   }
 }
+
+/* 返回应用中心悬浮入口：窄屏为右上角胶囊预留空间 */
+@media (max-width: 760px) {
+  .app-header {
+    padding-right: 64px;
+  }
+}

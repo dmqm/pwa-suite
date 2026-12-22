@@ -1086,3 +1086,12 @@ code {
     scroll-behavior: auto !important;
   }
 }
+
+/* 返回应用中心悬浮入口：为右上角胶囊预留空间 */
+.ll-page-head {
+  padding-right: 48px;
+}
+
+.ll-module-head {
+  padding-right: 62px;
+}

@@ -138,6 +138,7 @@ openspec list
 - **离线与更新**：必须使用生产构建（`build` 后 `preview`，不要用 `dev`）。首次在线加载至 Service Worker 就绪，切离线后刷新并完成核心操作；若改了缓存版本或更新逻辑，再验证旧缓存清理与新版本更新流程。
 - **数据与备份**：验证刷新/重开后的持久化、导出→清空/重置→导入的往返一致性、旧备份兼容、损坏 JSON 的降级（不崩溃且不覆盖现有数据）。
 - **门户集成**：门户 Service Worker 放行所有子应用路径；子应用自身 Service Worker 不被门户缓存覆盖；应用清单、图标与 `portal/sw.js` 的 `PRECACHE` 保持一致。
+- **返回应用中心**：在 `_site/` 下逐应用确认右上角胶囊可见且不遮挡顶部内容；从门户进入后点击胶囊与浏览器/系统返回均一次回到门户首页；生活簿与三体内部 hash 导航仍正常、再次返回仍一次回门户；直接打开子应用时可返回门户；离线时返回门户首页可正常渲染；弹层打开时入口位于弹层之下。
 
 ## 5. 横切修改清单
 
@@ -153,13 +154,15 @@ openspec list
 6. `README.md` 的访问地址表、应用表与开发命令
 7. `AGENTS.md` 的目录职责与命令表
 8. `openspec/specs/<capability>/spec.md`（新增或归档能力规格）
+9. 子应用入口导入 `portal-return` 运行时并为右上角胶囊预留空间（见根 `AGENTS.md`）
 
 移除应用时同步清理以上条目，并确认门户不再暴露入口且旧路径不被错误缓存。
 
 ### 缓存与 Service Worker 版本
 
 - 修改 `portal/index.html`、`portal/css/`、`portal/js/` 任一门户资源：递增 `portal/sw.js` 的 `CACHE_NAME`。
-- 修改 `habit-tracker-pwa` 的应用壳或构建配置：同时递增 `src/js/local-offline.js` 与 `public/sw.js` 中的 `CACHE_NAME`，两者必须一致。
+- 修改 `habit-tracker-pwa` 的应用壳或构建配置：同时递增 `src/js/local-offline.js` 与 `public/sw.js` 中的 `CACHE_NAME`，两者必须一致；其 `public/sw.js` 激活时只清理 `habit-tracker-cache-` 前缀缓存，不删除门户与其他子应用缓存。
+- 修改 `portal-return` 运行时：10 个子应用中的副本必须保持 TS/JS 两份逻辑一致（`md5sum */src/lib/portal-return.ts */src/js/portal-return.js` 核对），并同步递增手写 SW 单文件应用（小日常、喵汪消消乐、山河集章、三体）的 `CACHE_NAME`。
 - 使用 `vite-plugin-pwa` 的应用：由构建生成 Service Worker，禁止手改 `dist/` 中的生成文件；调整缓存策略后必须验证更新与离线。
 - 单文件构建应用：`dist/sw-precache.js` 由构建生成，禁止手改。
 

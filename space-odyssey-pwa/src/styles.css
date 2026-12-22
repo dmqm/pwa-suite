@@ -1600,3 +1600,18 @@ table.grades td .src {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* 返回应用中心悬浮入口：HUD 右上角让位，弹层与降级页盖在入口之上 */
+.hud-top {
+  padding-right: 44px;
+}
+
+#overlay,
+#fallback {
+  z-index: 40;
+}
+
+/* 主菜单不是弹层：位于返回入口（z-index 30）之下；简报/结算/失败面板仍为 40 盖住入口 */
+#overlay[data-mode='menu'] {
+  z-index: 20;
+}

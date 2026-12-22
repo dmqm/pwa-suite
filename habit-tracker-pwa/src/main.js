@@ -1,5 +1,6 @@
 /* 应用核心入口 — 先启动 UI，后台巩固离线缓存 */
 
+import './js/portal-return.js';
 import './css/variables.css';
 import './css/style.css';
 import './css/components.css';

@@ -3,6 +3,7 @@
  * 难度决定目标分、步数上限与每关品种数；品种子集由「主题 + 关卡 + 启用数量」确定性推导。
  */
 
+import './js/portal-return.js';
 import './styles.css';
 import { isAdjacent, planSwap, swapCells } from './game/board.js';
 import { findMove, generateBoard, hasMove, shuffleBoard } from './game/level.js';
