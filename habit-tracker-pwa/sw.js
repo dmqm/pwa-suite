@@ -2,7 +2,7 @@
 
 importScripts('sw-precache.js');
 
-const CACHE_NAME = 'habit-tracker-cache-v18';
+const CACHE_NAME = 'habit-tracker-cache-v19';
 
 const DEFAULT_PRECACHE = [
   './',
@@ -95,7 +95,9 @@ self.addEventListener('activate', (event) => {
       if (ok) {
         const names = await caches.keys();
         await Promise.all(
-          names.filter((n) => n !== CACHE_NAME).map((n) => caches.delete(n))
+          names
+            .filter((n) => n.startsWith('habit-tracker-cache-') && n !== CACHE_NAME)
+            .map((n) => caches.delete(n))
         );
       }
 
