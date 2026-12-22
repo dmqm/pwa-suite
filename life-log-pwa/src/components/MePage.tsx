@@ -13,36 +13,36 @@ import {
 import { useLifeSnapshot } from '../lib/snapshot';
 import { downloadText, localDateStamp } from '../lib/download';
 import {
-  backupToMarkdown,
-  buildBackup as buildDiaryBackup,
+  buildFullBackupText,
+  decryptBackupEnvelope,
+  isFullBackupFormat,
+  restoreFullBackup,
+  validateFullBackup,
+} from '../lib/backup';
+import {
   mergeBackup as mergeDiaryBackup,
   validateBackup as validateDiaryBackup,
 } from '../modules/diary/lib/backup';
 import {
-  buildThingsBackup,
   restoreThingsBackup,
   validateThingsBackup,
 } from '../modules/things/lib/backup';
 import {
-  buildVideoBackup,
   restoreVideoBackup,
   validateVideoBackup,
 } from '../modules/video/lib/backup';
 import {
-  backupToJsonText,
-  buildBackupFile,
   restoreBackup as restoreHealthBackup,
   validateBackup as validateHealthBackup,
 } from '../modules/health/lib/backup';
 import { db as healthDb } from '../modules/health/db/db';
-import { habitStore, readHabitStorage } from '../modules/habit/lib/store';
+import { habitStore } from '../modules/habit/lib/store';
 import {
-  buildHabitBackupFile,
-  decryptHabitEnvelope,
   isHabitBackup,
   isHabitEncryptedEnvelope,
   validateHabitBackup,
 } from '../modules/habit/lib/backup';
+import type { HabitBackup } from '../modules/habit/types';
 
 type Notice = { kind: 'info' | 'error'; text: string } | null;
 
@@ -75,105 +75,55 @@ export function MePage() {
 
   const stamp = () => localDateStamp();
 
-  const exportDiaryJson = () =>
-    run('导出日记失败', async () => {
-      const backup = await buildDiaryBackup();
-      downloadText(
-        `生活簿_日记备份_${stamp()}.json`,
-        'application/json',
-        JSON.stringify(backup, null, 2),
-      );
-      setNotice({
-        kind: 'info',
-        text: `已导出 ${backup.entries.length} 条日记、${backup.photos.length} 张图片`,
-      });
-    });
-
-  const exportDiaryMarkdown = () =>
-    run('导出日记 Markdown 失败', async () => {
-      const backup = await buildDiaryBackup();
-      downloadText(
-        `生活簿_日记导出_${stamp()}.md`,
-        'text/markdown',
-        backupToMarkdown(backup),
-      );
-      setNotice({ kind: 'info', text: `已导出 ${backup.entries.length} 条日记为 Markdown` });
-    });
-
-  const exportThings = () =>
-    run('导出收纳备份失败', async () => {
-      const backup = await buildThingsBackup();
-      downloadText(
-        `生活簿_收纳备份_${stamp()}.json`,
-        'application/json',
-        JSON.stringify(backup, null, 2),
-      );
-      setNotice({
-        kind: 'info',
-        text: `已导出 ${backup.items.length} 件物品、${backup.categories.length} 个分类、${backup.locations.length} 个空间`,
-      });
-    });
-
-  const exportVideo = () =>
-    run('导出影音备份失败', async () => {
-      const backup = await buildVideoBackup();
-      downloadText(
-        `生活簿_影音备份_${stamp()}.json`,
-        'application/json',
-        JSON.stringify(backup, null, 2),
-      );
-      setNotice({
-        kind: 'info',
-        text: `已导出 ${backup.videos.length} 条影视记录、${backup.posters.length} 张海报`,
-      });
-    });
-
-  const exportHealth = () =>
-    run('导出健康备份失败', async () => {
-      const [metricDefs, measurements, journals, digests, settings] = await Promise.all([
-        healthDb.metricDefs.toArray(),
-        healthDb.measurements.toArray(),
-        healthDb.journals.toArray(),
-        healthDb.digests.toArray(),
-        healthDb.settings.toArray(),
-      ]);
-      const file = buildBackupFile({
-        metricDefs,
-        measurements,
-        journals,
-        digests,
-        settings,
-      });
-      downloadText(
-        `生活簿_健康备份_${stamp()}.json`,
-        'application/json',
-        backupToJsonText(file),
-      );
-      setNotice({
-        kind: 'info',
-        text: `已导出 ${metricDefs.length} 个指标、${measurements.length} 条测量、${journals.length} 条日志、${digests.length} 篇文档（不含 AI Key）`,
-      });
-    });
-
-  const exportHabit = () =>
-    run('导出打卡备份失败', async () => {
-      const { state } = readHabitStorage();
+  const exportAll = () =>
+    run('导出完整备份失败', async () => {
       const password = window.prompt(
-        '可选：输入密码后导出为本地加密备份（密码只在当前设备用于加解密，不会上传）。\n\n留空或取消则导出普通 JSON。',
+        '可选：输入密码后导出为本地加密完整备份（密码只在当前设备用于加解密，不会上传）。\n\n留空或取消则导出普通 JSON。',
       );
-      const file = await buildHabitBackupFile(state, password?.trim() ? password.trim() : undefined);
+      const file = await buildFullBackupText(password ?? undefined);
       downloadText(
-        `生活簿_打卡备份_${stamp()}${file.encrypted ? '_encrypted' : ''}.json`,
+        `生活簿_完整备份_${stamp()}${file.encrypted ? '_encrypted' : ''}.json`,
         'application/json',
         file.text,
       );
+      const { diary, things, video, health, habit } = file.backup.modules;
+      const summary = `日记 ${diary.entries.length} 条、物品 ${things.items.length} 件、影音 ${video.videos.length} 条、健康 ${health.measurements.length} 条测量、打卡 ${habit.habits.length} 个习惯`;
       setNotice({
         kind: 'info',
-        text: file.encrypted
-          ? `已导出加密打卡备份：${state.habits.length} 个习惯`
-          : `已导出 ${state.habits.length} 个习惯的打卡备份`,
+        text: file.encrypted ? `已导出加密完整备份（${summary}）` : `已导出完整备份（${summary}）`,
       });
     });
+
+  const importFullBackup = async (raw: unknown) => {
+    const parsed = validateFullBackup(raw);
+    const confirmed = window.confirm(
+      `识别为生活簿完整备份：日记 ${parsed.diary.entries.length} 条（${parsed.diary.photos.length} 张图片，按 ID 合并）、物品 ${parsed.things.items.length} 件（整体替换）、影音 ${parsed.video.videos.length} 条（整体替换）、健康 ${parsed.health.measurements.length} 条测量 / ${parsed.health.journals.length} 篇日志（整体替换）、打卡 ${parsed.habit.habits.length} 个习惯（整体替换）。\n是否继续导入？`,
+    );
+    if (!confirmed) {
+      setNotice({ kind: 'info', text: '已取消导入，现有数据未改动' });
+      return;
+    }
+    const result = await restoreFullBackup(parsed);
+    setNotice({
+      kind: 'info',
+      text: `完整备份导入完成：日记 ${result.diary.entries} 条、物品 ${result.things.items} 件、影音 ${result.video.videos} 条、健康 ${result.health.measurements} 条测量、打卡 ${result.habit} 个习惯`,
+    });
+  };
+
+  const importHabitBackup = (parsed: HabitBackup, label: string) => {
+    const parts = [`${parsed.habits.length} 个习惯`];
+    if (parsed.theme) parts.push(`主题 ${parsed.theme}`);
+    if (parsed.notifications !== undefined) parts.push('通知开关');
+    const confirmed = window.confirm(
+      `识别为${label}：${parts.join('、')}。\n导入会整体替换当前打卡习惯，是否继续？`,
+    );
+    if (!confirmed) {
+      setNotice({ kind: 'info', text: '已取消导入，现有数据未改动' });
+      return;
+    }
+    habitStore.replaceFromBackup(parsed);
+    setNotice({ kind: 'info', text: `打卡导入完成：${parsed.habits.length} 个习惯` });
+  };
 
   const handleImport = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -189,6 +139,11 @@ export function MePage() {
         throw new Error('文件不是有效的 JSON');
       }
       if (!isRecord(raw)) throw new Error('备份内容不是 JSON 对象');
+
+      if (isFullBackupFormat(raw)) {
+        await importFullBackup(raw);
+        return;
+      }
 
       if (raw.format === 'diary-pwa-backup') {
         const parsed = validateDiaryBackup(raw);
@@ -243,43 +198,24 @@ export function MePage() {
 
       if (isHabitEncryptedEnvelope(raw)) {
         const password = window.prompt(
-          '识别为加密的打卡备份，请输入解密密码（全程在本机浏览器内解密）：',
+          '识别为加密备份，请输入解密密码（全程在本机浏览器内解密）：',
         );
         if (password === null) {
           setNotice({ kind: 'info', text: '已取消导入，现有数据未改动' });
           return;
         }
         if (!password.trim()) throw new Error('密码不能为空');
-        const parsed = await decryptHabitEnvelope(raw, password.trim());
-        const parts = [`${parsed.habits.length} 个习惯`];
-        if (parsed.theme) parts.push(`主题 ${parsed.theme}`);
-        if (parsed.notifications !== undefined) parts.push('通知开关');
-        const confirmed = window.confirm(
-          `识别为打卡备份（已本地解密）：${parts.join('、')}。\n导入会整体替换当前打卡习惯，是否继续？`,
-        );
-        if (!confirmed) {
-          setNotice({ kind: 'info', text: '已取消导入，现有数据未改动' });
+        const decrypted = await decryptBackupEnvelope(raw.data, password.trim());
+        if (isFullBackupFormat(decrypted)) {
+          await importFullBackup(decrypted);
           return;
         }
-        habitStore.replaceFromBackup(parsed);
-        setNotice({ kind: 'info', text: `打卡导入完成：${parsed.habits.length} 个习惯` });
+        importHabitBackup(validateHabitBackup(decrypted), '打卡备份（已本地解密）');
         return;
       }
 
       if (isHabitBackup(raw)) {
-        const parsed = validateHabitBackup(raw);
-        const parts = [`${parsed.habits.length} 个习惯`];
-        if (parsed.theme) parts.push(`主题 ${parsed.theme}`);
-        if (parsed.notifications !== undefined) parts.push('通知开关');
-        const confirmed = window.confirm(
-          `识别为小日常打卡备份：${parts.join('、')}。\n导入会整体替换当前打卡习惯，是否继续？`,
-        );
-        if (!confirmed) {
-          setNotice({ kind: 'info', text: '已取消导入，现有数据未改动' });
-          return;
-        }
-        habitStore.replaceFromBackup(parsed);
-        setNotice({ kind: 'info', text: `打卡导入完成：${parsed.habits.length} 个习惯` });
+        importHabitBackup(validateHabitBackup(raw), '小日常打卡备份');
         return;
       }
 
@@ -300,7 +236,7 @@ export function MePage() {
         return;
       }
 
-      throw new Error('无法识别的备份格式（支持日记、收纳、健康旧备份与影音备份）');
+      throw new Error('无法识别的备份格式（支持生活簿完整备份、旧版日记/收纳/健康/影音备份与打卡普通/加密备份）');
     });
 
     input.value = '';
@@ -312,7 +248,7 @@ export function MePage() {
         <p className="ll-eyebrow">我的</p>
         <h1 className="ll-display-title">这本生活簿，只属于你</h1>
         <p className="ll-page-desc">
-          所有数据都保存在当前浏览器里。换设备或清理站点数据前，请先按模块导出备份。
+          所有数据都保存在当前浏览器里。换设备或清理站点数据前，请先导出完整备份。
         </p>
       </header>
 
@@ -406,103 +342,33 @@ export function MePage() {
 
       {backupTab === 'export' ? (
         <section className="ll-backup-grid" aria-label="导出备份" role="tabpanel">
-          <article className="ll-backup-card">
+          <article className="ll-backup-card ll-backup-card--all">
             <div className="ll-backup-head">
-              <span className="ll-backup-icon ll-backup-icon--diary" aria-hidden="true">
-                <NotebookPen size={16} />
+              <span className="ll-backup-icon ll-backup-icon--all" aria-hidden="true">
+                <HardDrive size={16} />
               </span>
               <div>
-                <h3>日记</h3>
-                <p>{snapshot.diary.total} 条日记 · {snapshot.diary.photos} 张图片</p>
+                <h3>完整备份</h3>
+                <p>
+                  日记 {snapshot.diary.total} 条 · 物品 {snapshot.things.total} 件 · 影音 {snapshot.video.total} 条 · 健康 {snapshot.health.measurements} 条测量 · 打卡 {snapshot.habit.total} 个习惯
+                </p>
               </div>
             </div>
             <div className="ll-backup-actions">
-              <button type="button" className="ll-btn ll-btn--primary" onClick={() => void exportDiaryJson()} disabled={busy}>
+              <button type="button" className="ll-btn ll-btn--primary" onClick={() => void exportAll()} disabled={busy}>
                 <Download size={15} aria-hidden="true" />
-                导出 JSON
-              </button>
-              <button type="button" className="ll-btn" onClick={() => void exportDiaryMarkdown()} disabled={busy}>
-                导出 Markdown
+                导出完整备份
               </button>
             </div>
-          </article>
-
-          <article className="ll-backup-card">
-            <div className="ll-backup-head">
-              <span className="ll-backup-icon ll-backup-icon--things" aria-hidden="true">
-                <Package size={16} />
-              </span>
-              <div>
-                <h3>物品</h3>
-                <p>{snapshot.things.unique} 种物品 · {snapshot.things.total} 件</p>
-              </div>
-            </div>
-            <div className="ll-backup-actions">
-              <button type="button" className="ll-btn ll-btn--primary" onClick={() => void exportThings()} disabled={busy}>
-                <Download size={15} aria-hidden="true" />
-                导出 JSON
-              </button>
-            </div>
-          </article>
-
-          <article className="ll-backup-card">
-            <div className="ll-backup-head">
-              <span className="ll-backup-icon ll-backup-icon--video" aria-hidden="true">
-                <Clapperboard size={16} />
-              </span>
-              <div>
-                <h3>影音</h3>
-                <p>{snapshot.video.total} 条记录 · {snapshot.video.posters} 张海报</p>
-              </div>
-            </div>
-            <div className="ll-backup-actions">
-              <button type="button" className="ll-btn ll-btn--primary" onClick={() => void exportVideo()} disabled={busy}>
-                <Download size={15} aria-hidden="true" />
-                导出 JSON
-              </button>
-            </div>
-          </article>
-
-          <article className="ll-backup-card">
-            <div className="ll-backup-head">
-              <span className="ll-backup-icon ll-backup-icon--health" aria-hidden="true">
-                <HeartPulse size={16} />
-              </span>
-              <div>
-                <h3>健康</h3>
-                <p>{snapshot.health.measurements} 条测量 · {snapshot.health.journals} 篇日志</p>
-              </div>
-            </div>
-            <div className="ll-backup-actions">
-              <button type="button" className="ll-btn ll-btn--primary" onClick={() => void exportHealth()} disabled={busy}>
-                <Download size={15} aria-hidden="true" />
-                导出 JSON
-              </button>
-            </div>
-          </article>
-
-          <article className="ll-backup-card">
-            <div className="ll-backup-head">
-              <span className="ll-backup-icon ll-backup-icon--habit" aria-hidden="true">
-                <ListChecks size={16} />
-              </span>
-              <div>
-                <h3>打卡</h3>
-                <p>{snapshot.habit.total} 个习惯 · 今日 {snapshot.habit.todayChecked}/{snapshot.habit.todayTotal}</p>
-              </div>
-            </div>
-            <div className="ll-backup-actions">
-              <button type="button" className="ll-btn ll-btn--primary" onClick={() => void exportHabit()} disabled={busy}>
-                <Download size={15} aria-hidden="true" />
-                导出 JSON
-              </button>
-            </div>
+            <p className="ll-backup-hint">
+              一个 JSON 文件包含五个模块的全部数据；健康备份不含 AI API Key，可选密码本地加密。
+            </p>
           </article>
         </section>
       ) : (
         <section className="ll-import-card" aria-label="导入备份" role="tabpanel">
           <p>
-            选择 JSON 文件后会自动识别来源：旧版一页日记（按 ID 合并）、收纳簿（整体替换）、健康簿（整体替换）、光影簿备份（整体替换）以及小日常打卡备份（普通或本地加密，整体替换；加密备份会提示输入密码并在本机解密）。导入前会先完整校验并让你确认；文件不合法、密码错误或取消时不会改动现有数据。
+            选择 JSON 文件后会自动识别来源：生活簿完整备份（一次恢复日记、物品、影音、健康与打卡五个模块；普通或本地加密，加密文件会提示输入密码并在本机解密），以及旧版按模块导出的日记（按 ID 合并）、收纳簿（整体替换）、健康簿（整体替换）、光影簿（整体替换）与小日常打卡备份（普通或本地加密，整体替换）。导入前会先完整校验并让你确认；文件不合法、密码错误或取消时不会改动现有数据。
           </p>
           <input
             ref={fileInputRef}
@@ -539,7 +405,7 @@ export function MePage() {
         <p className="ll-info-row">
           <ShieldCheck size={16} aria-hidden="true" />
           <span>
-            旧应用（含小日常）目前继续保留在门户，可随时打开核对；验证稳定后再从门户移除。移除旧入口不会删除浏览器里的本地数据，健康备份也不会包含 AI API Key，打卡加密备份全程在本机浏览器内加解密。
+            旧应用（含小日常）目前继续保留在门户，可随时打开核对；验证稳定后再从门户移除。移除旧入口不会删除浏览器里的本地数据，健康备份也不会包含 AI API Key，完整备份的本地加密全程在本机浏览器内完成。
           </span>
         </p>
       </section>

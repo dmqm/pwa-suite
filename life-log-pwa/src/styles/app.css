@@ -1114,6 +1114,17 @@ code {
   background: var(--ll-surface);
 }
 
+.ll-backup-card--all {
+  grid-column: 1 / -1;
+}
+
+.ll-backup-hint {
+  margin: 0;
+  color: var(--ll-ink-faint);
+  font-size: 0.7rem;
+  line-height: 1.6;
+}
+
 .ll-backup-head {
   display: flex;
   align-items: center;
@@ -1148,6 +1159,10 @@ code {
 
 .ll-backup-icon--habit {
   background: #1f9d74;
+}
+
+.ll-backup-icon--all {
+  background: var(--ll-pine-solid);
 }
 
 .ll-backup-head h3 {
