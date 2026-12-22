@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { Gauge, NotebookPen } from 'lucide-react';
 import { createJournals, db, type JournalStatus } from '../db/db';
 import { addDays, formatDateCN, formatDateTimeCN, timestampToISODate, todayISO, weekdayCN } from '../lib/date';
 import { formatReading, latestByMetric } from '../lib/stats';
@@ -107,7 +108,13 @@ export function HomeView() {
           <span className="card-hint">最近一次记录</span>
         </div>
         {latest.length === 0 ? (
-          <p className="empty-inline">还没有指标记录。切到「指标」记一条体重或血压试试。</p>
+          <div className="empty-state empty-state--compact">
+            <div className="empty-icon" aria-hidden="true">
+              <Gauge size={22} />
+            </div>
+            <p className="empty-title">还没有指标记录</p>
+            <p className="empty-hint">切到「指标」记一条体重或血压试试。</p>
+          </div>
         ) : (
           <ul className="latest-list">
             {latest.map(({ def, latest: row }) => (
@@ -161,9 +168,17 @@ export function HomeView() {
           </select>
         </label>
         <button type="button" className="btn btn-primary btn-block" onClick={handleQuickSave} disabled={busy}>
+          <NotebookPen size={16} aria-hidden="true" />
           {busy ? '保存中…' : '保存日志'}
         </button>
-        {notice && <p className={`notice notice-${notice.kind}`}>{notice.text}</p>}
+        {notice && (
+          <p
+            className={`notice notice-${notice.kind}`}
+            role={notice.kind === 'error' ? 'alert' : 'status'}
+          >
+            {notice.text}
+          </p>
+        )}
       </section>
     </div>
   );

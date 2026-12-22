@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { ImagePlus, X } from 'lucide-react';
 import {
   addPhotos,
   createEntry,
@@ -12,6 +13,7 @@ import {
 import { isValidISODate, todayISO } from '../lib/date';
 import { MOODS, WEATHERS } from '../lib/marks';
 import { compressImage } from '../lib/compressImage';
+import { useModalBehavior } from '../../../lib/useModalBehavior';
 import { PhotoThumb } from './PhotoThumb';
 
 interface DiaryFormProps {
@@ -42,6 +44,7 @@ export function DiaryForm({ entryId, defaultDate, onClose, onSaved }: DiaryFormP
   const [error, setError] = useState('');
   const [photoNotice, setPhotoNotice] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useModalBehavior<HTMLDivElement>(onClose);
 
   useEffect(() => {
     if (!entryId) return;
@@ -158,13 +161,21 @@ export function DiaryForm({ entryId, defaultDate, onClose, onSaved }: DiaryFormP
   );
 
   return (
-    <div className="sheet-overlay" role="dialog" aria-modal="true" aria-label="编辑日记" onClick={onClose}>
+    <div
+      ref={dialogRef}
+      tabIndex={-1}
+      className="sheet-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label={entryId ? '编辑日记' : '写日记'}
+      onClick={onClose}
+    >
       <div className="sheet form-sheet" onClick={(event) => event.stopPropagation()}>
         <div className="sheet-handle" />
         <header className="form-head">
           <h2 className="form-title">{entryId ? '编辑日记' : '写日记'}</h2>
-          <button type="button" className="text-button" onClick={onClose}>
-            取消
+          <button type="button" className="sheet-close" aria-label="关闭" onClick={onClose}>
+            <X size={20} aria-hidden="true" />
           </button>
         </header>
 
@@ -192,7 +203,8 @@ export function DiaryForm({ entryId, defaultDate, onClose, onSaved }: DiaryFormP
                     className={`chip ${mood === option.value ? 'chip-active' : ''}`}
                     onClick={() => setMood(mood === option.value ? '' : option.value)}
                   >
-                    {option.emoji} {option.label}
+                    <option.icon size={14} aria-hidden="true" />
+                    {option.label}
                   </button>
                 ))}
               </div>
@@ -208,7 +220,8 @@ export function DiaryForm({ entryId, defaultDate, onClose, onSaved }: DiaryFormP
                     className={`chip ${weather === option.value ? 'chip-active' : ''}`}
                     onClick={() => setWeather(weather === option.value ? '' : option.value)}
                   >
-                    {option.emoji} {option.label}
+                    <option.icon size={14} aria-hidden="true" />
+                    {option.label}
                   </button>
                 ))}
               </div>
@@ -234,9 +247,11 @@ export function DiaryForm({ entryId, defaultDate, onClose, onSaved }: DiaryFormP
                       key={tag}
                       type="button"
                       className="chip chip-active"
+                      aria-label={`移除标签 ${tag}`}
                       onClick={() => setTags((prev) => prev.filter((item) => item !== tag))}
                     >
-                      #{tag} ×
+                      #{tag}
+                      <X size={13} aria-hidden="true" />
                     </button>
                   ))}
                 </div>
@@ -272,7 +287,9 @@ export function DiaryForm({ entryId, defaultDate, onClose, onSaved }: DiaryFormP
                           )
                         }
                       >
-                        ×
+                        <span className="photo-remove-inner" aria-hidden="true">
+                          <X size={14} />
+                        </span>
                       </button>
                     </div>
                   ))}
@@ -287,7 +304,9 @@ export function DiaryForm({ entryId, defaultDate, onClose, onSaved }: DiaryFormP
                           setNewPhotos((prev) => prev.filter((item) => item.key !== photo.key))
                         }
                       >
-                        ×
+                        <span className="photo-remove-inner" aria-hidden="true">
+                          <X size={14} />
+                        </span>
                       </button>
                     </div>
                   ))}
@@ -308,6 +327,7 @@ export function DiaryForm({ entryId, defaultDate, onClose, onSaved }: DiaryFormP
                 onClick={() => fileInputRef.current?.click()}
                 disabled={compressing}
               >
+                <ImagePlus size={16} aria-hidden="true" />
                 {compressing ? '正在压缩…' : '添加图片'}
               </button>
               <input
@@ -316,16 +336,22 @@ export function DiaryForm({ entryId, defaultDate, onClose, onSaved }: DiaryFormP
                 type="file"
                 accept="image/*"
                 multiple
+                tabIndex={-1}
+                aria-hidden="true"
                 onChange={(event) => {
                   void handleFiles(event.target.files);
                   event.target.value = '';
                 }}
               />
               <p className="form-hint">图片会先在本机压缩到最长边 1600px，不会上传到任何服务器。</p>
-              {photoNotice && <p className="form-notice">{photoNotice}</p>}
+              {photoNotice && (
+                <p className="form-notice" role="status">{photoNotice}</p>
+              )}
             </div>
 
-            {error && <p className="form-error">{error}</p>}
+            {error && (
+              <p className="form-error" role="alert">{error}</p>
+            )}
 
             <div className="form-actions">
               <button type="button" className="btn btn-secondary" onClick={onClose}>

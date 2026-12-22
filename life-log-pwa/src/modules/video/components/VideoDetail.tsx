@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { X } from 'lucide-react';
 import {
   advanceEpisode,
   db,
@@ -11,6 +12,7 @@ import { formatDateCN } from '../lib/date';
 import { genreLabel } from '../lib/genres';
 import { seriesTotals, sortSeasons } from '../lib/progress';
 import { PosterThumb } from './PosterThumb';
+import { useModalBehavior } from '../../../lib/useModalBehavior';
 
 interface VideoDetailProps {
   videoId: string;
@@ -28,6 +30,7 @@ export function VideoDetail({ videoId, onClose, onEdit, onDeleted }: VideoDetail
   const [advancing, setAdvancing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [message, setMessage] = useState('');
+  const dialogRef = useModalBehavior<HTMLElement>(onClose);
 
   const handleNext = async () => {
     setAdvancing(true);
@@ -57,8 +60,16 @@ export function VideoDetail({ videoId, onClose, onEdit, onDeleted }: VideoDetail
   const totals = seriesTotals(video?.seasons);
 
   return (
-    <div className="sheet-overlay" role="dialog" aria-modal="true" aria-label="影视详情" onClick={onClose}>
-      <article className="sheet detail-sheet" onClick={(event) => event.stopPropagation()}>
+    <div className="sheet-overlay" onClick={onClose}>
+      <article
+        ref={dialogRef}
+        className="sheet detail-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label={video ? `影视详情：${video.title}` : '影视详情'}
+        tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
+      >
         <div className="sheet-handle" />
 
         {!video ? (
@@ -75,8 +86,8 @@ export function VideoDetail({ videoId, onClose, onEdit, onDeleted }: VideoDetail
                   {STATUS_LABELS[video.status]}
                 </p>
               </div>
-              <button type="button" className="text-button" onClick={onClose}>
-                关闭
+              <button type="button" className="ll-icon-btn" aria-label="关闭" onClick={onClose}>
+                <X size={18} aria-hidden="true" />
               </button>
             </header>
 

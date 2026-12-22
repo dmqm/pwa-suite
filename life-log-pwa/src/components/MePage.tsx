@@ -58,6 +58,7 @@ export function MePage() {
   const snapshot = useLifeSnapshot();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
+  const [backupTab, setBackupTab] = useState<'export' | 'import'>('export');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const run = async (prefix: string, task: () => Promise<void>) => {
@@ -316,8 +317,18 @@ export function MePage() {
       </header>
 
       {snapshot.degraded && (
-        <p className="ll-notice ll-notice--error" role="status">
+        <p className="ll-notice ll-notice--error ll-me-notice" role="status">
           部分本地数据读取失败，已按空数据处理；其他模块仍可正常使用，现有可读数据不会被改动。
+        </p>
+      )}
+
+      {notice && (
+        <p
+          className={`ll-notice ll-notice--${notice.kind} ll-me-notice`}
+          role={notice.kind === 'error' ? 'alert' : 'status'}
+          aria-live="polite"
+        >
+          {notice.text}
         </p>
       )}
 
@@ -367,134 +378,152 @@ export function MePage() {
       </section>
 
       <div className="ll-section-head">
-        <h2 className="ll-section-title">导出备份</h2>
-        <span className="ll-section-hint">按模块保存为 JSON / Markdown</span>
+        <h2 className="ll-section-title">备份中心</h2>
+        <span className="ll-section-hint">导出或导入本地备份</span>
       </div>
-      <section className="ll-backup-grid">
-        <article className="ll-backup-card">
-          <div className="ll-backup-head">
-            <span className="ll-backup-icon ll-backup-icon--diary" aria-hidden="true">
-              <NotebookPen size={16} />
-            </span>
-            <div>
-              <h3>日记</h3>
-              <p>{snapshot.diary.total} 条日记 · {snapshot.diary.photos} 张图片</p>
-            </div>
-          </div>
-          <div className="ll-backup-actions">
-            <button type="button" className="ll-btn ll-btn--primary" onClick={() => void exportDiaryJson()} disabled={busy}>
-              <Download size={15} aria-hidden="true" />
-              导出 JSON
-            </button>
-            <button type="button" className="ll-btn" onClick={() => void exportDiaryMarkdown()} disabled={busy}>
-              导出 Markdown
-            </button>
-          </div>
-        </article>
-
-        <article className="ll-backup-card">
-          <div className="ll-backup-head">
-            <span className="ll-backup-icon ll-backup-icon--things" aria-hidden="true">
-              <Package size={16} />
-            </span>
-            <div>
-              <h3>收纳</h3>
-              <p>{snapshot.things.unique} 种物品 · {snapshot.things.total} 件</p>
-            </div>
-          </div>
-          <div className="ll-backup-actions">
-            <button type="button" className="ll-btn ll-btn--primary" onClick={() => void exportThings()} disabled={busy}>
-              <Download size={15} aria-hidden="true" />
-              导出 JSON
-            </button>
-          </div>
-        </article>
-
-        <article className="ll-backup-card">
-          <div className="ll-backup-head">
-            <span className="ll-backup-icon ll-backup-icon--video" aria-hidden="true">
-              <Clapperboard size={16} />
-            </span>
-            <div>
-              <h3>影音</h3>
-              <p>{snapshot.video.total} 条记录 · {snapshot.video.posters} 张海报</p>
-            </div>
-          </div>
-          <div className="ll-backup-actions">
-            <button type="button" className="ll-btn ll-btn--primary" onClick={() => void exportVideo()} disabled={busy}>
-              <Download size={15} aria-hidden="true" />
-              导出 JSON
-            </button>
-          </div>
-        </article>
-
-        <article className="ll-backup-card">
-          <div className="ll-backup-head">
-            <span className="ll-backup-icon ll-backup-icon--health" aria-hidden="true">
-              <HeartPulse size={16} />
-            </span>
-            <div>
-              <h3>健康</h3>
-              <p>{snapshot.health.measurements} 条测量 · {snapshot.health.journals} 篇日志</p>
-            </div>
-          </div>
-          <div className="ll-backup-actions">
-            <button type="button" className="ll-btn ll-btn--primary" onClick={() => void exportHealth()} disabled={busy}>
-              <Download size={15} aria-hidden="true" />
-              导出 JSON
-            </button>
-          </div>
-        </article>
-
-        <article className="ll-backup-card">
-          <div className="ll-backup-head">
-            <span className="ll-backup-icon ll-backup-icon--habit" aria-hidden="true">
-              <ListChecks size={16} />
-            </span>
-            <div>
-              <h3>打卡</h3>
-              <p>{snapshot.habit.total} 个习惯 · 今日 {snapshot.habit.todayChecked}/{snapshot.habit.todayTotal}</p>
-            </div>
-          </div>
-          <div className="ll-backup-actions">
-            <button type="button" className="ll-btn ll-btn--primary" onClick={() => void exportHabit()} disabled={busy}>
-              <Download size={15} aria-hidden="true" />
-              导出 JSON
-            </button>
-          </div>
-        </article>
-      </section>
-
-      <div className="ll-section-head">
-        <h2 className="ll-section-title">导入备份</h2>
-        <span className="ll-section-hint">兼容旧应用的备份文件</span>
-      </div>
-      <section className="ll-import-card">
-        <p>
-          选择 JSON 文件后会自动识别来源：旧版一页日记（按 ID 合并）、收纳簿（整体替换）、健康簿（整体替换）、光影簿备份（整体替换）以及小日常打卡备份（普通或本地加密，整体替换；加密备份会提示输入密码并在本机解密）。导入前会先完整校验并让你确认；文件不合法、密码错误或取消时不会改动现有数据。
-        </p>
-        <input
-          ref={fileInputRef}
-          className="ll-visually-hidden"
-          type="file"
-          accept="application/json,.json"
-          onChange={(event) => void handleImport(event)}
-        />
+      <div className="ll-switch" role="tablist" aria-label="备份操作">
         <button
           type="button"
-          className="ll-btn ll-btn--primary"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={busy}
+          role="tab"
+          aria-selected={backupTab === 'export'}
+          className={backupTab === 'export' ? 'is-active' : ''}
+          onClick={() => setBackupTab('export')}
+        >
+          <Download size={15} aria-hidden="true" />
+          导出备份
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={backupTab === 'import'}
+          className={backupTab === 'import' ? 'is-active' : ''}
+          onClick={() => setBackupTab('import')}
         >
           <Upload size={15} aria-hidden="true" />
-          选择备份文件导入
+          导入备份
         </button>
-        {notice && (
-          <p className={`ll-notice ll-notice--${notice.kind}`} role="status" aria-live="polite">
-            {notice.text}
+      </div>
+
+      {backupTab === 'export' ? (
+        <section className="ll-backup-grid" aria-label="导出备份" role="tabpanel">
+          <article className="ll-backup-card">
+            <div className="ll-backup-head">
+              <span className="ll-backup-icon ll-backup-icon--diary" aria-hidden="true">
+                <NotebookPen size={16} />
+              </span>
+              <div>
+                <h3>日记</h3>
+                <p>{snapshot.diary.total} 条日记 · {snapshot.diary.photos} 张图片</p>
+              </div>
+            </div>
+            <div className="ll-backup-actions">
+              <button type="button" className="ll-btn ll-btn--primary" onClick={() => void exportDiaryJson()} disabled={busy}>
+                <Download size={15} aria-hidden="true" />
+                导出 JSON
+              </button>
+              <button type="button" className="ll-btn" onClick={() => void exportDiaryMarkdown()} disabled={busy}>
+                导出 Markdown
+              </button>
+            </div>
+          </article>
+
+          <article className="ll-backup-card">
+            <div className="ll-backup-head">
+              <span className="ll-backup-icon ll-backup-icon--things" aria-hidden="true">
+                <Package size={16} />
+              </span>
+              <div>
+                <h3>物品</h3>
+                <p>{snapshot.things.unique} 种物品 · {snapshot.things.total} 件</p>
+              </div>
+            </div>
+            <div className="ll-backup-actions">
+              <button type="button" className="ll-btn ll-btn--primary" onClick={() => void exportThings()} disabled={busy}>
+                <Download size={15} aria-hidden="true" />
+                导出 JSON
+              </button>
+            </div>
+          </article>
+
+          <article className="ll-backup-card">
+            <div className="ll-backup-head">
+              <span className="ll-backup-icon ll-backup-icon--video" aria-hidden="true">
+                <Clapperboard size={16} />
+              </span>
+              <div>
+                <h3>影音</h3>
+                <p>{snapshot.video.total} 条记录 · {snapshot.video.posters} 张海报</p>
+              </div>
+            </div>
+            <div className="ll-backup-actions">
+              <button type="button" className="ll-btn ll-btn--primary" onClick={() => void exportVideo()} disabled={busy}>
+                <Download size={15} aria-hidden="true" />
+                导出 JSON
+              </button>
+            </div>
+          </article>
+
+          <article className="ll-backup-card">
+            <div className="ll-backup-head">
+              <span className="ll-backup-icon ll-backup-icon--health" aria-hidden="true">
+                <HeartPulse size={16} />
+              </span>
+              <div>
+                <h3>健康</h3>
+                <p>{snapshot.health.measurements} 条测量 · {snapshot.health.journals} 篇日志</p>
+              </div>
+            </div>
+            <div className="ll-backup-actions">
+              <button type="button" className="ll-btn ll-btn--primary" onClick={() => void exportHealth()} disabled={busy}>
+                <Download size={15} aria-hidden="true" />
+                导出 JSON
+              </button>
+            </div>
+          </article>
+
+          <article className="ll-backup-card">
+            <div className="ll-backup-head">
+              <span className="ll-backup-icon ll-backup-icon--habit" aria-hidden="true">
+                <ListChecks size={16} />
+              </span>
+              <div>
+                <h3>打卡</h3>
+                <p>{snapshot.habit.total} 个习惯 · 今日 {snapshot.habit.todayChecked}/{snapshot.habit.todayTotal}</p>
+              </div>
+            </div>
+            <div className="ll-backup-actions">
+              <button type="button" className="ll-btn ll-btn--primary" onClick={() => void exportHabit()} disabled={busy}>
+                <Download size={15} aria-hidden="true" />
+                导出 JSON
+              </button>
+            </div>
+          </article>
+        </section>
+      ) : (
+        <section className="ll-import-card" aria-label="导入备份" role="tabpanel">
+          <p>
+            选择 JSON 文件后会自动识别来源：旧版一页日记（按 ID 合并）、收纳簿（整体替换）、健康簿（整体替换）、光影簿备份（整体替换）以及小日常打卡备份（普通或本地加密，整体替换；加密备份会提示输入密码并在本机解密）。导入前会先完整校验并让你确认；文件不合法、密码错误或取消时不会改动现有数据。
           </p>
-        )}
-      </section>
+          <input
+            ref={fileInputRef}
+            className="ll-visually-hidden"
+            type="file"
+            accept="application/json,.json"
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={(event) => void handleImport(event)}
+          />
+          <button
+            type="button"
+            className="ll-btn ll-btn--primary"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={busy}
+          >
+            <Upload size={15} aria-hidden="true" />
+            选择备份文件导入
+          </button>
+        </section>
+      )}
 
       <div className="ll-section-head">
         <h2 className="ll-section-title">数据与隐私</h2>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Download, Upload } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getAiSettings, saveAiSettings } from '../db/db';
 import { isAiReady, maskApiKey, type AiSettings } from '../lib/ai';
@@ -256,6 +257,7 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
         <h2 className="settings-title">数据备份</h2>
         <div className="card-actions">
           <button type="button" className="btn btn-secondary" onClick={() => void handleExport()} disabled={busy}>
+            <Download size={15} aria-hidden="true" />
             导出 JSON 备份
           </button>
           <button
@@ -264,6 +266,7 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
             onClick={() => importRef.current?.click()}
             disabled={busy}
           >
+            <Upload size={15} aria-hidden="true" />
             导入 JSON 备份
           </button>
           <input
@@ -271,6 +274,8 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
             className="visually-hidden"
             type="file"
             accept="application/json,.json"
+            tabIndex={-1}
+            aria-hidden="true"
             onChange={(event) => {
               const file = event.target.files?.[0];
               if (file) void handleImport(file);
@@ -282,7 +287,14 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
         </p>
       </section>
 
-      {notice && <p className={`notice notice-${notice.kind}`}>{notice.text}</p>}
+      {notice && (
+        <p
+          className={`notice notice-${notice.kind}`}
+          role={notice.kind === 'error' ? 'alert' : 'status'}
+        >
+          {notice.text}
+        </p>
+      )}
 
       <section className="settings-card">
         <h2 className="settings-title">说明</h2>

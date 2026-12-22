@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Download, FileText, Upload } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getSetting, setSetting } from '../db/db';
 import {
@@ -196,7 +197,7 @@ export function SettingsPanel() {
           />
         </div>
         <p className="settings-warning">
-          限制：应用关闭时无法后台提醒。提醒只会在「一页日记」处于打开状态（含安装到桌面后打开）时检查并弹出通知，请不要把它当作闹钟使用。
+          限制：应用关闭时无法后台提醒。提醒只会在生活簿处于打开状态（含安装到桌面后打开）时检查并弹出通知，请不要把它当作闹钟使用。
         </p>
       </div>
 
@@ -207,9 +208,11 @@ export function SettingsPanel() {
         </p>
         <div className="settings-actions">
           <button type="button" className="btn btn-secondary" onClick={handleExportJson} disabled={busy}>
+            <Download size={15} aria-hidden="true" />
             导出 JSON 备份
           </button>
           <button type="button" className="btn btn-secondary" onClick={handleExportMarkdown} disabled={busy}>
+            <FileText size={15} aria-hidden="true" />
             导出 Markdown
           </button>
           <button
@@ -218,6 +221,7 @@ export function SettingsPanel() {
             onClick={() => importInputRef.current?.click()}
             disabled={busy}
           >
+            <Upload size={15} aria-hidden="true" />
             导入 JSON 备份
           </button>
           <input
@@ -225,6 +229,8 @@ export function SettingsPanel() {
             className="visually-hidden"
             type="file"
             accept="application/json,.json"
+            tabIndex={-1}
+            aria-hidden="true"
             onChange={(event) => {
               const file = event.target.files?.[0];
               if (file) void handleImport(file);
@@ -236,12 +242,19 @@ export function SettingsPanel() {
         </p>
       </div>
 
-      {notice && <p className={`notice notice-${notice.kind}`}>{notice.text}</p>}
+      {notice && (
+        <p
+          className={`notice notice-${notice.kind}`}
+          role={notice.kind === 'error' ? 'alert' : 'status'}
+        >
+          {notice.text}
+        </p>
+      )}
 
       <div className="settings-card">
         <h2 className="settings-title">关于</h2>
         <p className="settings-desc">
-          一页日记是一个本地优先的 PWA。所有日记、标签与图片只保存在本机浏览器的 IndexedDB 中，不会上传到任何服务器，也不需要账号。
+          日记模块本地优先运行：所有日记、标签与图片只保存在本机浏览器的 IndexedDB 中，不会上传到任何服务器，也不需要账号。
         </p>
         <p className="settings-desc">数据只存在当前浏览器：换浏览器、换设备或清除站点数据都会丢失，请定期导出 JSON 备份。</p>
       </div>

@@ -32,13 +32,28 @@ function weekdayOf(dateString: string): number {
   return new Date(dateString).getDay();
 }
 
+/** 把创建时间转换为本地日期 YYYY-MM-DD，避免负 UTC 偏移时区被 GMT 日期提前过滤。 */
+function toLocalDateString(value: string): string {
+  if (!value) return '';
+  const dateOnly = DATE_PREFIX.exec(value);
+  if (dateOnly && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const parsed = new Date(value);
+  if (!Number.isNaN(parsed.getTime())) {
+    const y = parsed.getFullYear();
+    const m = String(parsed.getMonth() + 1).padStart(2, '0');
+    const d = String(parsed.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+  return dateOnly ? `${dateOnly[1]}-${dateOnly[2]}-${dateOnly[3]}` : '';
+}
+
 /** 指定日期应打卡的习惯列表（按创建日期与星期频率过滤）。 */
 export function getHabitsForDate(habits: Habit[], dateString: string): Habit[] {
   const dayOfWeek = weekdayOf(dateString);
   return habits.filter((habit) => {
     const createdAt = typeof habit.createdAt === 'string' ? habit.createdAt : '';
-    const createdDateStr = createdAt.split('T')[0];
-    if (createdDateStr > dateString) return false;
+    const createdDateStr = toLocalDateString(createdAt);
+    if (createdDateStr && createdDateStr > dateString) return false;
 
     if (!Array.isArray(habit.frequency) || habit.frequency.length === 0) return true;
     return habit.frequency.includes(dayOfWeek);

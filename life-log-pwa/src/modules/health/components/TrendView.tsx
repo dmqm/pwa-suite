@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { EyeOff } from 'lucide-react';
 import { db } from '../db/db';
 import {
   addDays,
@@ -117,7 +118,7 @@ export function TrendView() {
       primary,
       {
         label: labels?.[1] ?? '数值二',
-        color: '#f59e0b',
+        color: 'var(--warn)',
         points: buildChartPoints(currentRows, 'value2'),
       },
     ];
@@ -152,7 +153,13 @@ export function TrendView() {
       </div>
 
       {!activeDef ? (
-        <p className="empty-inline">所有指标都被隐藏了，去设置 →「指标管理」恢复显示后再看趋势。</p>
+        <div className="empty-state empty-state--compact">
+          <div className="empty-icon" aria-hidden="true">
+            <EyeOff size={22} />
+          </div>
+          <p className="empty-title">所有指标都被隐藏了</p>
+          <p className="empty-hint">去设置 →「指标管理」恢复显示后再看趋势。</p>
+        </div>
       ) : (
         <>
           <section className="section-card">

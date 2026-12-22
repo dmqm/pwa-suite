@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { ChartNoAxesColumn } from 'lucide-react';
 import { db, getSetting, listWatchedYears, setSetting, type VideoItem } from '../db/db';
 import { genreLabel } from '../lib/genres';
 import { barPercent, computeYearStats } from '../lib/stats';
@@ -54,8 +55,8 @@ export function StatsView() {
 
       {!stats.hasData ? (
         <div className="empty-state">
-          <div className="empty-emoji" aria-hidden="true">
-            📈
+          <div className="empty-icon" aria-hidden="true">
+            <ChartNoAxesColumn size={28} />
           </div>
           <p className="empty-title">{activeYear} 年还没有已看的记录</p>
           <p className="empty-hint">

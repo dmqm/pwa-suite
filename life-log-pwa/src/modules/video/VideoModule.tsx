@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { ChartNoAxesColumn, Library, Plus } from 'lucide-react';
 import { db, DEFAULT_FILTER, type VideoFilter } from './db/db';
 import { LibraryView } from './components/LibraryView';
 import { StatsView } from './components/StatsView';
@@ -22,8 +23,14 @@ export function VideoModule({ initialCreate = false }: VideoModuleProps) {
 
   const total = useLiveQuery(() => db.videos.count(), [], 0);
 
+  // 路由直达：模块已挂载时 initialCreate 变为 true 也要打开新建表单并清除 ?new=1
   useEffect(() => {
-    if (initialCreate) window.history.replaceState(null, '', '#/collection/video');
+    if (!initialCreate) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- ?new=1 在已挂载模块上再次进入时需要打开新建表单
+    setDetailId(null);
+    setFormVideoId(null);
+    setFormOpen(true);
+    window.history.replaceState(null, '', '#/collection/video');
   }, [initialCreate]);
 
   const patchFilter = (patch: Partial<VideoFilter>) =>
@@ -60,23 +67,23 @@ export function VideoModule({ initialCreate = false }: VideoModuleProps) {
     <div className="ll-module-root module-video">
       <header className="ll-module-head">
         <div>
-          <h2 className="ll-module-title">
-            <span className="ll-module-glyph" aria-hidden="true">
-              🎬
-            </span>
-            光影簿
-          </h2>
-          <p className="ll-module-sub">已记录 {total} 部 · 数据只存本机</p>
+          <h2 className="ll-module-title">影音</h2>
+          <p className="ll-module-sub">已记录 {total} 部</p>
         </div>
+        <button type="button" className="ll-head-action" onClick={openCreate}>
+          <Plus size={16} aria-hidden="true" />
+          添加影音
+        </button>
       </header>
 
-      <nav className="ll-segment" role="tablist" aria-label="影视视图">
+      <nav className="ll-segment" role="tablist" aria-label="影音视图">
         <button
           type="button"
           role="tab"
           aria-selected={view === 'library'}
           onClick={() => setView('library')}
         >
+          <Library size={15} aria-hidden="true" />
           片库
         </button>
         <button
@@ -85,6 +92,7 @@ export function VideoModule({ initialCreate = false }: VideoModuleProps) {
           aria-selected={view === 'stats'}
           onClick={() => setView('stats')}
         >
+          <ChartNoAxesColumn size={15} aria-hidden="true" />
           统计
         </button>
       </nav>
@@ -102,9 +110,6 @@ export function VideoModule({ initialCreate = false }: VideoModuleProps) {
         ) : (
           <StatsView />
         )}
-        <footer className="app-footer">
-          记录、短评与海报都只存在这台设备的浏览器里，不联网、不上传。
-        </footer>
       </div>
 
       {detailId && (

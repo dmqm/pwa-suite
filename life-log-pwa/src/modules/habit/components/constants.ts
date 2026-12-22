@@ -86,7 +86,7 @@ export interface ThemeOption {
 }
 
 export const THEME_OPTIONS: ThemeOption[] = [
-  { id: 'dark', label: '深色太空' },
-  { id: 'light', label: '浅净明亮' },
+  { id: 'dark', label: '深色' },
+  { id: 'light', label: '浅色' },
   { id: 'auto', label: '跟随系统' },
 ];

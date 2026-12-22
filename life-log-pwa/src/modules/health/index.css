@@ -1,37 +1,22 @@
+/* 生活簿令牌桥接（app.css 的 .ll-module-root.module-health 为权威来源，这里只做引用） */
 .module-health{
-  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
-  --bg: #f4faf7;
-  --bg-elevated: #ffffff;
-  --bg-muted: #e7f4ee;
-  --text: #14332a;
-  --text-soft: #4c6b60;
-  --text-faint: #8aa79b;
-  --accent: #10b981;
-  --accent-strong: #0b8f63;
-  --accent-soft: rgba(16, 185, 129, 0.14);
-  --border: #dbeae3;
-  --danger: #d94f4f;
-  --warn: #b7791f;
-  --shadow: 0 8px 24px rgba(16, 66, 48, 0.07);
-  --radius: 16px;
+  --font-family: var(--ll-font-ui);
+  --bg: var(--ll-surface);
+  --bg-elevated: var(--ll-surface-strong);
+  --bg-muted: var(--ll-paper);
+  --text: var(--ll-ink);
+  --text-soft: var(--ll-ink-soft);
+  --text-faint: var(--ll-ink-faint);
+  --accent: var(--ll-accent-health);
+  --accent-strong: var(--ll-accent-health);
+  --accent-soft: color-mix(in srgb, var(--ll-accent-health) 14%, transparent);
+  --border: var(--ll-line);
+  --danger: var(--ll-seal);
+  --warn: #9a6a1f;
+  --shadow: var(--ll-shadow);
+  --radius: 18px;
   --safe-area-top: env(safe-area-inset-top, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
-}@media (prefers-color-scheme: dark){.module-health{
-    --bg: #0f1c18;
-    --bg-elevated: #162620;
-    --bg-muted: #1d332b;
-    --text: #e7f5ef;
-    --text-soft: #a9c7bc;
-    --text-faint: #7b9a8f;
-    --accent: #34d399;
-    --accent-strong: #6ee7b7;
-    --accent-soft: rgba(52, 211, 153, 0.18);
-    --border: #264138;
-    --danger: #f0796f;
-    --warn: #e4b04a;
-    --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  }}.module-health{
 }.module-health{
   font-family: var(--font-family);
   background-color: var(--bg);
@@ -796,3 +781,577 @@
     transition: none !important;
     scroll-behavior: auto !important;
   }}
+
+/* ---------- 生活簿统一打磨覆盖（作用域保持在 .module-health 内） ---------- */
+
+/* 模块基础按钮重置（.module-health button）优先级高于共享类，这里显式恢复共享页头/标签外观 */
+.module-health .ll-icon-btn {
+  color: var(--text);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border);
+}
+
+.module-health .ll-icon-btn:hover {
+  border-color: var(--ll-line-strong);
+}
+
+.module-health .ll-segment button {
+  color: var(--text-soft);
+  background: transparent;
+  border: 0;
+}
+
+.module-health .ll-segment button:hover {
+  color: var(--text);
+}
+
+.module-health .ll-segment button[aria-selected="true"] {
+  color: var(--accent);
+  background: transparent;
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.module-health .btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.module-health .btn-primary {
+  background-color: var(--ll-accent-health-solid);
+  color: #fff;
+}
+
+.module-health .btn-secondary {
+  background-color: var(--bg-elevated);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.module-health .btn-secondary:hover:not(:disabled) {
+  border-color: var(--ll-line-strong);
+}
+
+.module-health .btn-danger {
+  background-color: var(--ll-seal);
+  color: #fff;
+}
+
+.module-health .btn-sm {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+}
+
+.module-health .btn-icon {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--accent-strong);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border);
+}
+
+.module-health .btn-icon-sm {
+  width: 44px;
+  height: 44px;
+  font-size: 1rem;
+}
+
+.module-health .btn-icon:hover {
+  border-color: var(--ll-line-strong);
+}
+
+.module-health .text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--accent-strong);
+  white-space: nowrap;
+}
+
+.module-health .text-button:hover {
+  background-color: var(--accent-soft);
+}
+
+.module-health .text-danger {
+  color: var(--danger);
+}
+
+.module-health .text-danger:hover {
+  background-color: var(--ll-seal-soft);
+}
+
+.module-health .search-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 14px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border);
+}
+
+.module-health .search-field:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.module-health .search-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-faint);
+}
+
+.module-health .search-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.module-health .search-input::placeholder {
+  color: var(--text-faint);
+}
+
+.module-health .chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  line-height: 1.2;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+}
+
+.module-health .chip-active {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+.module-health .chip-row {
+  gap: 8px;
+}
+
+.module-health .form-control {
+  border-radius: 12px;
+  padding: 10px 13px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.module-health input.form-control,
+.module-health select.form-control {
+  min-height: 44px;
+}
+
+.module-health .form-control:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.module-health .date-field {
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--text-soft);
+}
+
+.module-health .date-field input {
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.8rem;
+}
+
+.module-health .check-row {
+  min-height: 44px;
+  margin: 4px 0 12px;
+  font-size: 0.82rem;
+  color: var(--text-soft);
+}
+
+.module-health .check-row input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+.module-health .section-card,
+.module-health .settings-card {
+  border-radius: 18px;
+  padding: 16px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.module-health .card-title {
+  margin: 0;
+  font-family: var(--ll-font-display);
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+.module-health .sub-title {
+  margin: 0 0 8px;
+  font-family: var(--ll-font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.module-health .card-hint,
+.module-health .form-hint,
+.module-health .list-meta,
+.module-health .settings-desc {
+  color: var(--text-faint);
+  font-size: 0.76rem;
+  line-height: 1.7;
+}
+
+.module-health .settings-title {
+  font-family: var(--ll-font-display);
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+.module-health .empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 34px 18px;
+  border: 1px dashed var(--ll-line-strong);
+  border-radius: 18px;
+  color: var(--text-soft);
+}
+
+.module-health .empty-state--compact {
+  padding: 22px 16px;
+}
+
+.module-health .empty-icon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.module-health .empty-state--compact .empty-icon {
+  width: 42px;
+  height: 42px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+}
+
+.module-health .empty-title {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.module-health .empty-hint {
+  margin: 0 0 14px;
+  max-width: 34ch;
+  font-size: 0.82rem;
+  line-height: 1.65;
+  color: var(--text-faint);
+}
+
+.module-health .empty-state .btn {
+  margin-top: 2px;
+}
+
+.module-health .empty-inline {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  background-color: color-mix(in srgb, var(--bg-muted) 60%, transparent);
+  font-size: 0.8rem;
+  line-height: 1.65;
+  color: var(--text-faint);
+}
+
+.module-health .segmented {
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--bg-muted);
+}
+
+.module-health .segment {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 0.82rem;
+  color: var(--text-soft);
+}
+
+.module-health .segment-active {
+  background-color: var(--bg-elevated);
+  color: var(--accent-strong);
+  border-color: var(--border);
+  box-shadow: none;
+}
+
+.module-health .period-nav {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+.module-health .period-label {
+  font-size: 0.84rem;
+  min-width: 0;
+}
+
+.module-health .stat-card {
+  border-radius: 12px;
+  padding: 10px 12px;
+  background-color: var(--bg-muted);
+  border: 1px solid var(--border);
+}
+
+.module-health .stat-value {
+  font-family: var(--ll-font-display);
+  font-size: 1.24rem;
+  color: var(--accent-strong);
+}
+
+.module-health .stat-label {
+  font-size: 0.74rem;
+  color: var(--text-soft);
+}
+
+.module-health .status-pill {
+  padding: 3px 9px;
+  font-size: 0.72rem;
+}
+
+.module-health .status-good {
+  background-color: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.module-health .status-ok {
+  background-color: color-mix(in srgb, #9a6a1f 14%, transparent);
+  color: var(--warn);
+}
+
+.module-health .status-bad {
+  background-color: var(--ll-seal-soft);
+  color: var(--danger);
+}
+
+.module-health .badge-solid {
+  background-color: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.module-health .badge-soft {
+  background-color: var(--bg-muted);
+  color: var(--text-soft);
+}
+
+.module-health .badge-warn {
+  background-color: color-mix(in srgb, #9a6a1f 14%, transparent);
+  color: var(--warn);
+}
+
+.module-health .journal-card {
+  border-radius: 16px;
+  padding: 14px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.module-health .tag {
+  font-size: 0.76rem;
+  color: var(--accent-strong);
+}
+
+.module-health .record-actions {
+  gap: 4px;
+}
+
+.module-health .chart-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  background-color: var(--bg-muted);
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--text-faint);
+}
+
+.module-health .chart-empty svg {
+  color: var(--accent);
+}
+
+.module-health .digest-body {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--bg-muted);
+}
+
+.module-health .settings-warning {
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  border-radius: 12px;
+  font-size: 0.78rem;
+  line-height: 1.7;
+}
+
+.module-health .key-row {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background-color: var(--bg-muted);
+}
+
+.module-health .notice {
+  margin: 10px 0 0;
+  border: 1px solid;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.module-health .notice-info {
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  background-color: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.module-health .notice-error {
+  border-color: color-mix(in srgb, var(--ll-seal) 38%, transparent);
+  background-color: var(--ll-seal-soft);
+  color: var(--danger);
+}
+
+.module-health .switch {
+  width: 52px;
+  height: 44px;
+  background-color: transparent;
+}
+
+.module-health .switch::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 1px;
+  right: 1px;
+  height: 28px;
+  border-radius: 999px;
+  background-color: var(--border);
+  transition: background-color 0.2s;
+}
+
+.module-health .switch-knob {
+  top: 11px;
+  left: 4px;
+  width: 22px;
+  height: 22px;
+  background-color: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+}
+
+.module-health .switch-on {
+  background-color: transparent;
+}
+
+.module-health .switch-on::before {
+  background-color: var(--ll-accent-health-solid);
+}
+
+.module-health .switch-on .switch-knob {
+  transform: translateX(24px);
+}
+
+.module-health .sheet-overlay {
+  background-color: var(--ll-overlay);
+}
+
+.module-health .sheet {
+  background-color: var(--bg);
+}
+
+.module-health .sheet-handle {
+  background-color: var(--ll-line-strong);
+}
+
+.module-health .sheet-head {
+  align-items: center;
+}
+
+.module-health .sheet-title {
+  margin: 0;
+  font-family: var(--ll-font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.module-health .sheet-close {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.module-health .loading-hint {
+  color: var(--text-faint);
+}
+
+@media (max-width: 899px) {
+  .module-health input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  .module-health textarea,
+  .module-health select {
+    font-size: 16px;
+  }
+
+  .module-health .period-nav .period-label {
+    order: -1;
+    flex-basis: 100%;
+  }
+}

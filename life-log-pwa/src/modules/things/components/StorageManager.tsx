@@ -1,9 +1,10 @@
 import React, { useState, useRef } from 'react';
 import { db, type StorageLocation, type Item } from '../db/db';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronRight, Edit2, Folder, FolderPlus, Inbox, Package, Plus, Trash2 } from 'lucide-react';
+import { ChevronRight, Edit2, Folder, FolderPlus, Inbox, Package, Plus, Trash2, X } from 'lucide-react';
+import { useModalBehavior } from '../../../lib/useModalBehavior';
 
-const Icons = { ChevronRight, Edit2, Folder, FolderPlus, Inbox, Package, Plus, Trash2 };
+const Icons = { ChevronRight, Edit2, Folder, FolderPlus, Inbox, Package, Plus, Trash2, X };
 
 interface StorageManagerProps {
   onSelectItem: (itemId: number) => void;
@@ -23,6 +24,8 @@ export const StorageManager: React.FC<StorageManagerProps> = ({ onSelectItem }) 
   const [editModeCardId, setEditModeCardId] = useState<string | null>(null);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressTriggeredRef = useRef(false);
+  const addDialogRef = useModalBehavior<HTMLDivElement>(() => setIsAddingLoc(false), isAddingLoc);
+  const editDialogRef = useModalBehavior<HTMLDivElement>(() => setEditingLocId(null), Boolean(editingLocId));
 
   // Find current location details
   const currentLoc = locations.find((l: StorageLocation) => l.id === currentLocId) || null;
@@ -118,10 +121,16 @@ export const StorageManager: React.FC<StorageManagerProps> = ({ onSelectItem }) 
 
   return (
     <div>
-      <div className="page-title">
+      <div className="section-title">
         <span>空间整理</span>
-        <button className="btn-icon" onClick={() => setIsAddingLoc(true)} title="新增存储空间">
-          <Icons.Plus size={24} />
+        <button
+          type="button"
+          className="btn-icon"
+          onClick={() => setIsAddingLoc(true)}
+          title="新增存储空间"
+          aria-label="新增存储空间"
+        >
+          <Icons.Plus size={20} aria-hidden="true" />
         </button>
       </div>
 
@@ -163,17 +172,22 @@ export const StorageManager: React.FC<StorageManagerProps> = ({ onSelectItem }) 
       {/* Adding storage location drawer modal */}
       {isAddingLoc && (
         <div className="modal-overlay open" onClick={() => setIsAddingLoc(false)}>
-          <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+          <div
+            ref={addDialogRef}
+            className="modal-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label="新增空间"
+            tabIndex={-1}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="modal-handle" />
             <div className="modal-header">
               <span className="modal-title">
                 新增{currentLoc ? `“${currentLoc.name}”的子空间` : '空间'}
               </span>
-              <button 
-                style={{ background: 'none', border: 'none', color: 'var(--accent-color)', fontSize: '16px', fontWeight: '500', cursor: 'pointer' }}
-                onClick={() => setIsAddingLoc(false)}
-              >
-                取消
+              <button type="button" className="ll-icon-btn" aria-label="关闭" onClick={() => setIsAddingLoc(false)}>
+                <Icons.X size={18} aria-hidden="true" />
               </button>
             </div>
             <form onSubmit={handleCreateLocation} className="modal-body">
@@ -210,15 +224,20 @@ export const StorageManager: React.FC<StorageManagerProps> = ({ onSelectItem }) 
       {/* Editing storage location drawer modal */}
       {editingLocId && (
         <div className="modal-overlay open" onClick={() => setEditingLocId(null)}>
-          <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+          <div
+            ref={editDialogRef}
+            className="modal-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label="编辑空间"
+            tabIndex={-1}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="modal-handle" />
             <div className="modal-header">
               <span className="modal-title">编辑空间</span>
-              <button 
-                style={{ background: 'none', border: 'none', color: 'var(--accent-color)', fontSize: '16px', fontWeight: '500', cursor: 'pointer' }}
-                onClick={() => setEditingLocId(null)}
-              >
-                取消
+              <button type="button" className="ll-icon-btn" aria-label="关闭" onClick={() => setEditingLocId(null)}>
+                <Icons.X size={18} aria-hidden="true" />
               </button>
             </div>
             <form onSubmit={handleUpdateLocation} className="modal-body">

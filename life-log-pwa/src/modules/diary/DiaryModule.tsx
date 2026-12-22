@@ -1,4 +1,11 @@
 import { useEffect, useState } from 'react';
+import {
+  CalendarDays,
+  List,
+  PenLine,
+  Settings as SettingsIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import { DiaryList } from './components/DiaryList';
 import { CalendarView } from './components/CalendarView';
 import { SettingsPanel } from './components/SettingsPanel';
@@ -20,10 +27,10 @@ interface DiaryModuleProps {
   initialCreate?: boolean;
 }
 
-const TABS: Array<{ id: Tab; label: string }> = [
-  { id: 'list', label: '日记' },
-  { id: 'calendar', label: '日历' },
-  { id: 'settings', label: '设置' },
+const TABS: Array<{ id: Tab; label: string; icon: LucideIcon }> = [
+  { id: 'list', label: '日记', icon: List },
+  { id: 'calendar', label: '日历', icon: CalendarDays },
+  { id: 'settings', label: '设置', icon: SettingsIcon },
 ];
 
 export function DiaryModule({ initialCreate = false }: DiaryModuleProps) {
@@ -38,7 +45,12 @@ export function DiaryModule({ initialCreate = false }: DiaryModuleProps) {
   useEffect(() => startReminderWatcher(), []);
 
   useEffect(() => {
-    if (initialCreate) window.history.replaceState(null, '', '#/daily/diary');
+    if (!initialCreate) return;
+    // 路由直达：模块已挂载时 initialCreate 变为 true，需要打开新建表单并清理 URL
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 由路由 prop 触发的一次性表单开关
+    setTab('list');
+    setForm({ open: true, entryId: null });
+    window.history.replaceState(null, '', '#/daily/diary');
   }, [initialCreate]);
 
   const openCreate = (date?: string) => {
@@ -57,12 +69,13 @@ export function DiaryModule({ initialCreate = false }: DiaryModuleProps) {
     <div className="ll-module-root module-diary">
       <header className="ll-module-head">
         <div>
-          <h2 className="ll-module-title">一页日记</h2>
+          <h2 className="ll-module-title">日记</h2>
           <p className="ll-module-sub">
-            {formatDateCN(today)} {weekdayCN(today)} · 数据只存本机
+            {formatDateCN(today)} {weekdayCN(today)}
           </p>
         </div>
         <button type="button" className="ll-head-action" onClick={() => openCreate()}>
+          <PenLine size={16} aria-hidden="true" />
           写日记
         </button>
       </header>
@@ -76,6 +89,7 @@ export function DiaryModule({ initialCreate = false }: DiaryModuleProps) {
             aria-selected={tab === item.id}
             onClick={() => setTab(item.id)}
           >
+            <item.icon size={15} aria-hidden="true" />
             {item.label}
           </button>
         ))}

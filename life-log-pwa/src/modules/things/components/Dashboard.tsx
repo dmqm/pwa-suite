@@ -73,60 +73,59 @@ export const Dashboard: React.FC<DashboardProps> = ({ onAddItem, onSelectTab, on
     };
   }).filter((stat: { count: number }) => stat.count > 0).sort((a: { count: number }, b: { count: number }) => b.count - a.count);
 
+  const alertCount = expiredItems.length + expiringItems.length;
+  const alertTone =
+    expiredItems.length > 0
+      ? ' things-stat-danger'
+      : expiringItems.length > 0
+        ? ' things-stat-warn'
+        : '';
+
   return (
     <div>
-      <div className="page-title">
-        <span>统计概览</span>
-        <button className="btn-icon" onClick={onAddItem} title="新增物品">
-          <Icons.Plus size={24} />
+      {/* Stats Cards */}
+      <div className="grid-3 things-stats">
+        <div className="card things-stat-card">
+          <div className="things-stat-label">物品总数</div>
+          <div className="things-stat-value">{totalItemsCount}</div>
+          <div className="things-stat-note">{totalUniqueCount} 种款式</div>
+        </div>
+        <div className="card things-stat-card">
+          <div className="things-stat-label">总估值</div>
+          <div className="things-stat-value things-stat-ok">¥{totalValue.toFixed(2)}</div>
+          <div className="things-stat-note">单价 × 数量</div>
+        </div>
+        <button
+          type="button"
+          className="card things-stat-card things-stat-button"
+          onClick={() => onSelectTab('items')}
+        >
+          <div className="things-stat-label">保质警报</div>
+          <div className={`things-stat-value${alertTone}`}>{alertCount}</div>
+          <div className="things-stat-note">
+            {expiredItems.length} 过期 / {expiringItems.length} 临期
+          </div>
         </button>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid-3" style={{ marginBottom: '20px' }}>
-        <div className="card" style={{ padding: '12px', textAlign: 'center' }}>
-          <div style={{ color: 'var(--text-tertiary)', fontSize: '12px', marginBottom: '4px' }}>物品总数</div>
-          <div style={{ fontSize: '22px', fontWeight: 'bold', color: 'var(--accent-color)' }}>{totalItemsCount}</div>
-          <div style={{ color: 'var(--text-tertiary)', fontSize: '10px' }}>{totalUniqueCount} 种款式</div>
-        </div>
-        <div className="card" style={{ padding: '12px', textAlign: 'center' }}>
-          <div style={{ color: 'var(--text-tertiary)', fontSize: '12px', marginBottom: '4px' }}>总估值</div>
-          <div style={{ fontSize: '22px', fontWeight: 'bold', color: '#34c759' }}>
-            ¥{totalValue.toFixed(2)}
-          </div>
-          <div style={{ color: 'var(--text-tertiary)', fontSize: '10px' }}>单价均值</div>
-        </div>
-        <div className="card" style={{ padding: '12px', textAlign: 'center', cursor: 'pointer' }} onClick={() => onSelectTab('items')}>
-          <div style={{ color: 'var(--text-tertiary)', fontSize: '12px', marginBottom: '4px' }}>保质警报</div>
-          <div style={{ fontSize: '22px', fontWeight: 'bold', color: expiredItems.length > 0 ? '#ff3b30' : (expiringItems.length > 0 ? '#ff9500' : 'var(--text-primary)') }}>
-            {expiredItems.length + expiringItems.length}
-          </div>
-          <div style={{ color: 'var(--text-tertiary)', fontSize: '10px' }}>
-            {expiredItems.length} 过期 / {expiringItems.length} 临期
-          </div>
-        </div>
-      </div>
-
       {/* Alerts */}
-      {(expiredItems.length > 0 || expiringItems.length > 0) && (
-        <div className="card" style={{ borderLeft: '4px solid #ff3b30', padding: '14px' }}>
-          <div className="flex-between" style={{ marginBottom: '8px' }}>
-            <span style={{ fontWeight: '600', color: '#ff3b30', display: 'flex', alignItems: 'center' }}>
-              <Icons.AlertTriangle size={18} style={{ marginRight: '6px' }} />
-              保质期警报
-            </span>
+      {alertCount > 0 && (
+        <div className="card things-alert-card">
+          <div className="things-alert-title">
+            <Icons.AlertTriangle size={18} aria-hidden="true" />
+            保质期警报
           </div>
-          <div style={{ maxHeight: '150px', overflowY: 'auto' }}>
-            {expiredItems.map(item => (
-              <div key={item.id} className="flex-between" style={{ padding: '6px 0', borderBottom: '1px solid var(--border-light)', fontSize: '14px' }}>
-                <span style={{ color: '#ff3b30' }}>[已过期] {item.name}</span>
-                <span style={{ color: 'var(--text-tertiary)', fontSize: '12px' }}>过期于: {item.expiryDate}</span>
+          <div className="things-alert-list">
+            {expiredItems.map((item) => (
+              <div key={item.id} className="things-alert-row">
+                <span className="things-alert-danger">[已过期] {item.name}</span>
+                <span className="things-alert-date">过期于: {item.expiryDate}</span>
               </div>
             ))}
-            {expiringItems.map(item => (
-              <div key={item.id} className="flex-between" style={{ padding: '6px 0', borderBottom: '1px solid var(--border-light)', fontSize: '14px' }}>
-                <span style={{ color: '#ff9500' }}>[临期] {item.name}</span>
-                <span style={{ color: 'var(--text-tertiary)', fontSize: '12px' }}>到期: {item.expiryDate}</span>
+            {expiringItems.map((item) => (
+              <div key={item.id} className="things-alert-row">
+                <span className="things-alert-warn">[临期] {item.name}</span>
+                <span className="things-alert-date">到期: {item.expiryDate}</span>
               </div>
             ))}
           </div>
@@ -136,80 +135,101 @@ export const Dashboard: React.FC<DashboardProps> = ({ onAddItem, onSelectTab, on
       {/* Category distribution */}
       <div className="section-title">
         <span>分类占比</span>
-        <button 
-          style={{ background: 'none', border: 'none', color: 'var(--accent-color)', fontSize: '14px', cursor: 'pointer' }}
-          onClick={() => onSelectTab('settings')}
-        >
+        <button type="button" className="things-link-btn" onClick={() => onSelectTab('settings')}>
           管理分类
         </button>
       </div>
-      
+
       {categoryStats.length === 0 ? (
-        <div className="card empty-state">
-          <Icons.Inbox className="empty-state-icon" size={40} />
-          <p style={{ fontSize: '14px' }}>暂无物品数据，点击右上角 “+” 开始记录您的物品吧</p>
+        <div className="card empty-state things-empty-state">
+          <Icons.Inbox className="empty-state-icon" size={40} aria-hidden="true" />
+          <p className="things-empty-title">还没有物品记录</p>
+          <p className="things-empty-hint">添加第一件物品，开始整理你的分类与收纳空间。</p>
+          <button type="button" className="btn btn-primary things-empty-cta" onClick={onAddItem}>
+            <Icons.Plus size={16} aria-hidden="true" />
+            添加第一件物品
+          </button>
         </div>
       ) : (
         <div className="card">
-          {categoryStats.map(stat => {
+          {categoryStats.map((stat) => {
             const percentage = totalItemsCount > 0 ? (stat.count / totalItemsCount) * 100 : 0;
             return (
-              <div 
-                key={stat.category.id} 
-                className="flex-between" 
-                style={{ padding: '10px 0', cursor: 'pointer' }}
+              <button
+                type="button"
+                key={stat.category.id}
+                className="things-cat-row"
                 onClick={() => {
                   onFilterCategory(stat.category.id);
                   onSelectTab('items');
                 }}
               >
-                <div className="flex-center" style={{ flex: 1 }}>
-                  <div 
-                    className="flex-center" 
-                    style={{ 
-                      width: '32px', 
-                      height: '32px', 
-                      borderRadius: '8px', 
-                      backgroundColor: `${stat.category.color}15`, 
+                <div className="flex-center" style={{ flex: 1, minWidth: 0 }}>
+                  <div
+                    className="flex-center"
+                    style={{
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '8px',
+                      backgroundColor: `${stat.category.color}15`,
                       color: stat.category.color,
                       justifyContent: 'center',
-                      marginRight: '12px'
+                      marginRight: '12px',
+                      flexShrink: 0,
                     }}
                   >
                     <DynamicIcon name={stat.category.icon} size={18} />
                   </div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '15px', fontWeight: '500', marginBottom: '4px' }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        fontSize: '15px',
+                        fontWeight: '500',
+                        marginBottom: '4px',
+                      }}
+                    >
                       <span>{stat.category.name}</span>
                       <span>{stat.count} 件</span>
                     </div>
                     {/* Progress Bar */}
-                    <div style={{ height: '6px', backgroundColor: 'var(--bg-tertiary)', borderRadius: '3px', overflow: 'hidden' }}>
-                      <div 
-                        style={{ 
-                          height: '100%', 
-                          backgroundColor: stat.category.color, 
+                    <div
+                      style={{
+                        height: '6px',
+                        backgroundColor: 'var(--bg-tertiary)',
+                        borderRadius: '3px',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <div
+                        style={{
+                          height: '100%',
+                          backgroundColor: stat.category.color,
                           width: `${percentage}%`,
-                          borderRadius: '3px'
-                        }} 
+                          borderRadius: '3px',
+                        }}
                       />
                     </div>
                   </div>
                 </div>
-                <Icons.ChevronRight size={16} style={{ color: 'var(--text-tertiary)', marginLeft: '12px' }} />
-              </div>
+                <Icons.ChevronRight
+                  size={16}
+                  style={{ color: 'var(--text-tertiary)', marginLeft: '12px', flexShrink: 0 }}
+                />
+              </button>
             );
           })}
         </div>
       )}
 
       {/* Quick Tips or Advice */}
-      <div className="card" style={{ background: 'linear-gradient(135deg, rgba(var(--accent-rgb), 0.08) 0%, rgba(var(--accent-rgb), 0.02) 100%)', borderColor: 'rgba(var(--accent-rgb), 0.15)' }}>
-        <h4 style={{ color: 'var(--accent-color)', marginBottom: '6px', display: 'flex', alignItems: 'center' }}>
-          <Icons.Lightbulb size={16} style={{ marginRight: '6px' }} />
+      <div className="card things-tip-card">
+        <h4 className="things-tip-title">
+          <Icons.Lightbulb size={16} aria-hidden="true" />
           小贴士
         </h4>
-        <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: '1.4' }}>
+        <p className="things-tip-text">
           由于数据完全保存在您的本地浏览器中，请定期前往“设置”备份您的物品数据（导出 JSON），避免清除浏览器缓存导致数据丢失。
         </p>
       </div>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { ChevronLeft, ChevronRight, FileText } from 'lucide-react';
 import { db, saveDigest, getAiSettings } from '../db/db';
 import { DEFAULT_AI_SETTINGS, isAiReady, normalizeAiError, requestAiSummary } from '../lib/ai';
 import { downloadFile } from '../lib/backup';
@@ -188,7 +189,8 @@ export function DigestView() {
               className="btn btn-secondary btn-sm"
               onClick={() => setAnchor(shiftAnchor(kind, anchor, -1))}
             >
-              ‹ 上一{kind === 'day' ? '天' : kind === 'week' ? '周' : '月'}
+              <ChevronLeft size={15} aria-hidden="true" />
+              上一{kind === 'day' ? '天' : kind === 'week' ? '周' : '月'}
             </button>
             <span className="period-label">{rangeTitle(range, kind)}</span>
             <button
@@ -196,7 +198,8 @@ export function DigestView() {
               className="btn btn-secondary btn-sm"
               onClick={() => setAnchor(shiftAnchor(kind, anchor, 1))}
             >
-              下一{kind === 'day' ? '天' : kind === 'week' ? '周' : '月'} ›
+              下一{kind === 'day' ? '天' : kind === 'week' ? '周' : '月'}
+              <ChevronRight size={15} aria-hidden="true" />
             </button>
           </div>
         )}
@@ -213,7 +216,13 @@ export function DigestView() {
         </div>
 
         {!digest.hasData ? (
-          <p className="empty-inline">{DIGEST_EMPTY_TEXT}</p>
+          <div className="empty-state empty-state--compact">
+            <div className="empty-icon" aria-hidden="true">
+              <FileText size={22} />
+            </div>
+            <p className="empty-title">该区间还没有可汇总的记录</p>
+            <p className="empty-hint">{DIGEST_EMPTY_TEXT}</p>
+          </div>
         ) : (
           <>
             {digest.metrics.length === 0 ? (
@@ -347,7 +356,14 @@ export function DigestView() {
         )}
       </section>
 
-      {notice && <p className={`notice notice-${notice.kind}`}>{notice.text}</p>}
+      {notice && (
+        <p
+          className={`notice notice-${notice.kind}`}
+          role={notice.kind === 'error' ? 'alert' : 'status'}
+        >
+          {notice.text}
+        </p>
+      )}
 
       {openDoc && <SnapshotSheet doc={openDoc} onClose={() => setOpenDocId(null)} />}
     </div>

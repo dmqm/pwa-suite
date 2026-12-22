@@ -1,4 +1,13 @@
 import { useEffect, useState } from 'react';
+import {
+  FolderOpen,
+  Gauge,
+  House,
+  NotebookPen,
+  Settings,
+  TrendingUp,
+  type LucideIcon,
+} from 'lucide-react';
 import { ensureBuiltinMetrics } from './db/db';
 import { formatDateCN, todayISO, weekdayCN } from './lib/date';
 import { HomeView } from './components/HomeView';
@@ -11,12 +20,12 @@ import './index.css';
 
 type Tab = 'home' | 'metrics' | 'trend' | 'journal' | 'digest';
 
-const TABS: Array<{ id: Tab; icon: string; label: string }> = [
-  { id: 'home', icon: '🏠', label: '首页' },
-  { id: 'metrics', icon: '🧮', label: '指标' },
-  { id: 'trend', icon: '📈', label: '趋势' },
-  { id: 'journal', icon: '📝', label: '日志' },
-  { id: 'digest', icon: '🗂️', label: '汇总' },
+const TABS: Array<{ id: Tab; icon: LucideIcon; label: string }> = [
+  { id: 'home', icon: House, label: '首页' },
+  { id: 'metrics', icon: Gauge, label: '指标' },
+  { id: 'trend', icon: TrendingUp, label: '趋势' },
+  { id: 'journal', icon: NotebookPen, label: '日志' },
+  { id: 'digest', icon: FolderOpen, label: '汇总' },
 ];
 
 export function HealthModule() {
@@ -45,18 +54,18 @@ export function HealthModule() {
     <div className="ll-module-root module-health">
       <header className="ll-module-head">
         <div>
-          <h2 className="ll-module-title">健康簿</h2>
+          <h2 className="ll-module-title">健康</h2>
           <p className="ll-module-sub">
-            {formatDateCN(today)} {weekdayCN(today)} · 数据只存本机
+            {formatDateCN(today)} {weekdayCN(today)}
           </p>
         </div>
         <button
           type="button"
           className="ll-icon-btn"
-          aria-label="打开健康簿设置"
+          aria-label="打开健康设置"
           onClick={() => setSettingsOpen(true)}
         >
-          ⚙️
+          <Settings size={19} aria-hidden="true" />
         </button>
       </header>
 
@@ -69,16 +78,21 @@ export function HealthModule() {
             aria-selected={tab === item.id}
             onClick={() => setTab(item.id)}
           >
-            <span aria-hidden="true">{item.icon}</span>
+            <item.icon size={15} aria-hidden="true" />
             {item.label}
           </button>
         ))}
       </nav>
 
       <div className="ll-module-body">
-        {initError && <p className="notice notice-error">初始化失败：{initError}</p>}
+        {initError && (
+          <p className="notice notice-error" role="alert">初始化失败：{initError}</p>
+        )}
         {!ready ? (
-          <p className="loading-hint">正在准备本地数据…</p>
+          <div className="ll-module-loading" role="status">
+            <span className="ll-loading-dot" aria-hidden="true" />
+            正在准备本地数据…
+          </div>
         ) : (
           <>
             {tab === 'home' && <HomeView />}

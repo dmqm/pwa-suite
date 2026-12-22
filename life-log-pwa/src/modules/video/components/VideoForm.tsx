@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Plus, X } from 'lucide-react';
 import {
   createVideo,
   db,
@@ -18,6 +19,7 @@ import { GENRES } from '../lib/genres';
 import { seriesTotals, normalizeSeasons } from '../lib/progress';
 import { compressImage } from '../lib/compressImage';
 import { PosterThumb } from './PosterThumb';
+import { useModalBehavior } from '../../../lib/useModalBehavior';
 
 interface VideoFormProps {
   videoId: string | null;
@@ -70,6 +72,7 @@ export function VideoForm({ videoId, onClose, onSaved }: VideoFormProps) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useModalBehavior<HTMLDivElement>(onClose);
 
   useEffect(() => {
     if (!videoId) return;
@@ -259,13 +262,21 @@ export function VideoForm({ videoId, onClose, onSaved }: VideoFormProps) {
   const totals = seriesTotals(toSeasons(seasons));
 
   return (
-    <div className="sheet-overlay" role="dialog" aria-modal="true" aria-label="编辑影视记录" onClick={onClose}>
-      <div className="sheet form-sheet" onClick={(event) => event.stopPropagation()}>
+    <div className="sheet-overlay" onClick={onClose}>
+      <div
+        ref={dialogRef}
+        className="sheet form-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label={videoId ? '编辑影视记录' : '新增影视记录'}
+        tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
+      >
         <div className="sheet-handle" />
         <header className="form-head">
           <h2 className="form-title">{videoId ? '编辑记录' : '新记录'}</h2>
-          <button type="button" className="text-button" onClick={onClose}>
-            取消
+          <button type="button" className="ll-icon-btn" aria-label="关闭" onClick={onClose}>
+            <X size={18} aria-hidden="true" />
           </button>
         </header>
 
@@ -430,7 +441,8 @@ export function VideoForm({ videoId, onClose, onSaved }: VideoFormProps) {
                   </div>
                 )}
                 <button type="button" className="btn btn-secondary" onClick={addSeason}>
-                  + 添加一季
+                  <Plus size={16} aria-hidden="true" />
+                  添加一季
                 </button>
                 <p className="form-hint">只按季记录集数；已看集数超过总集数时会自动纠正。</p>
               </div>
@@ -467,9 +479,11 @@ export function VideoForm({ videoId, onClose, onSaved }: VideoFormProps) {
                       key={tag}
                       type="button"
                       className="chip chip-active"
+                      aria-label={`移除标签 ${tag}`}
                       onClick={() => setTags((prev) => prev.filter((item) => item !== tag))}
                     >
-                      #{tag} ×
+                      #{tag}
+                      <X size={13} aria-hidden="true" />
                     </button>
                   ))}
                 </div>
@@ -522,6 +536,8 @@ export function VideoForm({ videoId, onClose, onSaved }: VideoFormProps) {
                 className="visually-hidden"
                 type="file"
                 accept="image/*"
+                tabIndex={-1}
+                aria-hidden="true"
                 onChange={(event) => {
                   void handlePosterChange(event.target.files);
                   event.target.value = '';

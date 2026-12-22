@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Folder, LayoutDashboard, Package, Settings as SettingsIcon } from 'lucide-react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Folder, LayoutDashboard, Package, Plus, Settings as SettingsIcon } from 'lucide-react';
 import { Dashboard } from './components/Dashboard';
 import { ItemList } from './components/ItemList';
 import { StorageManager } from './components/StorageManager';
 import { Settings } from './components/Settings';
 import { ItemForm } from './components/ItemForm';
+import { db } from './db/db';
 import './index.css';
 
 const Icons = { Folder, LayoutDashboard, Package, Settings: SettingsIcon };
@@ -31,6 +33,7 @@ export function ThingsModule({ initialCreate = false }: ThingsModuleProps) {
   const [isFormOpen, setIsFormOpen] = useState(initialCreate);
   const [editingItemId, setEditingItemId] = useState<number | null>(null);
   const [filterCategoryId, setFilterCategoryId] = useState<string | undefined>(undefined);
+  const itemCount = useLiveQuery(() => db.items.count(), [], 0);
 
   useEffect(() => {
     localStorage.setItem('my-things-theme', theme);
@@ -43,8 +46,13 @@ export function ThingsModule({ initialCreate = false }: ThingsModuleProps) {
     return () => mediaQuery.removeEventListener('change', listener);
   }, []);
 
+  // 路由直达：模块已挂载时 initialCreate 变为 true 也要打开新建表单并清除 ?new=1
   useEffect(() => {
-    if (initialCreate) window.history.replaceState(null, '', '#/collection/things');
+    if (!initialCreate) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- ?new=1 在已挂载模块上再次进入时需要打开新建表单
+    setEditingItemId(null);
+    setIsFormOpen(true);
+    window.history.replaceState(null, '', '#/collection/things');
   }, [initialCreate]);
 
   const resolvedTheme = theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
@@ -71,7 +79,18 @@ export function ThingsModule({ initialCreate = false }: ThingsModuleProps) {
 
   return (
     <div className="ll-module-root module-things" data-theme={resolvedTheme}>
-      <nav className="ll-segment" role="tablist" aria-label="收纳视图">
+      <header className="ll-module-head">
+        <div>
+          <h2 className="ll-module-title">物品</h2>
+          <p className="ll-module-sub">共 {itemCount} 种物品</p>
+        </div>
+        <button type="button" className="ll-head-action" onClick={handleOpenAddForm}>
+          <Plus size={16} aria-hidden="true" />
+          添加物品
+        </button>
+      </header>
+
+      <nav className="ll-segment" role="tablist" aria-label="物品视图">
         {TABS.map((item) => {
           const Icon = item.icon;
           return (
@@ -93,6 +112,7 @@ export function ThingsModule({ initialCreate = false }: ThingsModuleProps) {
         {activeTab === 'items' && (
           <ItemList
             onEditItem={handleOpenEditForm}
+            onAddItem={handleOpenAddForm}
             filterCategoryId={filterCategoryId}
             setFilterCategoryId={setFilterCategoryId}
           />

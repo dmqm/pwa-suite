@@ -1,34 +1,21 @@
+/* 生活簿令牌桥接（app.css 的 .ll-module-root.module-diary 为权威来源，这里只做引用） */
 .module-diary{
-  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
-  --bg: #faf6f0;
-  --bg-elevated: #ffffff;
-  --bg-muted: #f1e9df;
-  --text: #2f2a26;
-  --text-soft: #6f6259;
-  --text-faint: #a1958b;
-  --accent: #d97155;
-  --accent-strong: #c25b40;
-  --accent-soft: rgba(217, 113, 85, 0.12);
-  --border: #eadfd3;
-  --danger: #d94f4f;
-  --shadow: 0 8px 24px rgba(91, 63, 46, 0.08);
-  --radius: 14px;
+  --font-family: var(--ll-font-ui);
+  --bg: var(--ll-surface);
+  --bg-elevated: var(--ll-surface-strong);
+  --bg-muted: var(--ll-paper);
+  --text: var(--ll-ink);
+  --text-soft: var(--ll-ink-soft);
+  --text-faint: var(--ll-ink-faint);
+  --accent: var(--ll-accent-diary);
+  --accent-strong: var(--ll-accent-diary);
+  --accent-soft: color-mix(in srgb, var(--ll-accent-diary) 14%, transparent);
+  --border: var(--ll-line);
+  --danger: var(--ll-seal);
+  --shadow: var(--ll-shadow);
+  --radius: 16px;
   --safe-area-top: env(safe-area-inset-top, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
-}@media (prefers-color-scheme: dark){.module-diary{
-    --bg: #171412;
-    --bg-elevated: #221d1a;
-    --bg-muted: #2c2521;
-    --text: #f2e9e2;
-    --text-soft: #c4b6ab;
-    --text-faint: #8d8076;
-    --accent: #e58c6f;
-    --accent-strong: #f0a186;
-    --accent-soft: rgba(229, 140, 111, 0.16);
-    --border: #37302b;
-    --shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-  }}.module-diary{
 }.module-diary{
   font-family: var(--font-family);
   background-color: var(--bg);
@@ -674,3 +661,541 @@
     transition: none !important;
     scroll-behavior: auto !important;
   }}
+
+/* ---------- 生活簿统一打磨覆盖（作用域保持在 .module-diary 内） ---------- */
+
+/* 模块基础按钮重置（.module-diary button）优先级高于共享类，这里显式恢复共享页头/标签外观 */
+.module-diary .ll-head-action {
+  color: #fff;
+  background-color: var(--ll-accent-diary-solid);
+  border: 0;
+}
+
+.module-diary .ll-icon-btn {
+  color: var(--text);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border);
+}
+
+.module-diary .ll-segment button {
+  color: var(--text-soft);
+  background: transparent;
+  border: 0;
+}
+
+.module-diary .ll-segment button:hover {
+  color: var(--text);
+}
+
+.module-diary .ll-segment button[aria-selected="true"] {
+  color: var(--accent);
+  background: transparent;
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.module-diary .btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.module-diary .btn-primary {
+  background-color: var(--ll-accent-diary-solid);
+  color: #fff;
+}
+
+.module-diary .btn-secondary {
+  background-color: var(--bg-elevated);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.module-diary .btn-secondary:hover:not(:disabled) {
+  border-color: var(--ll-line-strong);
+}
+
+.module-diary .btn-danger {
+  background-color: var(--ll-seal);
+  color: #fff;
+}
+
+.module-diary .btn-icon {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--accent);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border);
+}
+
+.module-diary .btn-icon:hover {
+  border-color: var(--ll-line-strong);
+}
+
+.module-diary .text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--accent-strong);
+  white-space: nowrap;
+}
+
+.module-diary .text-button:hover {
+  background-color: var(--accent-soft);
+}
+
+.module-diary .search-field {
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border);
+}
+
+.module-diary .search-field:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.module-diary .search-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-faint);
+  opacity: 1;
+}
+
+.module-diary .search-input {
+  min-height: 44px;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.module-diary .chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  line-height: 1.2;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+}
+
+.module-diary .chip-active {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+.module-diary .chip svg {
+  flex-shrink: 0;
+}
+
+.module-diary .form-control {
+  border-radius: 12px;
+  padding: 10px 13px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.module-diary input.form-control,
+.module-diary select.form-control {
+  min-height: 44px;
+}
+
+.module-diary .content-input {
+  min-height: 150px;
+}
+
+.module-diary .form-control:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.module-diary .date-field {
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--text-soft);
+}
+
+.module-diary .date-field input {
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.8rem;
+}
+
+.module-diary .date-banner {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 4px 6px 4px 14px;
+  border-radius: 12px;
+  font-size: 0.84rem;
+}
+
+.module-diary .list-meta {
+  font-size: 0.74rem;
+  color: var(--text-faint);
+}
+
+.module-diary .entry-card {
+  border-radius: 16px;
+  padding: 16px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border);
+  box-shadow: none;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.module-diary .entry-card:hover {
+  border-color: var(--ll-line-strong);
+}
+
+.module-diary .entry-card:active {
+  transform: scale(0.995);
+  box-shadow: none;
+}
+
+.module-diary .entry-date {
+  font-family: var(--ll-font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.module-diary .entry-date em,
+.module-diary .entry-clock {
+  font-size: 0.74rem;
+  color: var(--text-faint);
+}
+
+.module-diary .mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  font-size: 0.74rem;
+  color: var(--text-soft);
+  background-color: var(--bg-muted);
+}
+
+.module-diary .mark svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.module-diary .entry-preview {
+  font-size: 0.88rem;
+  color: var(--text-soft);
+}
+
+.module-diary .tag {
+  font-size: 0.76rem;
+  color: var(--accent-strong);
+}
+
+.module-diary .empty-state {
+  padding: 34px 18px;
+  border: 1px dashed var(--ll-line-strong);
+  border-radius: 18px;
+  color: var(--text-soft);
+}
+
+.module-diary .empty-icon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.module-diary .empty-title {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.module-diary .empty-hint {
+  margin: 0 0 16px;
+  max-width: 30ch;
+  font-size: 0.82rem;
+  line-height: 1.65;
+  color: var(--text-faint);
+}
+
+.module-diary .calendar-view {
+  padding: 16px 10px;
+  border-radius: 18px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.module-diary .calendar-title {
+  font-family: var(--ll-font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.module-diary .calendar-today {
+  display: flex;
+  width: fit-content;
+  margin: 4px auto 12px;
+}
+
+.module-diary .calendar-grid {
+  gap: 2px;
+}
+
+.module-diary .calendar-weekday {
+  padding: 6px 0;
+  font-size: 0.74rem;
+  color: var(--text-faint);
+}
+
+.module-diary .calendar-cell {
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 10px;
+  color: var(--text);
+}
+
+.module-diary .calendar-cell:hover {
+  background-color: var(--bg-muted);
+}
+
+.module-diary .calendar-cell-outside {
+  color: var(--text-faint);
+}
+
+.module-diary .calendar-cell-today {
+  background-color: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.module-diary .calendar-dot {
+  background-color: var(--accent);
+}
+
+.module-diary .calendar-legend {
+  font-size: 0.74rem;
+  color: var(--text-faint);
+}
+
+.module-diary .settings-card {
+  padding: 18px 16px;
+  border-radius: 18px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.module-diary .settings-title {
+  font-family: var(--ll-font-display);
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+.module-diary .settings-desc {
+  font-size: 0.78rem;
+  line-height: 1.7;
+  color: var(--text-faint);
+}
+
+.module-diary .settings-warning {
+  border-radius: 12px;
+  font-size: 0.78rem;
+  line-height: 1.7;
+}
+
+.module-diary .notice {
+  margin: 0;
+  border: 1px solid;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.module-diary .notice-info {
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  background-color: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.module-diary .notice-error {
+  border-color: color-mix(in srgb, var(--ll-seal) 38%, transparent);
+  background-color: var(--ll-seal-soft);
+  color: var(--danger);
+}
+
+.module-diary .switch {
+  width: 52px;
+  height: 44px;
+  background-color: transparent;
+}
+
+.module-diary .switch::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 1px;
+  right: 1px;
+  height: 28px;
+  border-radius: 999px;
+  background-color: var(--border);
+  transition: background-color 0.2s;
+}
+
+.module-diary .switch-knob {
+  top: 11px;
+  left: 4px;
+  width: 22px;
+  height: 22px;
+  background-color: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+}
+
+.module-diary .switch-on {
+  background-color: transparent;
+}
+
+.module-diary .switch-on::before {
+  background-color: var(--ll-accent-diary-solid);
+}
+
+.module-diary .switch-on .switch-knob {
+  transform: translateX(24px);
+}
+
+.module-diary .sheet-overlay {
+  background-color: var(--ll-overlay);
+}
+
+.module-diary .sheet {
+  background-color: var(--bg);
+}
+
+.module-diary .sheet-handle {
+  background-color: var(--ll-line-strong);
+}
+
+.module-diary .sheet-close {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--text-soft);
+  background-color: transparent;
+}
+
+.module-diary .sheet-close:hover {
+  background-color: var(--bg-muted);
+  color: var(--text);
+}
+
+.module-diary .form-title {
+  margin: 0;
+  font-family: var(--ll-font-display);
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+
+.module-diary .detail-head {
+  align-items: center;
+}
+
+.module-diary .detail-date {
+  margin: 0;
+  font-family: var(--ll-font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.module-diary .detail-sub {
+  font-size: 0.74rem;
+  color: var(--text-faint);
+}
+
+.module-diary .detail-content {
+  font-size: 0.92rem;
+  line-height: 1.8;
+}
+
+.module-diary .photo-remove {
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  padding: 3px;
+  border-radius: 0;
+  background-color: transparent;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+}
+
+.module-diary .photo-remove-inner {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background-color: rgba(0, 0, 0, 0.58);
+  color: #fff;
+}
+
+.module-diary .photo-viewer-close {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  right: 16px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  z-index: 2;
+}
+
+.module-diary .photo-viewer-close:hover {
+  background-color: rgba(255, 255, 255, 0.24);
+}
+
+@media (max-width: 899px) {
+  .module-diary .calendar-view {
+    padding: 14px 8px;
+  }
+
+  .module-diary input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  .module-diary textarea,
+  .module-diary select {
+    font-size: 16px;
+  }
+}
