@@ -502,7 +502,7 @@ export function MePage() {
       ) : (
         <section className="ll-import-card" aria-label="导入备份" role="tabpanel">
           <p>
-            选择 JSON 文件后会自动识别来源：旧版一页日记（按 ID 合并）、收纳簿（整体替换）、健康簿（整体替换）、光影簿备份（整体替换）以及小日常打卡备份（普通或本地加密，整体替换；加密备份会提示输入密码并在本机解密）。导入前会先完整校验并让你确认；文件不合法、密码错误或取消时不会改动现有数据。
+            选择 JSON 文件后会自动识别来源：旧版日记备份（按 ID 合并）、收纳备份（整体替换）、健康备份（整体替换）、影音备份（整体替换）以及打卡备份（普通或本地加密，整体替换；加密备份会提示输入密码并在本机解密）。导入前会先完整校验并让你确认；文件不合法、密码错误或取消时不会改动现有数据。
           </p>
           <input
             ref={fileInputRef}
@@ -532,14 +532,14 @@ export function MePage() {
         <p className="ll-info-row">
           <HardDrive size={16} aria-hidden="true" />
           <span>
-            生活簿继续使用旧应用的四个本地数据库（<code>DiaryDatabase</code>、<code>MyThingsDatabase</code>、
-            <code>VideoLogDatabase</code>、<code>HealthLogDatabase</code>）与打卡本地存档键 <code>habit_tracker_data</code>，同源下与旧应用共享同一份数据，不需要手工搬迁。
+            生活簿使用本地数据库（<code>DiaryDatabase</code>、<code>MyThingsDatabase</code>、
+            <code>VideoLogDatabase</code>、<code>HealthLogDatabase</code>）与打卡本地存档键 <code>habit_tracker_data</code>，直接读取浏览器中原有的记录，不需要手工搬迁。
           </span>
         </p>
         <p className="ll-info-row">
           <ShieldCheck size={16} aria-hidden="true" />
           <span>
-            旧应用（含小日常）目前继续保留在门户，可随时打开核对；验证稳定后再从门户移除。移除旧入口不会删除浏览器里的本地数据，健康备份也不会包含 AI API Key，打卡加密备份全程在本机浏览器内加解密。
+            原日记、收纳、影音、健康与打卡五个旧应用已从门户下线；下线入口不会删除浏览器里的本地数据，健康备份也不会包含 AI API Key，打卡加密备份全程在本机浏览器内加解密。
           </span>
         </p>
       </section>

@@ -61,7 +61,7 @@
 
 #### Scenario: 子应用不被门户缓存接管
 
-- **WHEN** 用户访问 `/habit-tracker-pwa/` 等子应用路径
+- **WHEN** 用户访问 `/life-log-pwa/` 等仍在维护的子应用路径
 - **THEN** 门户 Service Worker 不拦截该请求，继续由子应用自己的 Service Worker 处理
 
 ### Requirement: 门户安装图标

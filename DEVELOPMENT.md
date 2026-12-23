@@ -4,7 +4,7 @@
 
 ## 1. 仓库前提
 
-- 本仓库是「1 个静态门户 + 10 个独立 Vite 子应用」的假 monorepo：没有 npm workspaces、没有根级依赖、没有自动化测试套件。
+- 本仓库是「1 个静态门户 + 5 个独立 Vite 子应用」的假 monorepo：没有 npm workspaces、没有根级依赖、没有自动化测试套件。
 - 每个子应用独立维护 `package.json`、`package-lock.json` 与 `node_modules`。安装依赖使用 `npm ci`（在子应用目录内执行，或 `npm --prefix <app> ci`），不要在根目录执行 `npm install`。
 - `dist/`、`_site/`、`node_modules/` 都是构建或安装产物，不提交、不手改，尤其不要手改 `dist/` 中自动生成的 Service Worker 预缓存文件。
 - 所有源文件与文档使用 UTF-8 无 BOM；中文文档用中文书写，OpenSpec 的结构标题保留 `Requirement` / `Scenario` 等英文关键字。
@@ -115,22 +115,17 @@ openspec list
 
 | 应用 | 目录 | 构建 | Lint / 专项校验 | 预览端口 | 手工冒烟重点 |
 |---|---|---|---|---|---|
-| 小日常 | `habit-tracker-pwa` | `npm --prefix habit-tracker-pwa run build` | — | 8787 | 习惯增删改、打卡/补打、统计/热力图、加密备份、离线冷启动（已并入生活簿「打卡」模块，旧入口并行保留） |
-| 生活簿 | `life-log-pwa` | `npm --prefix life-log-pwa run build` | `npm --prefix life-log-pwa run lint` | 4173 | 今天页（含移动品牌条与跨午夜刷新）、日常（日记/健康/打卡）、收藏（物品/影音）、五个模块统一页头/标签/弹层与明暗主题隔离、我的/备份中心分段与顶部提示（含打卡加密备份）、旧应用数据共享、路由非法 hash 回退、离线 |
-| 收纳簿 | `my-things-pwa` | `npm --prefix my-things-pwa run build` | `npm --prefix my-things-pwa run lint` | 4173 | 物品 CRUD、照片压缩、空间层级、分类、筛选排序、统计、备份/重置 |
-| 一页日记 | `diary-pwa` | `npm --prefix diary-pwa run build` | `npm --prefix diary-pwa run lint` | 4173 | 日记 CRUD、心情天气、标签检索、图片、备份 |
+| 生活簿 | `life-log-pwa` | `npm --prefix life-log-pwa run build` | `npm --prefix life-log-pwa run lint` | 4173 | 今天页（含移动品牌条与跨午夜刷新）、日常（日记/健康/打卡）、收藏（物品/影音）、五个模块统一页头/标签/弹层与明暗主题隔离、我的/备份中心分段与顶部提示（含打卡加密备份）、旧数据兼容与旧版备份导入、路由非法 hash 回退、离线 |
 | 喵汪消消乐 | `animal-match-pwa` | `npm --prefix animal-match-pwa run build` | — | 8789 | 三消操作、关卡/目标、主题、离线 |
 | 山河集章 | `travel-spots-pwa` | `npm --prefix travel-spots-pwa run build` | `npm --prefix travel-spots-pwa run verify:data` | 8791 | 地图与目录数据、打卡、省份进度、成就、备份 |
 | 太空奥德赛 | `space-odyssey-pwa` | `npm --prefix space-odyssey-pwa run build` | `npm --prefix space-odyssey-pwa run lint`（即 `tsc -b`） | 8791（与山河集章冲突） | 关卡流程、HUD/指令、评分/勋章、练习模式、存档兼容 |
-| 光影簿 | `video-log-pwa` | `npm --prefix video-log-pwa run build` | `npm --prefix video-log-pwa run lint` | 4173 | 电影/剧集 CRUD、季集进度、筛选排序、年度统计 |
-| 健康簿 | `health-log-pwa` | `npm --prefix health-log-pwa run build` | `npm --prefix health-log-pwa run lint` | 4173 | 指标记录/趋势、语音日志、周报、备份 |
 | 三体 · 纪元回响 | `three-body-pwa` | `npm --prefix three-body-pwa run build` | `npm --prefix three-body-pwa run verify:content` | 8793 | 章节/场景交互、档案图鉴、过场、成就与结局、存档 |
 
 端口与预览说明：
 
 - 所有子应用 `dev` 都是 5173，同一时刻只能启动一个。
 - 未显式配置端口的应用使用 Vite 默认预览端口 4173。
-- 8787 可能与同级工作区的 `agent-gateway` 冲突；8791 被山河集章与太空奥德赛共用；启动前先确认端口空闲。
+- 8791 被山河集章与太空奥德赛共用；启动前先确认端口空闲。
 
 ### 专项验证
 
@@ -161,8 +156,7 @@ openspec list
 ### 缓存与 Service Worker 版本
 
 - 修改 `portal/index.html`、`portal/css/`、`portal/js/` 任一门户资源：递增 `portal/sw.js` 的 `CACHE_NAME`。
-- 修改 `habit-tracker-pwa` 的应用壳或构建配置：同时递增 `src/js/local-offline.js` 与 `public/sw.js` 中的 `CACHE_NAME`，两者必须一致；其 `public/sw.js` 激活时只清理 `habit-tracker-cache-` 前缀缓存，不删除门户与其他子应用缓存。
-- 修改 `portal-return` 运行时：10 个子应用中的副本必须保持 TS/JS 两份逻辑一致（`md5sum */src/lib/portal-return.ts */src/js/portal-return.js` 核对），并同步递增手写 SW 单文件应用（小日常、喵汪消消乐、山河集章、三体）的 `CACHE_NAME`。
+- 修改 `portal-return` 运行时：5 个子应用中的副本必须保持 TS/JS 两份逻辑一致（`md5sum */src/lib/portal-return.ts */src/js/portal-return.js` 核对），并同步递增手写 SW 单文件应用（喵汪消消乐、山河集章、三体）的 `CACHE_NAME`。
 - 使用 `vite-plugin-pwa` 的应用：由构建生成 Service Worker，禁止手改 `dist/` 中的生成文件；调整缓存策略后必须验证更新与离线。
 - 单文件构建应用：`dist/sw-precache.js` 由构建生成，禁止手改。
 
