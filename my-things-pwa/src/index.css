@@ -457,7 +457,13 @@ select.form-control {
   opacity: 0.6;
 }
 
-/* 返回应用中心悬浮入口：为右上角胶囊预留空间 */
-.page-title {
-  padding-right: 44px;
+/* 返回应用中心：顶部小程序式胶囊栏，应用容器整体位于胶囊栏下方 */
+.pwa-portal-parent .app-container {
+  margin-top: var(--pwa-portal-bar-height, 0px);
+  height: calc(100vh - var(--pwa-portal-bar-height, 0px));
+  height: calc(100dvh - var(--pwa-portal-bar-height, 0px));
+}
+
+.pwa-portal-parent .main-content {
+  padding-top: 20px;
 }

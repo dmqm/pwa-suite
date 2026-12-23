@@ -47,7 +47,7 @@
 - 应用图标在 `portal/icons/apps/<id>.svg`，统一「应用色圆角底板 + 白色线性符号 + 顶部内高光」。
 - 门户安装图标采用「蓝紫满版渐变底 + 3×3 多彩应用磁贴」构图：`portal/icons/icon.svg`、`icon-192.png`、`icon-512.png` 为 `any`，`portal/icons/icon-maskable.svg`（3×3 磁贴按中心 80% 安全区缩放）为 `maskable`，`icon-180.png` 为全出血 Apple Touch Icon。
 - 新增应用：在 `portal/js/config.js` 加条目 → 在 `portal/icons/apps/` 放一个同构 SVG → 在 `portal/sw.js` 的 `PRECACHE` 补一行。
-- 统一返回应用中心：10 个子应用在门户子目录部署时右上角显示「返回应用中心」悬浮胶囊，点击或浏览器/Android 系统返回一次回到门户首页（不再逐条回放生活簿/三体的内部 hash 历史）；直接打开子应用时替换到 `../` 门户首页，返回后可在门户切换其他应用。运行时为各应用自带的 `portal-return` 模块，本地 Vite dev/preview 根路径不显示。
+- 统一返回应用中心：10 个子应用在门户子目录部署时顶部显示小程序式胶囊栏与右侧「返回应用中心」胶囊，应用内容整体位于胶囊栏下方，不会遮挡标题、顶栏按钮或游戏 HUD；点击胶囊或浏览器/Android 系统返回一次回到门户首页（不再逐条回放生活簿/三体的内部 hash 历史）；直接打开子应用时替换到 `../` 门户首页，返回后可在门户切换其他应用。运行时为各应用自带的 `portal-return` 模块，本地 Vite dev/preview 根路径不显示胶囊栏也不偏移布局。
 
 ## 仓库结构
 

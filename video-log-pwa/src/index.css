@@ -1113,3 +1113,14 @@ select {
     border: 1px solid var(--border);
   }
 }
+
+/* 返回应用中心：顶部小程序式胶囊栏，应用骨架整体位于胶囊栏下方 */
+.pwa-portal-parent .app-shell {
+  margin-top: var(--pwa-portal-bar-height, 0px);
+  height: calc(100vh - var(--pwa-portal-bar-height, 0px));
+  height: calc(100dvh - var(--pwa-portal-bar-height, 0px));
+}
+
+.pwa-portal-parent .app-header {
+  padding-top: 18px;
+}

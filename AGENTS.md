@@ -92,7 +92,7 @@ python -m http.server 8000 --directory portal   # 打开 http://localhost:8000/
 3. `scripts/build-site.sh` 的 `build_app` 调用
 4. 根 `package.json` 的 `dev:*` / `build:*` 脚本
 5. `README.md` 的访问地址表
-6. 子应用入口第一行导入本应用的 `portal-return` 运行时（TS 应用 `src/lib/portal-return.ts`，JS 应用 `src/js/portal-return.js`，逻辑保持一致），并为右上角「返回应用中心」胶囊预留空间；该运行时只在部署到门户子目录时生效，本地 dev/preview 根路径自动跳过。
+6. 子应用入口第一行导入本应用的 `portal-return` 运行时（TS 应用 `src/lib/portal-return.ts`，JS 应用 `src/js/portal-return.js`，逻辑保持一致），并用 `pwa-portal-parent` / `--pwa-portal-bar-height` 让应用根容器整体位于顶部小程序式胶囊栏下方；该运行时只在部署到门户子目录时生效，本地 dev/preview 根路径自动跳过。
 
 ## 服务缓存
 

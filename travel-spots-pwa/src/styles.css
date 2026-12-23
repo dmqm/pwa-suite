@@ -1506,7 +1506,21 @@ body.is-locked {
   }
 }
 
-/* 返回应用中心悬浮入口：HUD 右上角让位 */
-.hud {
-  padding-right: calc(60px + env(safe-area-inset-right, 0px));
+/* 返回应用中心：顶部小程序式胶囊栏，地图与 HUD 整体位于胶囊栏下方 */
+.pwa-portal-parent .atlas {
+  top: var(--pwa-portal-bar-height, 0px);
+}
+
+.pwa-portal-parent .hud {
+  padding-top: 10px;
+}
+
+.pwa-portal-parent .atlas-search {
+  top: 66px;
+}
+
+@media (max-width: 560px) {
+  .pwa-portal-parent .atlas-search {
+    top: 122px;
+  }
 }
