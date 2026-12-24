@@ -192,9 +192,18 @@ textarea {
   padding-bottom: calc(var(--spacing-lg) + var(--safe-area-bottom)) !important;
 }
 
-/* 返回应用中心悬浮入口：窄屏为右上角胶囊预留空间 */
-@media (max-width: 520px) {
-  .header-bar {
-    padding-right: 44px;
+/* 返回应用中心：顶部小程序式胶囊栏，应用壳整体位于胶囊栏下方 */
+.pwa-portal-parent #app {
+  margin-top: var(--pwa-portal-bar-height, 0px);
+  height: calc(100dvh - var(--pwa-portal-bar-height, 0px));
+}
+
+.pwa-portal-parent .view {
+  padding-top: 12px;
+}
+
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  .pwa-portal-parent #app {
+    height: calc(100% - var(--pwa-portal-bar-height, 0px)) !important;
   }
 }

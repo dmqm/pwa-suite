@@ -65,4 +65,4 @@ npm --prefix life-log-pwa run preview   # 默认 4173
 
 ## 返回应用中心
 
-作为 pwa-suite 子应用部署在门户子目录时，右上角显示统一的「返回应用中心」悬浮胶囊（`src/lib/portal-return.ts`）；浏览器/Android 系统返回或点击入口一次回到门户首页，直接打开时替换到 `../`。本地 Vite dev/preview 根路径不显示该入口。内部 hash 模块导航继续正常工作，浏览器后退不再逐条回放 hash 历史而是一次返回门户；缓存由 vite-plugin-pwa 自动更新。
+作为 pwa-suite 子应用部署在门户子目录时，顶部显示统一的小程序式胶囊栏与右侧「返回应用中心」胶囊（`src/lib/portal-return.ts`），应用壳整体位于胶囊栏下方；浏览器/Android 系统返回或点击胶囊一次回到门户首页，直接打开时替换到 `../`。本地 Vite dev/preview 根路径不显示胶囊栏也不偏移布局。内部 hash 模块导航继续正常工作，浏览器后退不再逐条回放 hash 历史而是一次返回门户；缓存由 vite-plugin-pwa 自动更新。

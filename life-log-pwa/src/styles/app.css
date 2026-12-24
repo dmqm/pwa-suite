@@ -1534,11 +1534,18 @@ code {
   }
 }
 
-/* 返回应用中心悬浮入口：为右上角胶囊预留空间 */
-.ll-page-head {
-  padding-right: 48px;
+/* 返回应用中心：顶部小程序式胶囊栏，应用壳整体位于胶囊栏下方 */
+.pwa-portal-parent .ll-app {
+  margin-top: var(--pwa-portal-bar-height, 0px);
+  height: calc(100dvh - var(--pwa-portal-bar-height, 0px));
 }
 
-.ll-module-head {
-  padding-right: 62px;
+.pwa-portal-parent .ll-mobile-bar {
+  padding-top: 8px;
+}
+
+@media (min-width: 900px) {
+  .pwa-portal-parent .ll-column {
+    height: 100%;
+  }
 }

@@ -2,7 +2,7 @@
 
 importScripts('sw-precache.js');
 
-const CACHE_NAME = 'travel-spots-cache-v5';
+const CACHE_NAME = 'travel-spots-cache-v6';
 
 const DEFAULT_PRECACHE = [
   './',

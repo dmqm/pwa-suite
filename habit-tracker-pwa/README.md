@@ -195,4 +195,4 @@ npm run build
 
 ## 返回应用中心
 
-作为 pwa-suite 子应用部署在门户子目录时，右上角显示统一的「返回应用中心」悬浮胶囊（`src/js/portal-return.js`）；浏览器/Android 系统返回或点击入口一次回到门户首页，直接打开时替换到 `../`。本地 Vite dev/preview 根路径不显示该入口。应用壳缓存版本为 `habit-tracker-cache-v19`（`public/sw.js` 与 `src/js/local-offline.js` 同步）；激活时只清理 `habit-tracker-cache-` 前缀缓存，不删除门户与其他子应用缓存。
+作为 pwa-suite 子应用部署在门户子目录时，顶部显示统一的小程序式胶囊栏与右侧「返回应用中心」胶囊（`src/js/portal-return.js`），应用壳整体位于胶囊栏下方；浏览器/Android 系统返回或点击胶囊一次回到门户首页，直接打开时替换到 `../`。本地 Vite dev/preview 根路径不显示胶囊栏也不偏移布局。应用壳缓存版本为 `habit-tracker-cache-v20`（`public/sw.js` 与 `src/js/local-offline.js` 同步）；激活时只清理 `habit-tracker-cache-` 前缀缓存，不删除门户与其他子应用缓存。

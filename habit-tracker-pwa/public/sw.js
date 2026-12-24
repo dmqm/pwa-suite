@@ -2,7 +2,7 @@
 
 importScripts('sw-precache.js');
 
-const CACHE_NAME = 'habit-tracker-cache-v19';
+const CACHE_NAME = 'habit-tracker-cache-v20';
 
 const DEFAULT_PRECACHE = [
   './',
