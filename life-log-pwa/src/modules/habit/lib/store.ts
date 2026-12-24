@@ -6,6 +6,7 @@ import { todayString } from './date';
 import { getHabitsForDate, getOverallStreaks } from './stats';
 
 export const HABIT_STORAGE_KEY = 'habit_tracker_data';
+const THEME_EXPLICIT_FIELD = 'themeExplicit';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -24,39 +25,98 @@ function createEmptyState(): HabitState {
   };
 }
 
+interface HabitStorageRead {
+  state: HabitState;
+  exists: boolean;
+  corrupt: boolean;
+  themeExplicit: boolean;
+  themeNeedsMigration: boolean;
+}
+
+/**
+ * 解析存档主题。旧小日常首次运行会默认写入 theme: 'dark'，没有岁时记的
+ * themeExplicit 标记时按旧默认值处理为跟随系统；显式选过主题的 dark 保持不变。
+ */
+function parseTheme(parsed: Record<string, unknown>): {
+  theme: HabitTheme;
+  explicit: boolean;
+  needsMigration: boolean;
+} {
+  const rawTheme = isHabitTheme(parsed.theme) ? parsed.theme : null;
+  const explicit = parsed[THEME_EXPLICIT_FIELD] === true;
+  if (rawTheme === null) return { theme: 'auto', explicit: false, needsMigration: false };
+  if (rawTheme === 'dark' && !explicit) {
+    return { theme: 'auto', explicit: false, needsMigration: true };
+  }
+  return { theme: rawTheme, explicit, needsMigration: false };
+}
+
 /** 无副作用读取 localStorage 中的打卡存档，不写示例数据。 */
-export function readHabitStorage(): { state: HabitState; exists: boolean; corrupt: boolean } {
+export function readHabitStorage(): HabitStorageRead {
   let raw: string | null;
   try {
     if (typeof localStorage === 'undefined') {
-      return { state: createEmptyState(), exists: false, corrupt: false };
+      return {
+        state: createEmptyState(),
+        exists: false,
+        corrupt: false,
+        themeExplicit: false,
+        themeNeedsMigration: false,
+      };
     }
     raw = localStorage.getItem(HABIT_STORAGE_KEY);
   } catch {
-    return { state: createEmptyState(), exists: false, corrupt: false };
+    return {
+      state: createEmptyState(),
+      exists: false,
+      corrupt: false,
+      themeExplicit: false,
+      themeNeedsMigration: false,
+    };
   }
 
   if (raw === null) {
-    return { state: createEmptyState(), exists: false, corrupt: false };
+    return {
+      state: createEmptyState(),
+      exists: false,
+      corrupt: false,
+      themeExplicit: false,
+      themeNeedsMigration: false,
+    };
   }
 
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed) || !Array.isArray(parsed.habits)) {
-      return { state: createEmptyState(), exists: true, corrupt: true };
+      return {
+        state: createEmptyState(),
+        exists: true,
+        corrupt: true,
+        themeExplicit: false,
+        themeNeedsMigration: false,
+      };
     }
+    const { theme, explicit, needsMigration } = parseTheme(parsed);
     return {
       state: {
         habits: parsed.habits as Habit[],
         selectedDate: todayString(),
-        theme: isHabitTheme(parsed.theme) ? parsed.theme : 'auto',
+        theme,
         notifications: parsed.notifications === true,
       },
       exists: true,
       corrupt: false,
+      themeExplicit: explicit,
+      themeNeedsMigration: needsMigration,
     };
   } catch {
-    return { state: createEmptyState(), exists: true, corrupt: true };
+    return {
+      state: createEmptyState(),
+      exists: true,
+      corrupt: true,
+      themeExplicit: false,
+      themeNeedsMigration: false,
+    };
   }
 }
 
@@ -103,7 +163,9 @@ export function getHabitSnapshot(now: Date = new Date()): HabitSnapshot {
   return snapshot;
 }
 
-let currentState: HabitState = readHabitStorage().state;
+const initialStorage = readHabitStorage();
+let currentState: HabitState = initialStorage.state;
+let themeExplicit = initialStorage.themeExplicit;
 let revision = 0;
 let initialized = false;
 
@@ -120,14 +182,13 @@ function notify(): void {
 function persist(): void {
   try {
     if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(
-      HABIT_STORAGE_KEY,
-      JSON.stringify({
-        habits: currentState.habits,
-        theme: currentState.theme,
-        notifications: currentState.notifications,
-      }),
-    );
+    const payload: Record<string, unknown> = {
+      habits: currentState.habits,
+      theme: currentState.theme,
+      notifications: currentState.notifications,
+    };
+    if (themeExplicit) payload[THEME_EXPLICIT_FIELD] = true;
+    localStorage.setItem(HABIT_STORAGE_KEY, JSON.stringify(payload));
   } catch (error) {
     console.error('持久化保存失败', error);
   }
@@ -187,6 +248,7 @@ function ensureStorageListener(): void {
     if (event.key !== HABIT_STORAGE_KEY) return;
     const stored = readHabitStorage();
     currentState = { ...stored.state, selectedDate: currentState.selectedDate };
+    themeExplicit = stored.themeExplicit;
     notify();
   });
 }
@@ -198,10 +260,13 @@ function initStore(): void {
 
   const stored = readHabitStorage();
   if (stored.exists) {
-    // 已有存档（含损坏存档）：只读取，绝不覆盖原字符串。
+    // 已有存档（含损坏存档）：保留原习惯与打卡历史；仅把旧小日常默认 dark 迁移为 auto。
     currentState = { ...stored.state, selectedDate: todayString() };
+    themeExplicit = stored.themeExplicit;
+    if (stored.themeNeedsMigration) persist();
   } else {
     currentState = createDemoState();
+    themeExplicit = false;
     persist();
   }
   notify();
@@ -291,6 +356,7 @@ function toggleCheck(habitId: string, dateString: string): boolean {
 }
 
 function setTheme(theme: HabitTheme): void {
+  themeExplicit = true;
   currentState = { ...currentState, theme };
   persist();
   notify();
@@ -320,10 +386,13 @@ function importData(jsonString: string): boolean {
     const parsed: unknown = JSON.parse(jsonString);
     if (!isRecord(parsed) || !Array.isArray(parsed.habits)) return false;
 
+    if (isHabitTheme(parsed.theme)) {
+      currentState = { ...currentState, theme: parsed.theme };
+      themeExplicit = true;
+    }
     currentState = {
       ...currentState,
       habits: parsed.habits as Habit[],
-      theme: parsed.theme ? (parsed.theme as HabitTheme) : currentState.theme,
       notifications:
         parsed.notifications !== undefined ? (parsed.notifications as boolean) : currentState.notifications,
     };
@@ -337,6 +406,7 @@ function importData(jsonString: string): boolean {
 }
 
 function replaceFromBackup(backup: HabitBackup): void {
+  if (backup.theme !== undefined) themeExplicit = true;
   currentState = {
     ...currentState,
     habits: [...backup.habits],

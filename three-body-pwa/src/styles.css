@@ -2040,7 +2040,13 @@ body.cutscene-open {
   }
 }
 
-/* 返回应用中心悬浮入口：顶部面包屑右上角让位 */
-.crumbs {
-  padding-right: 48px;
+/* 返回应用中心：顶部小程序式胶囊栏，内容整体位于胶囊栏下方 */
+.pwa-portal-parent .app {
+  padding-top: calc(28px + var(--pwa-portal-bar-height, 0px));
+}
+
+@media (max-width: 560px) {
+  .pwa-portal-parent .app {
+    padding-top: calc(18px + var(--pwa-portal-bar-height, 0px));
+  }
 }

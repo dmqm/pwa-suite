@@ -4,7 +4,6 @@
   --ll-soft: var(--text-secondary);
   --ll-faint: var(--text-muted);
   --ll-border: var(--border-glass);
-  --ll-surface: var(--bg-card-solid);
   --ll-accent: var(--color-success);
 }
 .module-habit{

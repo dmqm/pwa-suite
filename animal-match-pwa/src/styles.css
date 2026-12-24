@@ -1142,9 +1142,7 @@ button:focus-visible,
   }
 }
 
-/* 返回应用中心悬浮入口：窄屏为右上角胶囊预留空间 */
-@media (max-width: 700px) {
-  .topbar {
-    padding-right: 46px;
-  }
+/* 返回应用中心：顶部小程序式胶囊栏，页面内容整体位于胶囊栏下方 */
+.pwa-portal-parent .app {
+  padding-top: calc(10px + var(--pwa-portal-bar-height, 0px));
 }
