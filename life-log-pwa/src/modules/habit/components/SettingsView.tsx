@@ -148,7 +148,7 @@ export function SettingsView() {
             ），不会上传到任何服务器。
           </p>
           <p className="settings-item-desc habit-settings-text">
-            备份导出与导入恢复统一在生活簿「我的」页完成。
+            备份导出与导入恢复统一在岁时记「我的」页完成。
           </p>
           <a className="btn-secondary habit-me-link" href="#/me">
             去「我的」页备份

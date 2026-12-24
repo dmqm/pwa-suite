@@ -1,10 +1,12 @@
-# 生活簿（life-log-pwa）
+# 岁时记（life-log-pwa）
 
 把日记、物品、影音、健康与习惯打卡收进一册的本地优先 PWA。所有数据只保存在当前设备的浏览器中，无账号、无后端、运行期不依赖外部接口。
 
+应用展示品牌为「岁时记」，目录与部署地址仍保留 `life-log-pwa/`，既有的本地数据与书签不受更名影响。
+
 ## 功能
 
-- **今天**：展示当天日期（跨本地午夜自动刷新）、五个模块的实时摘要、快捷记录入口（写日记 / 添物品 / 加影音 / 记健康 / 去打卡，移动端铺满网格）和最近记录混合流；空状态提供可直接点击的新建入口，移动端顶部显示生活簿品牌条。
+- **今天**：展示当天日期（跨本地午夜自动刷新）、五个模块的实时摘要、快捷记录入口（写日记 / 添物品 / 加影音 / 记健康 / 去打卡，移动端铺满网格）和最近记录混合流；空状态提供可直接点击的新建入口，移动端顶部显示岁时记品牌条。
 - **日常**：分段切换「日记 / 健康 / 打卡」；每个模块使用统一页头（模块名 + 本地摘要 + 主操作）与带图标的页内标签条。
   - 日记：列表、日历、心情天气、标签检索、图片压缩、每日提醒、JSON/Markdown 备份与设置；无记录时收起筛选控件并给出空状态引导。
   - 健康：指标管理、测量记录、趋势、健康日志、规则汇总、AI 配置与备份。
@@ -16,7 +18,7 @@
 
 ## 数据与兼容
 
-生活簿不另建新库，直接沿用原应用的 IndexedDB 数据库、表结构与偏好键，并继续读写原小日常的 `localStorage` 数据：
+岁时记不另建新库，直接沿用原应用的 IndexedDB 数据库、表结构与偏好键，并继续读写原小日常的 `localStorage` 数据：
 
 | 模块 | 存储 | 说明 |
 |------|------|------|
@@ -26,7 +28,7 @@
 | 健康 | `HealthLogDatabase`（IndexedDB） | `metricDefs` / `measurements` / `journals` / `digests` / `settings` |
 | 打卡 | `habit_tracker_data`（localStorage） | `habits`（含 `history`）/ `theme` / `notifications` |
 
-生活簿直接读写浏览器中已有的本地数据，首次打开即可看到原有记录，无需手工搬库；五个旧独立应用已从门户与构建中下线，下线入口不会删除浏览器里的数据。
+岁时记直接读写浏览器中已有的本地数据，首次打开即可看到原有记录，无需手工搬库；五个旧独立应用已从门户与构建中下线，下线入口不会删除浏览器里的数据。
 
 ## 备份格式
 
@@ -49,15 +51,15 @@ npm --prefix life-log-pwa run preview   # 默认 4173
 
 技术栈：React 19 + TypeScript + Vite 8 + Dexie 4（`dexie-react-hooks`）+ `lucide-react` + `vite-plugin-pwa` + `@noble/ciphers` / `@noble/hashes`。
 
-构建使用 `base: './'`，由根仓库 `scripts/build-site.sh` 复制到 `_site/life-log-pwa/`；门户 `portal/sw.js` 的 `SUB_APPS` 已放行该路径，由生活簿自身 Service Worker 负责离线缓存。
+构建使用 `base: './'`，由根仓库 `scripts/build-site.sh` 复制到 `_site/life-log-pwa/`；门户 `portal/sw.js` 的 `SUB_APPS` 已放行该路径，由岁时记自身 Service Worker 负责离线缓存。
 
 ## 样式隔离
 
-五个模块的样式由各自原 `index.css` 作用域化到 `.module-diary`、`.module-things`、`.module-video`、`.module-health`、`.module-habit`，避免变量和选择器泄漏到外壳或其他模块。`src/styles/app.css` 把生活簿的米纸/表面/墨色/边框/松绿明暗令牌桥接到各模块旧变量，五个模块共享统一的表面、字体、圆角、页头、页内标签条与弹层；模块强调色只用作品牌强调（日记陶土橙、健康松绿、打卡青绿、物品湖蓝、影音藕紫）。打卡与物品模块的深色/浅色/跟随系统偏好只作用于各自模块根 `data-theme`，并使用生活簿的明暗表面而非纯黑；其余三个模块跟随系统明暗。`scripts/scope-css.mjs` 保留作用域转换逻辑，便于后续维护；生成后的模块样式直接提交在 `src/modules/<module>/index.css`。
+五个模块的样式由各自原 `index.css` 作用域化到 `.module-diary`、`.module-things`、`.module-video`、`.module-health`、`.module-habit`，避免变量和选择器泄漏到外壳或其他模块。`src/styles/app.css` 把岁时记的米纸/表面/墨色/边框/松绿明暗令牌桥接到各模块旧变量，五个模块共享统一的表面、字体、圆角、页头、页内标签条与弹层；模块强调色只用作品牌强调（日记陶土橙、健康松绿、打卡青绿、物品湖蓝、影音藕紫）。打卡与物品模块的深色/浅色/跟随系统偏好只作用于各自模块根 `data-theme`，并使用岁时记的明暗表面而非纯黑；其余三个模块跟随系统明暗。`scripts/scope-css.mjs` 保留作用域转换逻辑，便于后续维护；生成后的模块样式直接提交在 `src/modules/<module>/index.css`。
 
 ## 已下线应用
 
-图像工坊（`image-hub-pwa`）与已并入生活簿的五个旧独立应用——一页日记（`diary-pwa`）、收纳簿（`my-things-pwa`）、光影簿（`video-log-pwa`）、健康簿（`health-log-pwa`）、小日常（`habit-tracker-pwa`）——均已从门户、构建与文档中移除并退役相关 OpenSpec 能力；源码可通过 Git 历史找回。
+图像工坊（`image-hub-pwa`）与已并入岁时记的五个旧独立应用——一页日记（`diary-pwa`）、收纳簿（`my-things-pwa`）、光影簿（`video-log-pwa`）、健康簿（`health-log-pwa`）、小日常（`habit-tracker-pwa`）——均已从门户、构建与文档中移除并退役相关 OpenSpec 能力；源码可通过 Git 历史找回。
 
 ## 返回应用中心
 

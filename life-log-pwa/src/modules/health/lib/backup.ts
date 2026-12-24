@@ -217,7 +217,7 @@ function parseSetting(value: unknown, index: number): SettingRecord {
 /** 完整校验；任何一项不合格都在写入前抛错。 */
 export function validateBackup(input: unknown): ParsedBackup {
   if (!isRecord(input)) throw new Error('备份内容不是 JSON 对象');
-  if (input.format !== BACKUP_FORMAT) throw new Error('这不是「健康簿」的备份文件（format 不匹配）');
+  if (input.format !== BACKUP_FORMAT) throw new Error('这不是健康备份文件（format 不匹配）');
   if (input.version !== BACKUP_VERSION) throw new Error(`不支持的备份版本：${String(input.version)}`);
 
   const arrays: Array<[keyof BackupSource, string]> = [

@@ -85,7 +85,7 @@ async function loadSnapshot(): Promise<LifeSnapshot> {
       return await promise;
     } catch (error) {
       degraded = true;
-      console.error('读取本地生活簿数据失败:', error);
+      console.error('读取本地岁时记数据失败:', error);
       return fallback;
     }
   };

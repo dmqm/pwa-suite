@@ -11,7 +11,7 @@
 export const APPS = [
   {
     id: 'life-log',
-    name: '生活簿',
+    name: '岁时记',
     subtitle: '个人记录与收藏',
     description: '日记 · 物品 · 影音 · 健康 · 打卡',
     url: './life-log-pwa/',

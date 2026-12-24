@@ -79,7 +79,7 @@ export function MePage() {
     run('导出日记失败', async () => {
       const backup = await buildDiaryBackup();
       downloadText(
-        `生活簿_日记备份_${stamp()}.json`,
+        `岁时记_日记备份_${stamp()}.json`,
         'application/json',
         JSON.stringify(backup, null, 2),
       );
@@ -93,7 +93,7 @@ export function MePage() {
     run('导出日记 Markdown 失败', async () => {
       const backup = await buildDiaryBackup();
       downloadText(
-        `生活簿_日记导出_${stamp()}.md`,
+        `岁时记_日记导出_${stamp()}.md`,
         'text/markdown',
         backupToMarkdown(backup),
       );
@@ -104,7 +104,7 @@ export function MePage() {
     run('导出收纳备份失败', async () => {
       const backup = await buildThingsBackup();
       downloadText(
-        `生活簿_收纳备份_${stamp()}.json`,
+        `岁时记_收纳备份_${stamp()}.json`,
         'application/json',
         JSON.stringify(backup, null, 2),
       );
@@ -118,7 +118,7 @@ export function MePage() {
     run('导出影音备份失败', async () => {
       const backup = await buildVideoBackup();
       downloadText(
-        `生活簿_影音备份_${stamp()}.json`,
+        `岁时记_影音备份_${stamp()}.json`,
         'application/json',
         JSON.stringify(backup, null, 2),
       );
@@ -145,7 +145,7 @@ export function MePage() {
         settings,
       });
       downloadText(
-        `生活簿_健康备份_${stamp()}.json`,
+        `岁时记_健康备份_${stamp()}.json`,
         'application/json',
         backupToJsonText(file),
       );
@@ -163,7 +163,7 @@ export function MePage() {
       );
       const file = await buildHabitBackupFile(state, password?.trim() ? password.trim() : undefined);
       downloadText(
-        `生活簿_打卡备份_${stamp()}${file.encrypted ? '_encrypted' : ''}.json`,
+        `岁时记_打卡备份_${stamp()}${file.encrypted ? '_encrypted' : ''}.json`,
         'application/json',
         file.text,
       );
@@ -210,7 +210,7 @@ export function MePage() {
       if (raw.format === 'health-log-pwa-backup') {
         const parsed = validateHealthBackup(raw);
         const confirmed = window.confirm(
-          `识别为健康簿备份：${parsed.measurements.length} 条测量、${parsed.journals.length} 条日志、${parsed.digests.length} 篇文档。\n导入会先清空当前健康数据再写回，是否继续？`,
+          `识别为健康备份：${parsed.measurements.length} 条测量、${parsed.journals.length} 条日志、${parsed.digests.length} 篇文档。\n导入会先清空当前健康数据再写回，是否继续？`,
         );
         if (!confirmed) {
           setNotice({ kind: 'info', text: '已取消导入，现有数据未改动' });
@@ -272,7 +272,7 @@ export function MePage() {
         if (parsed.theme) parts.push(`主题 ${parsed.theme}`);
         if (parsed.notifications !== undefined) parts.push('通知开关');
         const confirmed = window.confirm(
-          `识别为小日常打卡备份：${parts.join('、')}。\n导入会整体替换当前打卡习惯，是否继续？`,
+          `识别为打卡备份：${parts.join('、')}。\n导入会整体替换当前打卡习惯，是否继续？`,
         );
         if (!confirmed) {
           setNotice({ kind: 'info', text: '已取消导入，现有数据未改动' });
@@ -300,7 +300,7 @@ export function MePage() {
         return;
       }
 
-      throw new Error('无法识别的备份格式（支持日记、收纳、健康旧备份与影音备份）');
+      throw new Error('无法识别的备份格式（支持日记、收纳、影音、健康与打卡备份）');
     });
 
     input.value = '';
@@ -310,7 +310,7 @@ export function MePage() {
     <div className="ll-page ll-me">
       <header className="ll-page-head">
         <p className="ll-eyebrow">我的</p>
-        <h1 className="ll-display-title">这本生活簿，只属于你</h1>
+        <h1 className="ll-display-title">这本岁时记，只属于你</h1>
         <p className="ll-page-desc">
           所有数据都保存在当前浏览器里。换设备或清理站点数据前，请先按模块导出备份。
         </p>
@@ -532,7 +532,7 @@ export function MePage() {
         <p className="ll-info-row">
           <HardDrive size={16} aria-hidden="true" />
           <span>
-            生活簿使用本地数据库（<code>DiaryDatabase</code>、<code>MyThingsDatabase</code>、
+            岁时记使用本地数据库（<code>DiaryDatabase</code>、<code>MyThingsDatabase</code>、
             <code>VideoLogDatabase</code>、<code>HealthLogDatabase</code>）与打卡本地存档键 <code>habit_tracker_data</code>，直接读取浏览器中原有的记录，不需要手工搬迁。
           </span>
         </p>

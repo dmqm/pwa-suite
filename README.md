@@ -9,7 +9,7 @@
 | 入口 | 地址 |
 |------|------|
 | **应用中心（门户）** | https://dmqm.github.io/pwa-suite/ |
-| 生活簿 | https://dmqm.github.io/pwa-suite/life-log-pwa/ |
+| 岁时记 | https://dmqm.github.io/pwa-suite/life-log-pwa/ |
 | 喵汪消消乐 | https://dmqm.github.io/pwa-suite/animal-match-pwa/ |
 | 山河集章 | https://dmqm.github.io/pwa-suite/travel-spots-pwa/ |
 | 太空奥德赛 | https://dmqm.github.io/pwa-suite/space-odyssey-pwa/ |
@@ -19,13 +19,13 @@
 
 | 应用 | 目录 | 说明 |
 |------|------|------|
-| 生活簿 | `life-log-pwa/` | 统一记录与收藏入口，承载日记、物品、影音、健康与打卡五个模块；直接读写原有本地数据库与 `localStorage` 存档 |
+| 岁时记 | `life-log-pwa/` | 统一记录与收藏入口，承载日记、物品、影音、健康与打卡五个模块；直接读写原有本地数据库与 `localStorage` 存档 |
 | 喵汪消消乐 | `animal-match-pwa/` | 猫狗主题交换式三消（无尽关卡、主题切换、离线可玩） |
 | 山河集章 | `travel-spots-pwa/` | 全国 5A 景区收集打卡（省份进度、成就徽章、JSON 备份、离线可玩） |
 | 太空奥德赛 | `space-odyssey-pwa/` | 星舰／阿波罗 11 号／暴风雪号三关分阶段 3D 任务（three.js + TS，程序化场景，离线可玩） |
 | 三体 · 纪元回响 | `three-body-pwa/` | 《三体》三部曲主题叙事探索（8 章 50 个场景、六类交互与场景观察、120 条档案、8 段过场、24 个成就与 3 种结局，本地存档，离线可玩） |
 
-> `everyday-habit-pwa`（极简版习惯打卡）功能已被生活簿「打卡」模块覆盖，未纳入本仓库。
+> `everyday-habit-pwa`（极简版习惯打卡）功能已被岁时记「打卡」模块覆盖，未纳入本仓库。
 
 ## 应用中心（门户）
 
@@ -37,7 +37,7 @@
 - 应用图标在 `portal/icons/apps/<id>.svg`，统一「应用色圆角底板 + 白色线性符号 + 顶部内高光」。
 - 门户安装图标采用「蓝紫满版渐变底 + 3×3 多彩应用磁贴」构图：`portal/icons/icon.svg`、`icon-192.png`、`icon-512.png` 为 `any`，`portal/icons/icon-maskable.svg`（3×3 磁贴按中心 80% 安全区缩放）为 `maskable`，`icon-180.png` 为全出血 Apple Touch Icon。
 - 新增应用：在 `portal/js/config.js` 加条目 → 在 `portal/icons/apps/` 放一个同构 SVG → 在 `portal/sw.js` 的 `PRECACHE` 补一行。
-- 统一返回应用中心：5 个子应用在门户子目录部署时右上角显示「返回应用中心」悬浮胶囊，点击或浏览器/Android 系统返回一次回到门户首页（不再逐条回放生活簿/三体的内部 hash 历史）；直接打开子应用时替换到 `../` 门户首页，返回后可在门户切换其他应用。运行时为各应用自带的 `portal-return` 模块，本地 Vite dev/preview 根路径不显示。
+- 统一返回应用中心：5 个子应用在门户子目录部署时右上角显示「返回应用中心」悬浮胶囊，点击或浏览器/Android 系统返回一次回到门户首页（不再逐条回放岁时记/三体的内部 hash 历史）；直接打开子应用时替换到 `../` 门户首页，返回后可在门户切换其他应用。运行时为各应用自带的 `portal-return` 模块，本地 Vite dev/preview 根路径不显示。
 
 ## 仓库结构
 
@@ -50,7 +50,7 @@ pwa-suite/
 │   └── icons/              # 门户图标：icon.svg、icon-maskable.svg 与 180/192/512 PNG
 │       └── apps/           # 5 个应用的 96×96 SVG 图标
 ├── scripts/build-site.sh   # 统一构建脚本
-├── life-log-pwa/           # 生活簿：统一外壳与五模块
+├── life-log-pwa/           # 岁时记：统一外壳与五模块
 ├── animal-match-pwa/       # 喵汪消消乐
 ├── travel-spots-pwa/       # 山河集章
 ├── space-odyssey-pwa/      # 太空奥德赛
@@ -73,7 +73,7 @@ python -m http.server 8000 --directory portal
 ### 子应用（独立开发）
 
 ```bash
-npm run dev:life     # 生活簿 → :5173
+npm run dev:life     # 岁时记 → :5173
 npm run dev:animal   # 喵汪消消乐 → :5173
 npm run dev:spots    # 山河集章 → :5173
 npm run dev:space    # 太空奥德赛 → :5173
@@ -95,9 +95,9 @@ npm run build
 
 ## 已下线应用
 
-图像工坊（`image-hub-pwa`）与已并入生活簿的五个旧应用——一页日记（`diary-pwa`）、收纳簿（`my-things-pwa`）、光影簿（`video-log-pwa`）、健康簿（`health-log-pwa`）、小日常（`habit-tracker-pwa`）——均已从门户、构建与文档中移除，源码保留在 Git 历史中；旧地址不再提供。原独立仓库部署的旧链接（如 `dmqm.github.io/habit-tracker-pwa/`、`dmqm.github.io/my-things-pwa/`）同样已失效，请统一从应用中心进入生活簿。
+图像工坊（`image-hub-pwa`）与已并入岁时记的五个旧应用——一页日记（`diary-pwa`）、收纳簿（`my-things-pwa`）、光影簿（`video-log-pwa`）、健康簿（`health-log-pwa`）、小日常（`habit-tracker-pwa`）——均已从门户、构建与文档中移除，源码保留在 Git 历史中；旧地址不再提供。原独立仓库部署的旧链接（如 `dmqm.github.io/habit-tracker-pwa/`、`dmqm.github.io/my-things-pwa/`）同样已失效，请统一从应用中心进入岁时记。
 
-各应用数据存储在浏览器本地，入口下线**不会**删除同一站点下已有的本地数据；原五个旧应用的数据由生活簿对应模块直接读取，也可通过各应用内的 JSON 导出/导入功能迁移。山河集章未并入生活簿，继续独立保留。
+各应用数据存储在浏览器本地，入口下线**不会**删除同一站点下已有的本地数据；原五个旧应用的数据由岁时记对应模块直接读取，也可通过各应用内的 JSON 导出/导入功能迁移。山河集章未并入岁时记，继续独立保留。
 
 ## 许可证
 

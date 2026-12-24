@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pwa-hub-v21';
+const CACHE_NAME = 'pwa-hub-v22';
 const SUB_APPS = ['life-log-pwa', 'animal-match-pwa', 'travel-spots-pwa', 'space-odyssey-pwa', 'three-body-pwa'];
 const PRECACHE = [
   './',

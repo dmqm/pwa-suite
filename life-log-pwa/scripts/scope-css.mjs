@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-// 将原独立应用的全局 CSS 转换为生活簿模块作用域样式：
+// 将原独立应用的全局 CSS 转换为岁时记模块作用域样式：
 // :root / html / body → .module-<name>，其它选择器统一加前缀，动画名也加前缀防止串扰。
 function scopeCss(source, scope, keyframeNames) {
   const root = `.module-${scope}`;

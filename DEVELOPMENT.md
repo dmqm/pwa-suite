@@ -115,7 +115,7 @@ openspec list
 
 | 应用 | 目录 | 构建 | Lint / 专项校验 | 预览端口 | 手工冒烟重点 |
 |---|---|---|---|---|---|
-| 生活簿 | `life-log-pwa` | `npm --prefix life-log-pwa run build` | `npm --prefix life-log-pwa run lint` | 4173 | 今天页（含移动品牌条与跨午夜刷新）、日常（日记/健康/打卡）、收藏（物品/影音）、五个模块统一页头/标签/弹层与明暗主题隔离、我的/备份中心分段与顶部提示（含打卡加密备份）、旧数据兼容与旧版备份导入、路由非法 hash 回退、离线 |
+| 岁时记 | `life-log-pwa` | `npm --prefix life-log-pwa run build` | `npm --prefix life-log-pwa run lint` | 4173 | 今天页（含移动品牌条与跨午夜刷新）、日常（日记/健康/打卡）、收藏（物品/影音）、五个模块统一页头/标签/弹层与明暗主题隔离、我的/备份中心分段与顶部提示（含打卡加密备份）、旧数据兼容与旧版备份导入、路由非法 hash 回退、离线 |
 | 喵汪消消乐 | `animal-match-pwa` | `npm --prefix animal-match-pwa run build` | — | 8789 | 三消操作、关卡/目标、主题、离线 |
 | 山河集章 | `travel-spots-pwa` | `npm --prefix travel-spots-pwa run build` | `npm --prefix travel-spots-pwa run verify:data` | 8791 | 地图与目录数据、打卡、省份进度、成就、备份 |
 | 太空奥德赛 | `space-odyssey-pwa` | `npm --prefix space-odyssey-pwa run build` | `npm --prefix space-odyssey-pwa run lint`（即 `tsc -b`） | 8791（与山河集章冲突） | 关卡流程、HUD/指令、评分/勋章、练习模式、存档兼容 |
@@ -133,7 +133,7 @@ openspec list
 - **离线与更新**：必须使用生产构建（`build` 后 `preview`，不要用 `dev`）。首次在线加载至 Service Worker 就绪，切离线后刷新并完成核心操作；若改了缓存版本或更新逻辑，再验证旧缓存清理与新版本更新流程。
 - **数据与备份**：验证刷新/重开后的持久化、导出→清空/重置→导入的往返一致性、旧备份兼容、损坏 JSON 的降级（不崩溃且不覆盖现有数据）。
 - **门户集成**：门户 Service Worker 放行所有子应用路径；子应用自身 Service Worker 不被门户缓存覆盖；应用清单、图标与 `portal/sw.js` 的 `PRECACHE` 保持一致。
-- **返回应用中心**：在 `_site/` 下逐应用确认右上角胶囊可见且不遮挡顶部内容；从门户进入后点击胶囊与浏览器/系统返回均一次回到门户首页；生活簿与三体内部 hash 导航仍正常、再次返回仍一次回门户；直接打开子应用时可返回门户；离线时返回门户首页可正常渲染；弹层打开时入口位于弹层之下。
+- **返回应用中心**：在 `_site/` 下逐应用确认右上角胶囊可见且不遮挡顶部内容；从门户进入后点击胶囊与浏览器/系统返回均一次回到门户首页；岁时记与三体内部 hash 导航仍正常、再次返回仍一次回门户；直接打开子应用时可返回门户；离线时返回门户首页可正常渲染；弹层打开时入口位于弹层之下。
 
 ## 5. 横切修改清单
 
