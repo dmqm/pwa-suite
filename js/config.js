@@ -11,47 +11,14 @@
 export const APPS = [
   {
     id: 'life-log',
-    name: '生活簿',
+    name: '岁时记',
     subtitle: '个人记录与收藏',
-    description: '日记 · 物品 · 影音 · 健康',
+    description: '日记 · 物品 · 影音 · 健康 · 打卡',
     url: './life-log-pwa/',
     color: '#2F5D50',
     icon: './icons/apps/life-log.svg',
     emoji: '📒',
-    tags: ['生活', '日记', '收纳', '影音', '健康', '记录']
-  },
-  {
-    id: 'habit-tracker',
-    name: '小日常',
-    subtitle: '习惯追踪',
-    description: '热力图统计 · 加密备份 · 通知提醒',
-    url: './habit-tracker-pwa/',
-    color: '#34C759',
-    icon: './icons/apps/habit-tracker.svg',
-    emoji: '☘️',
-    tags: ['习惯', '打卡']
-  },
-  {
-    id: 'my-things',
-    name: '收纳簿',
-    subtitle: '物品收纳管理',
-    description: '层级空间 · 保质期预警 · 图片压缩',
-    url: './my-things-pwa/',
-    color: '#007AFF',
-    icon: './icons/apps/my-things.svg',
-    emoji: '📦',
-    tags: ['收纳', '清单']
-  },
-  {
-    id: 'diary',
-    name: '一页日记',
-    subtitle: '私人日记',
-    description: '心情天气 · 标签检索 · 本地备份',
-    url: './diary-pwa/',
-    color: '#E07A5F',
-    icon: './icons/apps/diary.svg',
-    emoji: '📔',
-    tags: ['日记', '记录']
+    tags: ['生活', '日记', '收纳', '影音', '健康', '打卡', '记录']
   },
   {
     id: 'animal-match',
@@ -85,28 +52,6 @@ export const APPS = [
     icon: './icons/apps/space-odyssey.svg',
     emoji: '🚀',
     tags: ['游戏', '3D']
-  },
-  {
-    id: 'video-log',
-    name: '光影簿',
-    subtitle: '影视记录与统计',
-    description: '电影剧集 · 追剧进度 · 年度统计',
-    url: './video-log-pwa/',
-    color: '#6D28D9',
-    icon: './icons/apps/video-log.svg',
-    emoji: '🎬',
-    tags: ['影视', '记录']
-  },
-  {
-    id: 'health-log',
-    name: '健康簿',
-    subtitle: '健康记录与梳理',
-    description: '指标趋势 · 语音日志 · 自动周报',
-    url: './health-log-pwa/',
-    color: '#10B981',
-    icon: './icons/apps/health-log.svg',
-    emoji: '💚',
-    tags: ['健康', '记录']
   },
   {
     id: 'three-body',
