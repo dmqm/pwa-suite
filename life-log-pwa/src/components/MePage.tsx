@@ -82,7 +82,7 @@ export function MePage() {
       );
       const file = await buildFullBackupText(password ?? undefined);
       downloadText(
-        `生活簿_完整备份_${stamp()}${file.encrypted ? '_encrypted' : ''}.json`,
+        `岁时记_完整备份_${stamp()}${file.encrypted ? '_encrypted' : ''}.json`,
         'application/json',
         file.text,
       );
@@ -97,7 +97,7 @@ export function MePage() {
   const importFullBackup = async (raw: unknown) => {
     const parsed = validateFullBackup(raw);
     const confirmed = window.confirm(
-      `识别为生活簿完整备份：日记 ${parsed.diary.entries.length} 条（${parsed.diary.photos.length} 张图片，按 ID 合并）、物品 ${parsed.things.items.length} 件（整体替换）、影音 ${parsed.video.videos.length} 条（整体替换）、健康 ${parsed.health.measurements.length} 条测量 / ${parsed.health.journals.length} 篇日志（整体替换）、打卡 ${parsed.habit.habits.length} 个习惯（整体替换）。\n是否继续导入？`,
+      `识别为岁时记完整备份：日记 ${parsed.diary.entries.length} 条（${parsed.diary.photos.length} 张图片，按 ID 合并）、物品 ${parsed.things.items.length} 件（整体替换）、影音 ${parsed.video.videos.length} 条（整体替换）、健康 ${parsed.health.measurements.length} 条测量 / ${parsed.health.journals.length} 篇日志（整体替换）、打卡 ${parsed.habit.habits.length} 个习惯（整体替换）。\n是否继续导入？`,
     );
     if (!confirmed) {
       setNotice({ kind: 'info', text: '已取消导入，现有数据未改动' });
@@ -165,7 +165,7 @@ export function MePage() {
       if (raw.format === 'health-log-pwa-backup') {
         const parsed = validateHealthBackup(raw);
         const confirmed = window.confirm(
-          `识别为健康簿备份：${parsed.measurements.length} 条测量、${parsed.journals.length} 条日志、${parsed.digests.length} 篇文档。\n导入会先清空当前健康数据再写回，是否继续？`,
+          `识别为健康备份：${parsed.measurements.length} 条测量、${parsed.journals.length} 条日志、${parsed.digests.length} 篇文档。\n导入会先清空当前健康数据再写回，是否继续？`,
         );
         if (!confirmed) {
           setNotice({ kind: 'info', text: '已取消导入，现有数据未改动' });
@@ -215,7 +215,7 @@ export function MePage() {
       }
 
       if (isHabitBackup(raw)) {
-        importHabitBackup(validateHabitBackup(raw), '小日常打卡备份');
+        importHabitBackup(validateHabitBackup(raw), '打卡备份');
         return;
       }
 
@@ -236,7 +236,7 @@ export function MePage() {
         return;
       }
 
-      throw new Error('无法识别的备份格式（支持生活簿完整备份、旧版日记/收纳/健康/影音备份与打卡普通/加密备份）');
+      throw new Error('无法识别的备份格式（支持岁时记完整备份、旧版日记/收纳/健康/影音备份与打卡普通/加密备份）');
     });
 
     input.value = '';
@@ -246,7 +246,7 @@ export function MePage() {
     <div className="ll-page ll-me">
       <header className="ll-page-head">
         <p className="ll-eyebrow">我的</p>
-        <h1 className="ll-display-title">这本生活簿，只属于你</h1>
+        <h1 className="ll-display-title">这本岁时记，只属于你</h1>
         <p className="ll-page-desc">
           所有数据都保存在当前浏览器里。换设备或清理站点数据前，请先导出完整备份。
         </p>
@@ -368,7 +368,7 @@ export function MePage() {
       ) : (
         <section className="ll-import-card" aria-label="导入备份" role="tabpanel">
           <p>
-            选择 JSON 文件后会自动识别来源：生活簿完整备份（一次恢复日记、物品、影音、健康与打卡五个模块；普通或本地加密，加密文件会提示输入密码并在本机解密），以及旧版按模块导出的日记（按 ID 合并）、收纳簿（整体替换）、健康簿（整体替换）、光影簿（整体替换）与小日常打卡备份（普通或本地加密，整体替换）。导入前会先完整校验并让你确认；文件不合法、密码错误或取消时不会改动现有数据。
+            选择 JSON 文件后会自动识别来源：岁时记完整备份（一次恢复日记、物品、影音、健康与打卡五个模块；普通或本地加密，加密文件会提示输入密码并在本机解密），以及旧版按模块导出的日记备份（按 ID 合并）、收纳备份（整体替换）、健康备份（整体替换）、影音备份（整体替换）与打卡备份（普通或本地加密，整体替换）。导入前会先完整校验并让你确认；文件不合法、密码错误或取消时不会改动现有数据。
           </p>
           <input
             ref={fileInputRef}
@@ -398,14 +398,14 @@ export function MePage() {
         <p className="ll-info-row">
           <HardDrive size={16} aria-hidden="true" />
           <span>
-            生活簿继续使用旧应用的四个本地数据库（<code>DiaryDatabase</code>、<code>MyThingsDatabase</code>、
-            <code>VideoLogDatabase</code>、<code>HealthLogDatabase</code>）与打卡本地存档键 <code>habit_tracker_data</code>，同源下与旧应用共享同一份数据，不需要手工搬迁。
+            岁时记使用本地数据库（<code>DiaryDatabase</code>、<code>MyThingsDatabase</code>、
+            <code>VideoLogDatabase</code>、<code>HealthLogDatabase</code>）与打卡本地存档键 <code>habit_tracker_data</code>，直接读取浏览器中原有的记录，不需要手工搬迁。
           </span>
         </p>
         <p className="ll-info-row">
           <ShieldCheck size={16} aria-hidden="true" />
           <span>
-            旧应用（含小日常）目前继续保留在门户，可随时打开核对；验证稳定后再从门户移除。移除旧入口不会删除浏览器里的本地数据，健康备份也不会包含 AI API Key，完整备份的本地加密全程在本机浏览器内完成。
+            原日记、收纳、影音、健康与打卡五个旧应用已从门户下线；下线入口不会删除浏览器里的本地数据，健康备份也不会包含 AI API Key，完整备份的本地加密全程在本机浏览器内完成。
           </span>
         </p>
       </section>

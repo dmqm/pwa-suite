@@ -18,15 +18,10 @@ build_app() {
   cp -r "$ROOT/$name/dist" "$SITE/$name"
 }
 
-build_app "habit-tracker-pwa"
 build_app "life-log-pwa"
-build_app "my-things-pwa"
-build_app "diary-pwa"
 build_app "animal-match-pwa"
 build_app "travel-spots-pwa"
 build_app "space-odyssey-pwa"
-build_app "video-log-pwa"
-build_app "health-log-pwa"
 build_app "three-body-pwa"
 
 echo "==> 构建完成: $SITE"

@@ -20,7 +20,7 @@
   --safe-area-top: env(safe-area-inset-top, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
 
-  /* 影音模块局部状态色：由生活簿令牌派生 */
+  /* 影音模块局部状态色：由岁时记令牌派生 */
   --video-rating: #8a5a12;
   --video-warn: #8a5a12;
   --video-ok: var(--ll-accent-health, #26785a);

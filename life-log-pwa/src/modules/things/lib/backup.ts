@@ -88,7 +88,7 @@ export function parseJsonText(text: string): unknown {
 export function validateThingsBackup(input: unknown): ThingsBackup {
   if (!isRecord(input)) throw new Error('备份内容不是 JSON 对象');
   if (!Array.isArray(input.items) || !Array.isArray(input.categories) || !Array.isArray(input.locations)) {
-    throw new Error('这不是收纳簿备份：缺少 items / categories / locations 列表');
+    throw new Error('这不是收纳备份：缺少 items / categories / locations 列表');
   }
   return {
     version: typeof input.version === 'number' ? input.version : 1,

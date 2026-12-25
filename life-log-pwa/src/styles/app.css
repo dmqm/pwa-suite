@@ -66,7 +66,7 @@
   }
 }
 
-/* 打卡与物品模块的显式主题偏好：只重设本模块根上的生活簿令牌，不泄漏到外壳 */
+/* 打卡与物品模块的显式主题偏好：只重设本模块根上的岁时记令牌，不泄漏到外壳 */
 .ll-module-root[data-theme="light"] {
   --ll-paper: #f2efe6;
   --ll-paper-deep: #e5dfd1;
@@ -1020,7 +1020,7 @@ code {
   }
 }
 
-/* 模块自带的底部抽屉必须盖在生活簿主导航之上 */
+/* 模块自带的底部抽屉必须盖在岁时记主导航之上 */
 .module-diary .sheet-overlay,
 .module-health .sheet-overlay,
 .module-video .sheet-overlay,
@@ -1276,7 +1276,7 @@ code {
   color: var(--ll-pine);
 }
 
-/* ---------- 五模块令牌桥接：把旧模块变量统一到生活簿纸面体系 ---------- */
+/* ---------- 五模块令牌桥接：把旧模块变量统一到岁时记纸面体系 ---------- */
 
 .ll-module-root.module-diary {
   --font-family: var(--ll-font-ui);

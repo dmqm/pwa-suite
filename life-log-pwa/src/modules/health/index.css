@@ -1,4 +1,4 @@
-/* 生活簿令牌桥接（app.css 的 .ll-module-root.module-health 为权威来源，这里只做引用） */
+/* 岁时记令牌桥接（app.css 的 .ll-module-root.module-health 为权威来源，这里只做引用） */
 .module-health{
   --font-family: var(--ll-font-ui);
   --bg: var(--ll-surface);
@@ -782,7 +782,7 @@
     scroll-behavior: auto !important;
   }}
 
-/* ---------- 生活簿统一打磨覆盖（作用域保持在 .module-health 内） ---------- */
+/* ---------- 岁时记统一打磨覆盖（作用域保持在 .module-health 内） ---------- */
 
 /* 模块基础按钮重置（.module-health button）优先级高于共享类，这里显式恢复共享页头/标签外观 */
 .module-health .ll-icon-btn {

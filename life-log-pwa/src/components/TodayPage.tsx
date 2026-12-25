@@ -135,7 +135,7 @@ export function TodayPage() {
 
         <div className="ll-hero-copy">
           <h1>今天，留下一点记录</h1>
-          <p>日记、健康、打卡、物品与影音都在这本生活簿里，数据只保存在这台设备。</p>
+          <p>日记、健康、打卡、物品与影音都在这本岁时记里，数据只保存在这台设备。</p>
           <div className="ll-quick-actions">
             {QUICK_ACTIONS.map((action) => {
               const Icon = action.icon;

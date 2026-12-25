@@ -1,7 +1,7 @@
 {
   "name": "应用中心 - PWA Hub",
   "short_name": "应用中心",
-  "description": "聚合生活簿、小日常、收纳簿等本地 PWA 应用的一站式入口",
+  "description": "聚合岁时记、喵汪消消乐、山河集章等本地 PWA 应用的一站式入口",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

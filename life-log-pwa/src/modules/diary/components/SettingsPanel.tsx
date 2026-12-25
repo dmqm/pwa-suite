@@ -82,7 +82,7 @@ export function SettingsPanel() {
     try {
       const backup = await buildBackup();
       downloadFile(
-        `一页日记备份-${todayISO()}.json`,
+        `岁时记_日记备份_${todayISO()}.json`,
         'application/json',
         JSON.stringify(backup, null, 2),
       );
@@ -103,7 +103,7 @@ export function SettingsPanel() {
     try {
       const backup = await buildBackup();
       downloadFile(
-        `一页日记导出-${todayISO()}.md`,
+        `岁时记_日记导出_${todayISO()}.md`,
         'text/markdown',
         backupToMarkdown(backup),
       );
@@ -197,7 +197,7 @@ export function SettingsPanel() {
           />
         </div>
         <p className="settings-warning">
-          限制：应用关闭时无法后台提醒。提醒只会在生活簿处于打开状态（含安装到桌面后打开）时检查并弹出通知，请不要把它当作闹钟使用。
+          限制：应用关闭时无法后台提醒。提醒只会在岁时记处于打开状态（含安装到桌面后打开）时检查并弹出通知，请不要把它当作闹钟使用。
         </p>
       </div>
 

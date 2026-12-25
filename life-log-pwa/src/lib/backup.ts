@@ -1,4 +1,4 @@
-/** 生活簿完整备份：把五个模块的既有备份结构合并进一个 JSON 文件。 */
+/** 岁时记完整备份：把五个模块的既有备份结构合并进一个 JSON 文件。 */
 
 import { db as healthDb } from '../modules/health/db/db';
 import {
@@ -149,7 +149,7 @@ export function isFullBackupFormat(raw: unknown): boolean {
 /** 完整校验五个模块；任何一项不合格都在写入前抛出带模块名的中文错误。 */
 export function validateFullBackup(input: unknown): ParsedFullBackup {
   if (!isRecord(input)) throw new Error('备份内容不是 JSON 对象');
-  if (input.format !== FULL_BACKUP_FORMAT) throw new Error('这不是生活簿完整备份文件（format 不匹配）');
+  if (input.format !== FULL_BACKUP_FORMAT) throw new Error('这不是岁时记完整备份文件（format 不匹配）');
   if (input.version !== FULL_BACKUP_VERSION) {
     throw new Error(`不支持的完整备份版本：${String(input.version)}`);
   }

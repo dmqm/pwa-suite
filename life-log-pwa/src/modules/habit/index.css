@@ -1,4 +1,4 @@
-/* 生活簿外壳组件（.ll-segment / .ll-head-action 等）在本模块内的变量映射，跟随模块主题 */
+/* 岁时记外壳组件（.ll-segment / .ll-head-action 等）在本模块内的变量映射，跟随模块主题 */
 .ll-module-root.module-habit{
   --ll-text: var(--text-primary);
   --ll-soft: var(--text-secondary);
@@ -969,7 +969,7 @@
   color: var(--text-primary);
 }
 
-/* ---------- 生活簿统一皮肤覆盖 ---------- */
+/* ---------- 岁时记统一皮肤覆盖 ---------- */
 
 .ll-module-root.module-habit .habit-corrupt-notice{
   margin: 0 0 12px;

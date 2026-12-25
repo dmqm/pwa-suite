@@ -101,7 +101,7 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
         db.settings.toArray(),
       ]);
       const file = buildBackupFile({ metricDefs, measurements, journals, digests, settings });
-      downloadFile(`健康簿备份-${todayISO()}.json`, 'application/json', backupToJsonText(file));
+      downloadFile(`岁时记_健康备份_${todayISO()}.json`, 'application/json', backupToJsonText(file));
       setNotice({
         kind: 'info',
         text: `已导出 ${metricDefs.length} 个指标、${measurements.length} 条测量、${journals.length} 条日志、${digests.length} 篇文档（不含 API Key）`,

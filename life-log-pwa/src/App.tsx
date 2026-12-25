@@ -76,18 +76,18 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title = `${routeTitle(route)} · 生活簿`;
+    document.title = `${routeTitle(route)} · 岁时记`;
   }, [route]);
 
   return (
     <div className="ll-app">
-      <aside className="ll-sidebar" aria-label="生活簿主导航">
-        <a className="ll-brand" href="#/today" aria-label="生活簿首页">
+      <aside className="ll-sidebar" aria-label="岁时记主导航">
+        <a className="ll-brand" href="#/today" aria-label="岁时记首页">
           <span className="ll-seal" aria-hidden="true">
-            生
+            岁
           </span>
           <span>
-            <strong>生活簿</strong>
+            <strong>岁时记</strong>
             <small>本地记录</small>
           </span>
         </a>
@@ -99,11 +99,11 @@ export default function App() {
 
       <div className="ll-column">
         <header className="ll-mobile-bar">
-          <a className="ll-mobile-brand" href="#/today" aria-label="生活簿首页">
+          <a className="ll-mobile-brand" href="#/today" aria-label="岁时记首页">
             <span className="ll-seal" aria-hidden="true">
-              生
+              岁
             </span>
-            <strong>生活簿</strong>
+            <strong>岁时记</strong>
           </a>
           <span className="ll-mobile-bar-note">本地记录 · 只存本机</span>
         </header>
@@ -119,7 +119,7 @@ export default function App() {
           {route.page === 'me' && <MePage />}
         </main>
 
-        <nav className="ll-bottom-nav" aria-label="生活簿主导航">
+        <nav className="ll-bottom-nav" aria-label="岁时记主导航">
           <NavLinks active={route.page} tone="bottom" />
         </nav>
       </div>

@@ -138,10 +138,10 @@ export async function buildVideoBackup(): Promise<VideoBackupFile> {
 export function validateVideoBackup(input: unknown): ParsedVideoBackup {
   if (!isRecord(input)) throw new Error('备份内容不是 JSON 对象');
   if (input.format !== VIDEO_BACKUP_FORMAT) {
-    throw new Error('这不是光影簿的备份文件（format 不匹配）');
+    throw new Error('这不是影音备份文件（format 不匹配）');
   }
   if (input.version !== VIDEO_BACKUP_VERSION) {
-    throw new Error(`不支持的光影簿备份版本：${String(input.version)}`);
+    throw new Error(`不支持的影音备份版本：${String(input.version)}`);
   }
   if (!Array.isArray(input.videos) || !Array.isArray(input.posters)) {
     throw new Error('备份缺少 videos / posters 列表');

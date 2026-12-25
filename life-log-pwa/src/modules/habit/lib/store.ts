@@ -34,7 +34,7 @@ interface HabitStorageRead {
 }
 
 /**
- * 解析存档主题。旧小日常首次运行会默认写入 theme: 'dark'，没有生活簿的
+ * 解析存档主题。旧小日常首次运行会默认写入 theme: 'dark'，没有岁时记的
  * themeExplicit 标记时按旧默认值处理为跟随系统；显式选过主题的 dark 保持不变。
  */
 function parseTheme(parsed: Record<string, unknown>): {
