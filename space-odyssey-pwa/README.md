@@ -93,7 +93,7 @@ src/
   scenes/            common（程序化贴图/星空/星球）、starship、apollo、buran、tianwen、shenzhou、jwst、backdrop
   missions/          types（DSL）、pilot（手操纯逻辑）、runner（判定/计分）、六关关卡脚本（纯数据 + 纯函数：starship / apollo / buran / tianwen / shenzhou / jwst）与 challenges
   flight/profile.ts  飞行剖面：单调三次插值求遥测（高度/速度/推进剂/姿态）
-  ui/                hud（遥测/阶段清单/字幕）、cards（菜单/简报/指令卡/失败/结算）
+  ui/                hud（遥测/阶段清单/字幕）、cards（菜单/简报/指令卡/失败/结算）、transition（场景切换过渡遮罩控制器）
   audio.ts           WebAudio 合成音效（发动机/提示音/静音）
   storage.ts         localStorage 读写（含 medals）、逐字段校验与整体回退
 ```
@@ -110,22 +110,38 @@ node --experimental-strip-types /path/to/assert-runner.mjs
 - 轨道高度与地面距离经过压缩，HUD 与结算展示的是真实量级参考值（km / ft / km·h⁻¹ / ft·s⁻¹）。
 - 任务时序与关键参数在每阶段的「真实出处」里写明（SpaceX Flight 5（2024-10-13，首次塔架捕获）时间线、NASA Apollo 11 动力下降时间线、1988-11-15 暴风雪号无人飞行记录）。玩法时钟把再入段压缩，具体「玩法压缩时钟 / 历史参考」在关卡简报与结算页分别标注。
 
+## 场景切换与镜头过渡
+
+- **遮罩过渡**：菜单 ↔ 关卡简报 ↔ 任务运行 ↔ 失败/结算之间切换时，全屏遮罩先淡入（约 0.22 秒，由脚本按时间驱动并在完全不透明后才提交切换），在遮罩下同步切换场景、雾、相机与界面，再淡出（约 0.26 秒）露出新视图；不会在可见状态下瞬切场景、雾或相机，也不依赖浏览器帧率来完成遮盖。
+- **遮罩下预热**：挂载新场景后等待两帧渲染（纹理上传、着色器编译、阴影重算与首帧落位）才揭开遮罩；进入任务运行态时任务时钟在遮罩完全揭开后才开始推进。
+- **场景缓存与连点收敛**：关卡场景按关卡缓存，同一关并发加载只发起一次；每次导航携带令牌，快速连点多个关卡、加载中返回或重复重试只有最后一次有效操作生效。场景加载失败时保持原视图并给出约 4 秒的提示，不会产生未捕获错误或半切换状态。
+- **背景复用与菜单灯光**：菜单背景在会话内复用，进入关卡时只从场景摘挂不释放，仅在画质切换、WebGL 上下文丢失降级与页面卸载时释放；返回菜单时恢复中性默认太阳光与阴影范围，不继承上一关灯光。
+- **减少动态效果**：系统开启 `prefers-reduced-motion: reduce` 时遮罩瞬时切换、不播放淡入淡出，最终视图、场景与状态与普通模式一致。
+- **机位连续过渡**：跟随、追尾、电影与舱内机位阻尼「相对飞行器的偏移」，发射台/塔架固定机位阻尼绝对位置；相对机位与世界机位互切、进出舱内机位都从当前视点连续过渡，不瞬移硬切。舱内视角按 `cockpitLook` 前视，进出舱内的位置与朝向连续插值，混合期间允许飞行器暂时移出画面，回归跟随并收敛后重新保证目标留在画面内。目标可见性兜底只收拢注视点或回到本机位目标偏移，不会把固定机位硬拽到电影偏移。
+- **电影机位与收尾机位**：电影机位保持到该阶段结束（`stage-resolved` 统一回跟随），不再按固定 7 秒计时自动切回；配置了收尾演示的关卡只在全部阶段判定完成后才切入收尾机位。
+- **遮挡期间冻结**：暂停、失败与结算面板显示期间，3D 场景、背景与相机冻结（`dt = 0`），不推进镜头计时、不自动更换机位，也不继续播放场景动画。失败时画面冻结在失败瞬间，重试 / 练习 / 重新开始时复位手操偏差；结算与暂停同样冻结场景与镜头。
+
 ## 调试接口
 
 自动化走查使用挂在 `window.__spaceOdyssey` 上的接口（不参与玩法，供脚本驱动）：
 
 ```js
 const api = window.__spaceOdyssey;
-await api.start('starship');       // 打开关卡（展示简报）
-await api.retry();                 // 直接开始 / 重试本关
+await api.start('starship');       // 打开关卡（展示简报），过渡完成后 resolve
+await api.retry();                 // 直接开始 / 重试本关，过渡完成后 resolve
+await api.next();                  // 进入下一关简报，过渡完成后 resolve
+await api.menu();                  // 返回关卡选择，过渡完成后 resolve
 api.snapshot();                    // 当前视图、任务时钟、激活阶段、可选参数、阶段状态
-// snapshot 还包含 stageKind（command / param / pilot / null）与 pilot（各轴数值、偏差、容差、保持进度、累计精度、剩余窗口）
+// snapshot 还包含 stageKind（command / param / pilot / null）与 pilot（各轴数值、偏差、容差、保持进度、累计精度、剩余窗口），
+// 以及 transitionPhase（open / covering / covered / revealing）与 transitioning（是否正在遮盖或揭开）；其余字段语义不变
 api.choose('option-id');           // 选择指令
 api.submit({ throttle: 100 });     // 提交参数
 api.pilot({ roll: -1 });           // 注入手操轴输入（-1..1，传 {} 清零）
 api.pause(); api.resume();         // 暂停 / 继续
-api.setTimeScale(20);              // 时间倍率（验证用，正常玩法只用快进按钮）
+api.setTimeScale(20);              // 时间倍率（验证用，正常玩法只用快进按钮），语义不受过渡遮罩影响
 ```
+
+`start` / `retry` / `next` / `menu` 返回的 Promise 在过渡完成、目标视图与场景提交且遮罩揭开后 resolve；`prefers-reduced-motion: reduce` 下过渡立即完成，Promise 也随即 resolve。仅最后一次有效导航保证到达目标视图：被后续操作取代的旧调用会提前 resolve；场景加载失败时 Promise 也会 resolve，但保持原视图并显示提示。`transitioning` 只表示遮罩正在遮盖或揭开（遮罩完全覆盖下等待场景加载时可能为 `false`，此时 `transitionPhase` 为 `covered`）；等待视图稳定请直接 await 对应导航 Promise。
 
 ## 与其他子应用的关系
 

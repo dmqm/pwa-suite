@@ -37,10 +37,15 @@ import {
   saveSettings
 } from './storage.ts';
 import type { Progress, QualityPref, Settings } from './storage.ts';
-import type { Mission, MissionId, StageAction } from './missions/types.ts';
+import type { CameraShot, Mission, MissionId, StageAction } from './missions/types.ts';
 import type { PilotSnapshot } from './missions/pilot.ts';
+import { SceneTransition } from './ui/transition.ts';
+import type { TransitionPhase } from './ui/transition.ts';
+import { resetSunLight } from './engine/lights.ts';
 
 type View = 'menu' | 'brief' | 'running' | 'failed' | 'complete' | 'degraded';
+
+type SceneLoadResult = { ok: true; level: LevelScene } | { ok: false; error: unknown };
 
 interface DebugSnapshot {
   view: View;
@@ -77,6 +82,8 @@ interface DebugSnapshot {
   audioReady: boolean;
   muted: boolean;
   gpu: { geometries: number; textures: number };
+  transitionPhase: TransitionPhase;
+  transitioning: boolean;
 }
 
 interface DebugApi {
@@ -84,7 +91,7 @@ interface DebugApi {
   start(id: MissionId): Promise<void>;
   retry(): Promise<void>;
   next(): Promise<void>;
-  menu(): void;
+  menu(): Promise<void>;
   choose(optionId: string): void;
   submit(values: Record<string, number>): void;
   pilot(input: Record<string, number>): void;
@@ -101,19 +108,23 @@ declare global {
   }
 }
 
+const appRoot = document.getElementById('app');
 const stageHost = document.getElementById('stage');
 const hudRoot = document.getElementById('hud');
 const overlay = document.getElementById('overlay');
 const fallbackEl = document.getElementById('fallback');
+const transitionRoot = document.getElementById('transition');
 
-if (!stageHost || !hudRoot || !overlay || !fallbackEl) {
+if (!appRoot || !stageHost || !hudRoot || !overlay || !fallbackEl || !transitionRoot) {
   throw new Error('页面缺少必要的挂载节点');
 }
 
 // 收窄后的常量再交给闭包使用（TS 的收窄不会跨函数体传播）
+const appEl: HTMLElement = appRoot;
 const stageHostEl: HTMLElement = stageHost;
 const hudEl: HTMLElement = hudRoot;
 const overlayEl: HTMLElement = overlay;
+const transitionEl: HTMLElement = transitionRoot;
 
 const settings: Settings = loadSettings();
 let progress: Progress = loadProgress();
@@ -132,6 +143,41 @@ function boot(renderer: RendererBundle): void {
     applyQualityLevel(level);
     hud.toast('帧率持续偏低，已自动切换到低画质（减少阴影、粒子与星空）', 4200);
   });
+  const transition = new SceneTransition(transitionEl);
+
+  /** 导航令牌：每次导航递增，旧流程在每个 await 后据此退出 */
+  let flowToken = 0;
+  /** 过渡提交/揭开期间冻结任务逻辑时钟 */
+  let transitionHolding = false;
+  /** 挂在 #app 上的轻量提示（HUD 隐藏时也可见） */
+  let appToastEl: HTMLElement | null = null;
+  let appToastTimer: number | null = null;
+
+  function clearErrorNotice(): void {
+    if (appToastEl) {
+      appToastEl.remove();
+      appToastEl = null;
+    }
+    if (appToastTimer !== null) {
+      window.clearTimeout(appToastTimer);
+      appToastTimer = null;
+    }
+  }
+
+  function notifyError(text: string, duration = 4000): void {
+    clearErrorNotice();
+    const el = document.createElement('div');
+    el.className = 'toast app-toast';
+    el.setAttribute('role', 'status');
+    el.textContent = text;
+    appEl.appendChild(el);
+    appToastEl = el;
+    appToastTimer = window.setTimeout(() => {
+      el.remove();
+      if (appToastEl === el) appToastEl = null;
+      appToastTimer = null;
+    }, duration);
+  }
 
   let view: View = 'menu';
   let mission: Mission | null = null;
@@ -206,15 +252,22 @@ function boot(renderer: RendererBundle): void {
       window.clearTimeout(lossTimer);
       lossTimer = null;
     }
-    if (lossPaused) {
+    if (lossPaused && view === 'running') {
       lossPaused = false;
       setPaused(false);
       hud.log('WebGL 上下文已恢复，任务继续', 'good');
+    } else {
+      // 非运行态（菜单/简报/结算等）只清标志，不强行恢复暂停也不写 HUD 日志
+      lossPaused = false;
     }
   });
 
   function enterDegraded(): void {
     if (view === 'degraded') return;
+    // 作废在途导航并撤销遮罩，避免旧流程覆盖降级页或被遮罩挡住
+    flowToken += 1;
+    transitionHolding = false;
+    transition.reset();
     view = 'degraded';
     lossPaused = false;
     resetPilotLocalInputs();
@@ -223,7 +276,8 @@ function boot(renderer: RendererBundle): void {
     audio.setEngine(0);
     screens.close();
     hud.setVisible(false);
-    detachScene();
+    disposeAllScenes();
+    pendingScenes.clear();
     disposeBackdrop();
     try {
       renderer.dispose();
@@ -244,9 +298,11 @@ function boot(renderer: RendererBundle): void {
   /**
    * 场景按关卡缓存在会话内复用：换关只做「摘挂 + reset」，不再重复 dispose/重建。
    * 这样反复换关时 renderer.info.memory 完全稳定（three r187 在重建材质路径上
-   * 会残留少量纹理计数），同时切换是瞬时的。
+   * 会残留少量纹理计数）。所有摘挂与复位都在过渡遮罩完全覆盖后同步进行。
    */
   const sceneCache = new Map<MissionId, LevelScene>();
+  /** 加载去重：同一关卡并发请求共用同一个 Promise（结果不会 reject） */
+  const pendingScenes = new Map<MissionId, Promise<SceneLoadResult>>();
 
   function detachScene(): void {
     if (!scene) return;
@@ -260,6 +316,19 @@ function boot(renderer: RendererBundle): void {
     sceneCache.clear();
   }
 
+  // 菜单背景在会话内复用：进入关卡只摘挂、不释放，仅在画质切换/降级/卸载时释放
+  function detachBackdrop(): void {
+    if (!backdrop) return;
+    renderer.scene.remove(backdrop.root);
+  }
+
+  function ensureBackdrop(): void {
+    if (!backdrop) {
+      backdrop = createBackdrop({ quality: quality.current, lights: renderer.lights });
+    }
+    if (!backdrop.root.parent) renderer.scene.add(backdrop.root);
+  }
+
   function disposeBackdrop(): void {
     if (!backdrop) return;
     renderer.scene.remove(backdrop.root);
@@ -267,36 +336,192 @@ function boot(renderer: RendererBundle): void {
     backdrop = null;
   }
 
-  async function buildScene(next: Mission): Promise<LevelScene | null> {
+  /**
+   * 只负责缓存/加载，不触碰当前场景：可在遮罩淡入期间并行执行。
+   * 失败返回 { ok: false } 而不是 reject，避免未处理 rejection。
+   */
+  function ensureScene(next: Mission): Promise<SceneLoadResult> {
     const cached = sceneCache.get(next.id);
-    if (!cached) {
-      const created = await loadScene(next.id, {
-        quality: quality.current,
-        lights: renderer.lights
-      });
-      const raced = sceneCache.get(next.id);
-      if (raced) {
-        created.dispose();
-        return buildScene(next);
-      }
-      sceneCache.set(next.id, created);
-    }
-    const level = sceneCache.get(next.id);
-    if (!level) return null;
+    if (cached) return Promise.resolve({ ok: true, level: cached });
+    const pending = pendingScenes.get(next.id);
+    if (pending) return pending;
 
+    const load = loadScene(next.id, {
+      quality: quality.current,
+      lights: renderer.lights
+    })
+      .then((created): SceneLoadResult => {
+        if (view === 'degraded') {
+          created.dispose();
+          return { ok: false, error: new Error('degraded') };
+        }
+        const raced = sceneCache.get(next.id);
+        if (raced) {
+          created.dispose();
+          return { ok: true, level: raced };
+        }
+        // 加载期间画质可能切换过：新场景按当前画质设置
+        created.setQuality(quality.current);
+        sceneCache.set(next.id, created);
+        return { ok: true, level: created };
+      })
+      .catch((error: unknown): SceneLoadResult => ({ ok: false, error }))
+      .finally(() => {
+        pendingScenes.delete(next.id);
+      });
+    pendingScenes.set(next.id, load);
+    return load;
+  }
+
+  /** 遮罩完全覆盖后同步挂载缓存场景：摘旧场景/背景、切雾、重挂并复位（只 reset 一次） */
+  function attachScene(level: LevelScene): LevelScene {
     detachScene();
-    disposeBackdrop();
+    detachBackdrop();
     renderer.scene.fog = level.fog ?? null;
     if (!level.root.parent) renderer.scene.add(level.root);
-    // 重挂缓存场景：恢复本关灯光/阴影视锥与演出状态（不是每次换关都重建）
     level.reset();
     level.setQuality(quality.current);
     return level;
   }
 
+  /** 等 n 个渲染帧（遮罩下让新场景完成上传/编译/阴影与首帧落位） */
+  function warmFrames(frames: number): Promise<void> {
+    return new Promise<void>((resolve) => {
+      let remaining = frames;
+      const tick = (): void => {
+        remaining -= 1;
+        if (remaining <= 0) resolve();
+        else requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+
+  interface FlowSnapshot {
+    mission: Mission | null;
+    scene: LevelScene | null;
+    runner: MissionRunner | null;
+    summary: MissionSummary | null;
+    lastTelemetry: Telemetry;
+    view: View;
+    paused: boolean;
+    fastForward: boolean;
+    ffAvailable: boolean;
+    cruiseWanted: boolean;
+    cruiseActive: boolean;
+    debugScale: number | null;
+    ffHoldUntil: number;
+    epilogueCameraApplied: boolean;
+    loopTimeScale: number;
+    loopPaused: boolean;
+    shot: { shot: CameraShot; name?: string };
+  }
+
+  function captureFlowState(): FlowSnapshot {
+    return {
+      mission,
+      scene,
+      runner,
+      summary,
+      lastTelemetry,
+      view,
+      paused,
+      fastForward,
+      ffAvailable,
+      cruiseWanted,
+      cruiseActive,
+      debugScale,
+      ffHoldUntil,
+      epilogueCameraApplied,
+      loopTimeScale: loop.getTimeScale(),
+      loopPaused: loop.isPaused(),
+      shot: rig.currentShot
+    };
+  }
+
+  /** 提交段异常时尽量恢复旧视图引用与场景/背景挂载，避免半切换状态 */
+  function restoreFlowState(prev: FlowSnapshot, failedLevel: LevelScene | null): void {
+    if (failedLevel && failedLevel !== prev.scene && failedLevel.root.parent === renderer.scene) {
+      renderer.scene.remove(failedLevel.root);
+    }
+    mission = prev.mission;
+    scene = prev.scene;
+    runner = prev.runner;
+    summary = prev.summary;
+    lastTelemetry = prev.lastTelemetry;
+    view = prev.view;
+    paused = prev.paused;
+    fastForward = prev.fastForward;
+    ffAvailable = prev.ffAvailable;
+    cruiseWanted = prev.cruiseWanted;
+    cruiseActive = prev.cruiseActive;
+    debugScale = prev.debugScale;
+    ffHoldUntil = prev.ffHoldUntil;
+    epilogueCameraApplied = prev.epilogueCameraApplied;
+    loop.setTimeScale(prev.loopTimeScale);
+    loop.setPaused(prev.loopPaused);
+    overlayEl.dataset.paused = prev.paused ? 'true' : 'false';
+
+    if (prev.scene) {
+      detachBackdrop();
+      if (!prev.scene.root.parent) renderer.scene.add(prev.scene.root);
+      renderer.scene.fog = prev.scene.fog ?? null;
+      rig.setFraming(prev.scene.framing);
+      rig.reset();
+      rig.setShot(prev.shot.shot, prev.shot.name);
+    } else {
+      renderer.scene.fog = null;
+      ensureBackdrop();
+      rig.setFraming(
+        makeFraming({
+          follow: new THREE.Vector3(0, 70, 470),
+          lookHeight: 0,
+          minDistance: 60
+        })
+      );
+      rig.reset();
+      rig.setShot('follow');
+    }
+
+    if (prev.mission) {
+      hud.setMission(prev.mission);
+      if (prev.runner) hud.syncStages(prev.runner.stageStates);
+      hud.setVisible(prev.view === 'running' || prev.view === 'failed' || prev.view === 'complete');
+    } else {
+      hud.setVisible(false);
+    }
+    if (prev.view === 'menu') {
+      screens.showMenu(MISSIONS, progress, {
+        onStart: (next) => {
+          void openMission(next.id);
+        }
+      });
+    } else if (prev.view === 'brief' && prev.mission) {
+      screens.showBrief(prev.mission, {
+        onStart: () => {
+          void beginRun();
+        },
+        onBack: () => {
+          void showMenu();
+        }
+      });
+    }
+  }
+
+  /** 清理上下文丢失暂停标记与降级计时器（新视图提交时调用） */
+  function clearContextLossState(): void {
+    lossPaused = false;
+    if (lossTimer !== null) {
+      window.clearTimeout(lossTimer);
+      lossTimer = null;
+    }
+  }
+
   // ---------- 界面流程 ----------
 
-  function showMenu(): void {
+  /** 在遮罩下应用菜单状态（启动首屏与 showMenu 共用，启动不播放过渡） */
+  function applyMenuState(): void {
+    clearContextLossState();
     view = 'menu';
     mission = null;
     runner = null;
@@ -308,6 +533,7 @@ function boot(renderer: RendererBundle): void {
     cruiseActive = false;
     debugScale = null;
     ffHoldUntil = 0;
+    epilogueCameraApplied = false;
     resetPilotLocalInputs();
     overlayEl.dataset.paused = 'false';
     loop.setTimeScale(1);
@@ -319,10 +545,8 @@ function boot(renderer: RendererBundle): void {
     audio.setEngine(0);
 
     renderer.scene.fog = null;
-    if (!backdrop) {
-      backdrop = createBackdrop({ quality: quality.current, lights: renderer.lights });
-      renderer.scene.add(backdrop.root);
-    }
+    ensureBackdrop();
+    resetSunLight(renderer.lights);
     rig.setFraming(
       makeFraming({
         follow: new THREE.Vector3(0, 70, 470),
@@ -340,94 +564,189 @@ function boot(renderer: RendererBundle): void {
     });
   }
 
+  async function showMenu(): Promise<void> {
+    clearErrorNotice();
+    const token = ++flowToken;
+    transitionHolding = true;
+    await transition.cover();
+    if (token !== flowToken) return;
+    try {
+      applyMenuState();
+      await warmFrames(2);
+    } catch {
+      if (token === flowToken) {
+        transitionHolding = false;
+        notifyError('返回菜单失败，请重试');
+        await transition.reveal();
+      }
+      return;
+    }
+    if (token !== flowToken) return;
+    transitionHolding = false;
+    await transition.reveal();
+  }
+
   async function openMission(id: MissionId): Promise<void> {
+    clearErrorNotice();
+    const token = ++flowToken;
+    transitionHolding = true;
     const next = getMission(id);
-    mission = next;
-    const created = await buildScene(next);
-    if (!created) return;
-    scene = created;
-    rig.setFraming(scene.framing);
-    rig.reset();
-    rig.setShot('follow');
+    // 场景加载与遮罩淡入并行；ensureScene 不会产生未处理 rejection
+    const pending = ensureScene(next);
+    await transition.cover();
+    if (token !== flowToken) return;
+    const res = await pending;
+    if (token !== flowToken) return;
+    if (!res.ok) {
+      if (view !== 'degraded') notifyError(`${next.name} 场景加载失败，请稍后重试`);
+      transitionHolding = false;
+      await transition.reveal();
+      return;
+    }
 
-    runner = new MissionRunner(next);
-    lastTelemetry = sampleProfile(next.profile, next.startTime);
-    summary = null;
-    paused = false;
-    fastForward = false;
-    ffAvailable = false;
-    cruiseWanted = false;
-    cruiseActive = false;
-    debugScale = null;
-    ffHoldUntil = 0;
-    epilogueCameraApplied = false;
-    resetPilotLocalInputs();
-    overlayEl.dataset.paused = 'false';
-    loop.setTimeScale(1);
-    loop.setPaused(false);
+    // 以下全部在遮罩完全覆盖时同步提交；异常时恢复旧状态并揭开遮罩
+    const prev = captureFlowState();
+    try {
+      mission = next;
+      scene = attachScene(res.level);
+      rig.setFraming(scene.framing);
+      rig.reset();
+      rig.setShot('follow');
 
-    hud.setMission(next);
-    hud.setVisible(false);
-    hud.setFastForward('hidden');
-    hud.syncStages(runner.stageStates);
+      runner = new MissionRunner(next);
+      lastTelemetry = sampleProfile(next.profile, next.startTime);
+      summary = null;
+      paused = false;
+      fastForward = false;
+      ffAvailable = false;
+      cruiseWanted = false;
+      cruiseActive = false;
+      debugScale = null;
+      ffHoldUntil = 0;
+      epilogueCameraApplied = false;
+      resetPilotLocalInputs();
+      overlayEl.dataset.paused = 'false';
+      loop.setTimeScale(1);
+      loop.setPaused(false);
 
-    view = 'brief';
-    screens.showBrief(next, {
-      onStart: () => {
-        void beginRun();
-      },
-      onBack: showMenu
-    });
+      hud.setMission(next);
+      hud.setVisible(false);
+      hud.setFastForward('hidden');
+      hud.syncStages(runner.stageStates);
+
+      view = 'brief';
+      screens.showBrief(next, {
+        onStart: () => {
+          void beginRun();
+        },
+        onBack: () => {
+          void showMenu();
+        }
+      });
+
+      await warmFrames(2);
+    } catch {
+      if (token === flowToken) {
+        try {
+          restoreFlowState(prev, res.level);
+        } catch {
+          // 兜底恢复失败也不能让遮罩或 holding 卡住
+        }
+        transitionHolding = false;
+        notifyError(`${next.name} 切换失败，请重试`);
+        await transition.reveal();
+      }
+      return;
+    }
+    if (token !== flowToken) return;
+    clearContextLossState();
+    transitionHolding = false;
+    await transition.reveal();
   }
 
   async function beginRun(options: { stageId?: string; practice?: boolean } = {}): Promise<void> {
     if (!mission) return;
+    clearErrorNotice();
+    const token = ++flowToken;
+    transitionHolding = true;
     const next = mission;
+    const pending = ensureScene(next);
+    await transition.cover();
+    if (token !== flowToken) return;
+    const res = await pending;
+    if (token !== flowToken) return;
+    if (!res.ok) {
+      if (view !== 'degraded') notifyError(`${next.name} 场景加载失败，请稍后重试`);
+      transitionHolding = false;
+      await transition.reveal();
+      return;
+    }
+
     const startStage = options.stageId
       ? next.stages.find((stage) => stage.id === options.stageId)
       : undefined;
-    screens.close();
-    const created = await buildScene(next);
-    if (!created) return;
-    scene = created;
-    scene.reset();
-    rig.setFraming(scene.framing);
-    rig.reset();
-    rig.setShot('follow');
+    const prev = captureFlowState();
+    try {
+      // 以下全部在遮罩完全覆盖时同步提交；attachScene 内已 reset 一次，不再重复
+      scene = attachScene(res.level);
+      rig.setFraming(scene.framing);
+      rig.reset();
+      rig.setShot('follow');
 
-    runner = new MissionRunner(next, {
-      startStageId: startStage?.id,
-      practice: options.practice
-    });
-    lastTelemetry = sampleProfile(next.profile, startStage?.enterAt ?? next.startTime);
-    summary = null;
-    view = 'running';
-    paused = false;
-    fastForward = false;
-    ffAvailable = false;
-    cruiseWanted = false;
-    cruiseActive = false;
-    debugScale = null;
-    ffHoldUntil = 0;
-    epilogueCameraApplied = false;
-    resetPilotLocalInputs();
-    overlayEl.dataset.paused = 'false';
-    loop.setTimeScale(1);
-    loop.setPaused(false);
+      runner = new MissionRunner(next, {
+        startStageId: startStage?.id,
+        practice: options.practice
+      });
+      lastTelemetry = sampleProfile(next.profile, startStage?.enterAt ?? next.startTime);
+      summary = null;
+      paused = false;
+      fastForward = false;
+      ffAvailable = false;
+      cruiseWanted = false;
+      cruiseActive = false;
+      debugScale = null;
+      ffHoldUntil = 0;
+      epilogueCameraApplied = false;
+      resetPilotLocalInputs();
+      overlayEl.dataset.paused = 'false';
+      loop.setTimeScale(1);
+      loop.setPaused(false);
 
-    hud.setMission(next);
-    hud.setVisible(true);
-    hud.syncStages(runner.stageStates);
-    hud.setFastForward('hidden');
-    hud.setMuted(settings.muted);
-    hud.log(
-      runner.practice
-        ? `练习模式：从「${startStage?.title ?? '当前阶段'}」继续，不记录正式成绩`
-        : `${next.name}：${next.pilotRole}`,
-      runner.practice ? 'callout' : 'good'
-    );
-    audio.unlock();
-    updateHud();
+      hud.setMission(next);
+      hud.setVisible(true);
+      hud.syncStages(runner.stageStates);
+      hud.setFastForward('hidden');
+      hud.setMuted(settings.muted);
+      screens.close();
+      view = 'running';
+      hud.log(
+        runner.practice
+          ? `练习模式：从「${startStage?.title ?? '当前阶段'}」继续，不记录正式成绩`
+          : `${next.name}：${next.pilotRole}`,
+        runner.practice ? 'callout' : 'good'
+      );
+      audio.unlock();
+      updateHud();
+
+      await warmFrames(2);
+    } catch {
+      if (token === flowToken) {
+        try {
+          restoreFlowState(prev, res.level);
+        } catch {
+          // 兜底恢复失败也不能让遮罩或 holding 卡住
+        }
+        transitionHolding = false;
+        notifyError(`${next.name} 切换失败，请重试`);
+        await transition.reveal();
+      }
+      return;
+    }
+    if (token !== flowToken) return;
+    clearContextLossState();
+    await transition.reveal();
+    // 任务时钟在遮罩完全揭开后才开始推进
+    if (token === flowToken) transitionHolding = false;
   }
 
   // ---------- 主循环 ----------
@@ -522,7 +841,7 @@ function boot(renderer: RendererBundle): void {
   }
 
   function stepLogic(dt: number): void {
-    if (view !== 'running' || !runner) return;
+    if (view !== 'running' || !runner || transitionHolding) return;
     applyPilotInputs();
     const events = runner.tick(dt);
     lastTelemetry = sampleProfile(runner.mission.profile, runner.clock);
@@ -537,30 +856,34 @@ function boot(renderer: RendererBundle): void {
     updateHud();
   }
 
-  /** 收尾演示段：到点把镜头切到能同时看到塔架与箭体的固定机位 */
+  /** 收尾演示段：全部阶段判定完成后、到点才把镜头切到能同时看到塔架与箭体的固定机位 */
   function applyEpilogueCamera(): void {
     const epilogue = mission?.epilogue;
     if (!epilogue || !epilogue.camera || epilogueCameraApplied || !runner) return;
-    if (runner.clock < epilogue.at) return;
+    if (!runner.awaitingEpilogue || runner.clock < epilogue.at) return;
     epilogueCameraApplied = true;
     rig.setShot(epilogue.camera, epilogue.shot);
   }
 
   function renderFrame(dt: number): void {
+    // 暂停、失败、结算（与降级）期间冻结场景动画与相机；不影响 paused 变量与快照语义
+    const frozen = paused || view === 'failed' || view === 'complete' || view === 'degraded';
+    const scenePaused = paused || view === 'failed' || view === 'complete';
+    const sceneDt = frozen ? 0 : dt;
     if (scene) {
       scene.update(
         {
           clock: runner?.clock ?? mission?.startTime ?? 0,
           telemetry: lastTelemetry,
-          paused,
+          paused: scenePaused,
           pilot: runner?.pilotSnapshot() ?? null
         },
-        dt
+        sceneDt
       );
-      rig.update(scene.focus, dt);
+      rig.update(scene.focus, sceneDt);
     } else if (backdrop) {
-      backdrop.update(dt);
-      rig.update(backdrop.focus, dt);
+      backdrop.update(sceneDt);
+      rig.update(backdrop.focus, sceneDt);
     }
 
     audio.setEngine(view === 'running' && !paused ? thrustLevel() : 0);
@@ -731,7 +1054,9 @@ function boot(renderer: RendererBundle): void {
             {
               onRetry: () => void beginRun(),
               onPractice: () => void beginRun({ stageId: event.stage.id, practice: true }),
-              onMenu: showMenu
+              onMenu: () => {
+                void showMenu();
+              }
             }
           );
           break;
@@ -828,7 +1153,9 @@ function boot(renderer: RendererBundle): void {
         onNext: () => {
           if (nextMission) void openMission(nextMission.id);
         },
-        onMenu: showMenu
+        onMenu: () => {
+          void showMenu();
+        }
       }
     );
   }
@@ -915,6 +1242,12 @@ function boot(renderer: RendererBundle): void {
   function applyQualityLevel(level: QualityLevel): void {
     renderer.setQuality(level);
     for (const cached of sceneCache.values()) cached.setQuality(level);
+    if (backdrop) {
+      const wasMounted = backdrop.root.parent === renderer.scene;
+      disposeBackdrop();
+      // 菜单中正挂着背景时按新画质重建并挂回；关卡中只释放，回菜单时再建
+      if (wasMounted) ensureBackdrop();
+    }
     hud.setQuality(level);
   }
 
@@ -1029,22 +1362,25 @@ function boot(renderer: RendererBundle): void {
         gpu: {
           geometries: renderer.renderer.info.memory.geometries,
           textures: renderer.renderer.info.memory.textures
-        }
+        },
+        transitionPhase: transition.phase,
+        transitioning: transition.phase === 'covering' || transition.phase === 'revealing'
       };
     },
-    async start(id: MissionId): Promise<void> {
-      await openMission(id);
+    start(id: MissionId): Promise<void> {
+      return openMission(id);
     },
-    async retry(): Promise<void> {
-      await beginRun();
+    retry(): Promise<void> {
+      return beginRun();
     },
-    async next(): Promise<void> {
-      if (!mission) return;
+    next(): Promise<void> {
+      if (!mission) return Promise.resolve();
       const nextMission = MISSIONS.find((candidate) => candidate.order === mission!.order + 1);
-      if (nextMission) await openMission(nextMission.id);
+      if (!nextMission) return Promise.resolve();
+      return openMission(nextMission.id);
     },
-    menu(): void {
-      showMenu();
+    menu(): Promise<void> {
+      return showMenu();
     },
     choose(optionId: string): void {
       if (!runner) return;
@@ -1084,8 +1420,9 @@ function boot(renderer: RendererBundle): void {
 
   // ---------- 启动 ----------
 
-  showMenu();
+  // 启动首屏直接同步应用菜单状态（无旧场景可遮，不播放过渡）
   applyQualityLevel(quality.current);
+  applyMenuState();
   loop.start();
 
   window.addEventListener('error', (event) => {

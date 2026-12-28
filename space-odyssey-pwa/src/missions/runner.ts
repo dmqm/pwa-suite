@@ -173,6 +173,11 @@ export class MissionRunner {
     return this.states;
   }
 
+  /** 所有阶段均已完成判定、正在等待收尾演示结束（只读，用于机位门控） */
+  get awaitingEpilogue(): boolean {
+    return this.awaitingDebrief;
+  }
+
   get stageOutcomes(): StageOutcome[] {
     return this.results;
   }
