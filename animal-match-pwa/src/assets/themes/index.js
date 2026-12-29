@@ -1,15 +1,22 @@
 /**
  * 主题注册表。
  * 新增一种动物 = 加一个「不少于 8 个品种」的数据文件并登记到 SOURCES，游戏逻辑零改动。
- * 启动时校验：品种数不少于 MIN_SPECIES、主题内 id 唯一、字段类型正确；非法主题被忽略并回退到第一个合法主题。
+ * 启动时校验：品种数不少于 MIN_SPECIES、主题内品种 id 唯一、字段类型正确、所有部件取值都在
+ * svg.js 导出的 PART_VOCAB 词表内；非法主题被忽略，重复主题 id 只保留先出现的那个。
+ * 未知主题 id 回退到第一个合法主题。
  * 每关启用哪些品种由 activeSpeciesIds() 按「关卡号 + 启用数量」种子洗牌决定，棋盘只存局部索引 0..kinds-1。
  */
 
 import cat from './cat.js';
 import dog from './dog.js';
+import bird from './bird.js';
+import { PART_VOCAB } from '../svg.js';
 import { mulberry32 } from '../../game/level.js';
 
 export const MIN_SPECIES = 8;
+
+const hasPart = (vocab, value) => typeof value === 'string' && vocab.includes(value);
+const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
 /** 校验一个主题，合法返回 null，非法返回原因字符串 */
 export function validateTheme(theme) {
@@ -29,34 +36,65 @@ export function validateTheme(theme) {
     seen.add(species.id);
     if (typeof species.name !== 'string' || !species.name) return `品种 ${species.id} 缺少 name`;
     if (typeof species.color !== 'string' || !species.color) return `品种 ${species.id} 缺少 color`;
-    if (species.face != null && !['round', 'wide', 'wedge', 'fluff'].includes(species.face)) {
+    if (!hasPart(PART_VOCAB.face, species.face)) {
       return `品种 ${species.id} 的 face 非法: ${species.face}`;
     }
-    if (typeof species.pattern !== 'string' || !species.pattern) return `品种 ${species.id} 缺少 pattern`;
-    if (typeof species.ear !== 'string' || !species.ear) return `品种 ${species.id} 缺少 ear`;
-    if (!species.eye || typeof species.eye !== 'object' || typeof species.eye.color !== 'string') {
+    if (!hasPart(PART_VOCAB.pattern, species.pattern)) {
+      return `品种 ${species.id} 的 pattern 非法: ${species.pattern}`;
+    }
+    if (!hasPart(PART_VOCAB.ear, species.ear)) {
+      return `品种 ${species.id} 的 ear 非法: ${species.ear}`;
+    }
+    if (!species.eye || typeof species.eye !== 'object' || typeof species.eye.color !== 'string' || !species.eye.color) {
       return `品种 ${species.id} 的 eye 必须是 { color, shape }`;
+    }
+    if (!hasPart(PART_VOCAB.eyeShape, species.eye.shape)) {
+      return `品种 ${species.id} 的 eye.shape 非法: ${species.eye.shape}`;
+    }
+    // muzzle 允许缺省（旧数据在渲染层按主题回退 cat/dog），但只要给出就必须在词表内
+    if (species.muzzle != null && !hasPart(PART_VOCAB.muzzle, species.muzzle)) {
+      return `品种 ${species.id} 的 muzzle 非法: ${species.muzzle}`;
+    }
+    if (species.crest != null && !hasPart(PART_VOCAB.crest, species.crest)) {
+      return `品种 ${species.id} 的 crest 非法: ${species.crest}`;
+    }
+    if (species.muzzle === 'beak') {
+      if (!species.beak || typeof species.beak !== 'object') {
+        return `品种 ${species.id} 的 muzzle 为 beak 时必须提供 beak`;
+      }
+      if (!hasPart(PART_VOCAB.beakShape, species.beak.shape)) {
+        return `品种 ${species.id} 的 beak.shape 非法: ${species.beak.shape}`;
+      }
+      if (typeof species.beak.color !== 'string' || !HEX_COLOR.test(species.beak.color)) {
+        return `品种 ${species.id} 的 beak.color 非法: ${species.beak.color}`;
+      }
     }
   }
 
   return null;
 }
 
-/** 过滤掉非法主题；坏数据只告警，不阻塞启动 */
+/** 过滤掉非法与重复 id 的主题；坏数据只告警，不阻塞启动 */
 export function normalizeThemes(list) {
   const valid = [];
+  const seenThemeIds = new Set();
   for (const theme of list || []) {
     const error = validateTheme(theme);
     if (error) {
       console.warn('[动物消消乐] 忽略非法主题:', error);
       continue;
     }
+    if (seenThemeIds.has(theme.id)) {
+      console.warn('[动物消消乐] 忽略重复主题 id:', theme.id);
+      continue;
+    }
+    seenThemeIds.add(theme.id);
     valid.push(theme);
   }
   return valid;
 }
 
-export const THEMES = normalizeThemes([cat, dog]);
+export const THEMES = normalizeThemes([cat, dog, bird]);
 
 /** 按 id 取主题，未知 id 回退到第一个合法主题 */
 export function getTheme(id) {

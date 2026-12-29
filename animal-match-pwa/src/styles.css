@@ -504,7 +504,7 @@ button:focus-visible,
 
 .guide-list {
   display: flex;
-  align-items: stretch;
+  align-items: center;
   justify-content: space-between;
   gap: 4px;
   min-width: 0;
@@ -512,40 +512,39 @@ button:focus-visible,
 
 .species-chip {
   min-width: 0;
+  min-height: 40px;
   flex: 1 1 0;
   display: flex;
   align-items: center;
-  gap: 3px;
-  padding: 3px 3px 3px 2px;
+  justify-content: center;
+  padding: 0;
+  border: 0;
   border-radius: 12px;
-  background: rgba(220, 231, 210, 0.72);
-  border: 1px solid rgba(110, 154, 102, 0.2);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background 140ms ease, transform 140ms ease;
+}
+
+.species-chip:hover {
+  background: rgba(220, 231, 210, 0.55);
+}
+
+.species-chip:active {
+  transform: scale(0.94);
 }
 
 .species-mini {
-  width: clamp(25px, 7vw, 32px);
-  height: clamp(25px, 7vw, 32px);
+  width: clamp(32px, 9.5vw, 40px);
+  height: clamp(32px, 9.5vw, 40px);
   flex: 0 0 auto;
   display: block;
-  border-radius: 10px;
-  background: var(--paper-2);
-  box-shadow: inset 0 0 0 1px rgba(97, 87, 65, 0.1);
 }
 
 .species-mini svg {
   display: block;
   width: 100%;
   height: 100%;
-}
-
-.species-name {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--ink);
-  font-size: 9px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* ---------- 观察笔记：高屏与横屏时吸收剩余空间 ---------- */
@@ -792,24 +791,27 @@ button:focus-visible,
 }
 
 .theme-cards {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .theme-card {
-  display: flex;
-  flex-direction: column;
+  width: 100%;
+  min-height: 60px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 20px;
   align-items: center;
-  gap: 9px;
-  padding: 14px 9px 12px;
-  border-radius: 18px;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 16px;
   border: 1px solid var(--line);
   background: rgba(246, 239, 223, 0.72);
   color: var(--ink);
   font-size: 14px;
+  text-align: left;
   cursor: pointer;
-  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+  transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
 }
 
 .theme-card:hover {
@@ -817,14 +819,11 @@ button:focus-visible,
 }
 
 .theme-card:active {
-  transform: scale(0.98);
+  transform: scale(0.99);
 }
 
 .theme-card.active {
   border-color: var(--forest-2);
-  box-shadow:
-    0 0 0 2px var(--forest-2) inset,
-    0 7px 16px rgba(33, 68, 56, 0.1);
   background: #fff8e8;
 }
 
@@ -834,27 +833,45 @@ button:focus-visible,
 }
 
 .theme-name {
+  min-width: 1.8em;
+  font-size: 15px;
   font-weight: 800;
+  white-space: nowrap;
 }
 
 .theme-preview {
+  min-width: 0;
   display: flex;
+  align-items: center;
   justify-content: center;
-  gap: 1px;
+  gap: 5px;
 }
 
 .preview-art {
   display: block;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: #fffaf0;
+  width: clamp(32px, 9.5vw, 38px);
+  height: clamp(32px, 9.5vw, 38px);
+  flex: 0 0 auto;
 }
 
 .preview-art svg {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.theme-check {
+  width: 20px;
+  display: grid;
+  place-items: center;
+  color: transparent;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.theme-card.active .theme-check {
+  color: var(--forest-2);
 }
 
 .difficulty-cards {
@@ -927,15 +944,6 @@ button:focus-visible,
 
   .guide-list {
     gap: 3px;
-  }
-
-  .species-chip {
-    gap: 2px;
-    padding: 2px;
-  }
-
-  .species-name {
-    font-size: 9px;
   }
 
   .hud {
@@ -1022,20 +1030,6 @@ button:focus-visible,
     font-size: 9px;
   }
 
-  .species-chip {
-    gap: 2px;
-    padding: 2px;
-  }
-
-  .species-mini {
-    width: 26px;
-    height: 26px;
-  }
-
-  .species-name {
-    font-size: 8px;
-  }
-
   .toast {
     bottom: calc(14px + env(safe-area-inset-bottom));
   }
@@ -1100,16 +1094,16 @@ button:focus-visible,
     padding-inline: 7px;
   }
 
-  .species-name {
-    display: none;
-  }
-
-  .species-chip {
-    justify-content: center;
-  }
-
   .hud-best {
     font-size: 9px;
+  }
+}
+
+/* 高屏桌面：内容整体垂直居中，避免小贴士卡片被剩余高度拉成大片空白 */
+@media (min-width: 700px) and (min-height: 900px) {
+  .app {
+    grid-template-rows: auto auto auto auto auto auto;
+    align-content: center;
   }
 }
 

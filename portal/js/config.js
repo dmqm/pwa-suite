@@ -23,8 +23,8 @@ export const APPS = [
   {
     id: 'animal-match',
     name: '动物消消乐',
-    subtitle: '猫狗主题三消',
-    description: '主题切换 · 无尽关卡 · 离线可玩',
+    subtitle: '动物主题三消',
+    description: '猫、狗、鸟三套主题 · 无尽关卡 · 离线可玩',
     url: './animal-match-pwa/',
     color: '#F59E0B',
     icon: './icons/apps/animal-match.svg',

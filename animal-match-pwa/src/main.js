@@ -124,25 +124,28 @@ function updateChips() {
   el.btnSound.setAttribute('aria-label', prefs.sound ? '音效已开启' : '音效已关闭');
 }
 
-/** 本关图鉴：用与棋盘相同的 SVG 生成器，保证小头像和棋子完全一致 */
+/**
+ * 本关图鉴：用与棋盘相同的 SVG 生成器，保证小头像和棋子完全一致。
+ * 只显示头像（名称放进 title / aria-label，点按用 toast 显示），避免窄屏截断三字品种名。
+ */
 function updateGuide() {
   const list = Array.isArray(state.activeSpecies) ? state.activeSpecies : [];
   const themeId = state.theme ? state.theme.id : 'cat';
   el.guideCount.textContent = `${list.length} 种`;
   const cards = list.map((species) => {
-    const chip = document.createElement('span');
+    const chip = document.createElement('button');
+    chip.type = 'button';
     chip.className = 'species-chip';
     chip.title = species.name;
+    chip.setAttribute('aria-label', species.name);
+    chip.addEventListener('click', () => showToast(species.name));
 
     const art = document.createElement('span');
     art.className = 'species-mini';
     guideSeq += 1;
     art.innerHTML = speciesSvg(species, themeId, `guide${guideSeq}`);
 
-    const name = document.createElement('span');
-    name.className = 'species-name';
-    name.textContent = species.name;
-    chip.append(art, name);
+    chip.append(art);
     return chip;
   });
   el.speciesGuide.replaceChildren(...cards);

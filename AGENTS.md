@@ -27,7 +27,7 @@
 | `portal/js/config.js` | **门户的应用清单**，卡片唯一数据源 | — |
 | `scripts/build-site.sh` | 全量构建：逐个子应用 `npm ci && npm run build`，产物汇总到 `_site/` | bash |
 | `life-log-pwa/` | 岁时记；统一外壳承载日记、收纳、影音、健康、打卡五模块，直接读写原有本地数据库与 `localStorage` 存档 | React 19 + TS + Vite 8 + Dexie |
-| `animal-match-pwa/` | 动物消消乐；猫狗主题三消，**单文件构建**（`vite-plugin-singlefile`） | Vite 5 + 原生 JS |
+| `animal-match-pwa/` | 动物消消乐；猫、狗、鸟三套主题三消，**单文件构建**（`vite-plugin-singlefile`） | Vite 5 + 原生 JS |
 | `travel-spots-pwa/` | 山河集章；5A 打卡，**单文件构建** | Vite 5 + 原生 JS |
 | `space-odyssey-pwa/` | 太空奥德赛；星舰/阿波罗/暴风雪三关分阶段 3D 任务，构建含 `tsc -b` | 无 React · three.js + TS + Vite 8 |
 | `three-body-pwa/` | 三体 · 纪元回响；8 章 50 场景叙事解谜、六类交互、场景观察、120 条档案图鉴、8 段过场、24 个成就与 3 种结局，**单文件构建** | Vite 5 + 原生 JS |

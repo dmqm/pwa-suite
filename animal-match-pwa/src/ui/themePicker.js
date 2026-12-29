@@ -1,5 +1,5 @@
 /**
- * 主题选择 UI：首次进入的二选一弹层 + 设置面板里的切换。
+ * 主题选择 UI：首次进入的主题选择弹层 + 设置面板里的切换。
  * 只负责渲染卡片与回调，不碰游戏状态。
  */
 
@@ -34,7 +34,12 @@ export function buildThemeCards(themeList, { currentId = null, previewCount = 3,
       preview.appendChild(box);
     });
 
-    card.append(name, preview);
+    const check = document.createElement('span');
+    check.className = 'theme-check';
+    check.setAttribute('aria-hidden', 'true');
+    check.textContent = '✓';
+
+    card.append(name, preview, check);
     card.addEventListener('click', () => {
       if (typeof onSelect === 'function') onSelect(theme.id);
     });

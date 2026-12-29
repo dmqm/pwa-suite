@@ -16,6 +16,7 @@ export default {
       pattern: 'stripes',
       eye: { color: '#d9822b', shape: 'round' },
       ear: 'tufted',
+      muzzle: 'cat',
     },
     {
       id: 'cow',
@@ -25,6 +26,7 @@ export default {
       pattern: 'cowPatch',
       eye: { color: '#d9b23a', shape: 'round' },
       ear: 'round',
+      muzzle: 'cat',
     },
     {
       id: 'black',
@@ -34,6 +36,7 @@ export default {
       pattern: 'plain',
       eye: { color: '#f5ce4b', shape: 'almond' },
       ear: 'pointed',
+      muzzle: 'cat',
     },
     {
       id: 'white',
@@ -43,6 +46,7 @@ export default {
       pattern: 'innerEar',
       eye: { color: '#5aa9e6', shape: 'round' },
       ear: 'tufted',
+      muzzle: 'cat',
     },
     {
       id: 'siamese',
@@ -52,6 +56,7 @@ export default {
       pattern: 'pointMask',
       eye: { color: '#4f9bd9', shape: 'almond' },
       ear: 'triangular',
+      muzzle: 'cat',
     },
     {
       id: 'calico',
@@ -61,6 +66,7 @@ export default {
       pattern: 'calicoPatch',
       eye: { color: '#7bc47f', shape: 'round' },
       ear: 'round',
+      muzzle: 'cat',
     },
     {
       id: 'ragdoll',
@@ -70,6 +76,7 @@ export default {
       pattern: 'ragdollMask',
       eye: { color: '#6aa8e8', shape: 'wide' },
       ear: 'fluffyDrop',
+      muzzle: 'cat',
     },
     {
       id: 'tabby',
@@ -79,6 +86,7 @@ export default {
       pattern: 'tabbyBands',
       eye: { color: '#79c07a', shape: 'round' },
       ear: 'triangular',
+      muzzle: 'cat',
     },
   ],
 };

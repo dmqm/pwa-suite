@@ -16,6 +16,7 @@ export default {
       pattern: 'browMark',
       eye: { color: '#4a3a2a', shape: 'soft' },
       ear: 'triangular',
+      muzzle: 'dog',
     },
     {
       id: 'corgi',
@@ -25,6 +26,7 @@ export default {
       pattern: 'bib',
       eye: { color: '#4a3a2a', shape: 'soft' },
       ear: 'big',
+      muzzle: 'dog',
     },
     {
       id: 'husky',
@@ -34,6 +36,7 @@ export default {
       pattern: 'mask',
       eye: { color: '#5aa9e6', shape: 'almond' },
       ear: 'pointed',
+      muzzle: 'dog',
     },
     {
       id: 'border',
@@ -43,6 +46,7 @@ export default {
       pattern: 'borderBlaze',
       eye: { color: '#8a5a34', shape: 'soft' },
       ear: 'halfDrop',
+      muzzle: 'dog',
     },
     {
       id: 'golden',
@@ -52,6 +56,7 @@ export default {
       pattern: 'plain',
       eye: { color: '#8a6034', shape: 'soft' },
       ear: 'drop',
+      muzzle: 'dog',
     },
     {
       id: 'frenchie',
@@ -61,6 +66,7 @@ export default {
       pattern: 'blaze',
       eye: { color: '#3a3a44', shape: 'wide' },
       ear: 'bat',
+      muzzle: 'dog',
     },
     {
       id: 'samoyed',
@@ -70,6 +76,7 @@ export default {
       pattern: 'samoyedSmile',
       eye: { color: '#3b3b45', shape: 'round' },
       ear: 'big',
+      muzzle: 'dog',
     },
     {
       id: 'teddy',
@@ -79,6 +86,7 @@ export default {
       pattern: 'curly',
       eye: { color: '#35291f', shape: 'soft' },
       ear: 'fluffyDrop',
+      muzzle: 'dog',
     },
   ],
 };
