@@ -1,4 +1,4 @@
-/* 喵汪消消乐 Service Worker
+/* 动物消消乐 Service Worker
  * - 导航：network-first，3 秒时限覆盖响应体；成功时同时刷新离线壳（`./` 与 `./index.html` 两个键）
  * - 静态资源：cache-first；未命中时回源自愈，避免一次 5xx 之后永久毒化
  * - 预缓存：install / activate / 每次导航都会补抓缺失条目，服务器恢复后能自己补齐
@@ -7,7 +7,7 @@
 
 importScripts('sw-precache.js');
 
-const CACHE_NAME = 'animal-match-cache-v5';
+const CACHE_NAME = 'animal-match-cache-v6';
 const CACHE_PREFIX = 'animal-match-cache-';
 const NAVIGATE_TIMEOUT = 3000;
 /** 离线壳的别名键：目录 URL 与 index.html 必须指向同一份最新壳 */
@@ -181,7 +181,7 @@ self.addEventListener('activate', (event) => {
 
 function offlineResponse() {
   return new Response(
-    '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>喵汪消消乐</title></head><body style="font-family:-apple-system,sans-serif;background:#f6efdf;color:#2b2a24;padding:24px;text-align:center"><p>本地缓存未就绪</p><p style="color:#716d60;font-size:14px">请联网打开一次，等棋盘出现后再断网。</p><button onclick="location.reload()" style="margin-top:16px;padding:10px 20px">重试</button></body></html>',
+    '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>动物消消乐</title></head><body style="font-family:-apple-system,sans-serif;background:#f6efdf;color:#2b2a24;padding:24px;text-align:center"><p>本地缓存未就绪</p><p style="color:#716d60;font-size:14px">请联网打开一次，等棋盘出现后再断网。</p><button onclick="location.reload()" style="margin-top:16px;padding:10px 20px">重试</button></body></html>',
     { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
   );
 }
