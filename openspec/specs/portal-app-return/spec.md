@@ -80,7 +80,7 @@
 
 ### Requirement: 游戏与降级路径统一接入
 
-全部子应用（含太空奥德赛、三体、喵汪消消乐、山河集章）MUST 接入同一返回能力；太空奥德赛 WebGL 降级页的“返回门户”按钮 MUST 使用统一返回路径，MUST NOT 保留硬编码的 `window.location.href = '../'` 跳转。
+全部子应用（含太空奥德赛、三体、动物消消乐、山河集章）MUST 接入同一返回能力；太空奥德赛 WebGL 降级页的“返回门户”按钮 MUST 使用统一返回路径，MUST NOT 保留硬编码的 `window.location.href = '../'` 跳转。
 
 #### Scenario: 太空奥德赛运行中返回
 

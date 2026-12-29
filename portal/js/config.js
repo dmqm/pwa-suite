@@ -22,7 +22,7 @@ export const APPS = [
   },
   {
     id: 'animal-match',
-    name: '喵汪消消乐',
+    name: '动物消消乐',
     subtitle: '猫狗主题三消',
     description: '主题切换 · 无尽关卡 · 离线可玩',
     url: './animal-match-pwa/',

@@ -116,7 +116,7 @@ openspec list
 | 应用 | 目录 | 构建 | Lint / 专项校验 | 预览端口 | 手工冒烟重点 |
 |---|---|---|---|---|---|
 | 岁时记 | `life-log-pwa` | `npm --prefix life-log-pwa run build` | `npm --prefix life-log-pwa run lint` | 4173 | 今天页（含移动品牌条与跨午夜刷新）、日常（日记/健康/打卡）、收藏（物品/影音）、五个模块统一页头/标签/弹层与明暗主题隔离、打卡旧深色存档主题对齐、我的/备份中心分段与顶部提示（完整备份导出/导入含本地加密与旧版按模块备份兼容）、旧数据兼容与旧版备份导入、路由非法 hash 回退、离线 |
-| 喵汪消消乐 | `animal-match-pwa` | `npm --prefix animal-match-pwa run build` | — | 8789 | 三消操作、关卡/目标、主题、离线 |
+| 动物消消乐 | `animal-match-pwa` | `npm --prefix animal-match-pwa run build` | — | 8789 | 三消操作、关卡/目标、主题、离线 |
 | 山河集章 | `travel-spots-pwa` | `npm --prefix travel-spots-pwa run build` | `npm --prefix travel-spots-pwa run verify:data` | 8791 | 地图与目录数据、打卡、省份进度、成就、备份 |
 | 太空奥德赛 | `space-odyssey-pwa` | `npm --prefix space-odyssey-pwa run build` | `npm --prefix space-odyssey-pwa run lint`（即 `tsc -b`） | 8791（与山河集章冲突） | 关卡流程、HUD/指令、评分/勋章、练习模式、存档兼容 |
 | 三体 · 纪元回响 | `three-body-pwa` | `npm --prefix three-body-pwa run build` | `npm --prefix three-body-pwa run verify:content` | 8793 | 章节/场景交互、档案图鉴、过场、成就与结局、存档 |
@@ -156,7 +156,7 @@ openspec list
 ### 缓存与 Service Worker 版本
 
 - 修改 `portal/index.html`、`portal/css/`、`portal/js/` 任一门户资源：递增 `portal/sw.js` 的 `CACHE_NAME`。
-- 修改 `portal-return` 运行时：5 个子应用中的副本必须保持 TS/JS 两份逻辑一致（`md5sum */src/lib/portal-return.ts */src/js/portal-return.js` 核对），并同步递增手写 SW 单文件应用（喵汪消消乐、山河集章、三体）的 `CACHE_NAME`。
+- 修改 `portal-return` 运行时：5 个子应用中的副本必须保持 TS/JS 两份逻辑一致（`md5sum */src/lib/portal-return.ts */src/js/portal-return.js` 核对），并同步递增手写 SW 单文件应用（动物消消乐、山河集章、三体）的 `CACHE_NAME`。
 - 使用 `vite-plugin-pwa` 的应用：由构建生成 Service Worker，禁止手改 `dist/` 中的生成文件；调整缓存策略后必须验证更新与离线。
 - 单文件构建应用：`dist/sw-precache.js` 由构建生成，禁止手改。
 

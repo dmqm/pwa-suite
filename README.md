@@ -10,7 +10,7 @@
 |------|------|
 | **应用中心（门户）** | https://dmqm.github.io/pwa-suite/ |
 | 岁时记 | https://dmqm.github.io/pwa-suite/life-log-pwa/ |
-| 喵汪消消乐 | https://dmqm.github.io/pwa-suite/animal-match-pwa/ |
+| 动物消消乐 | https://dmqm.github.io/pwa-suite/animal-match-pwa/ |
 | 山河集章 | https://dmqm.github.io/pwa-suite/travel-spots-pwa/ |
 | 太空奥德赛 | https://dmqm.github.io/pwa-suite/space-odyssey-pwa/ |
 | 三体 · 纪元回响 | https://dmqm.github.io/pwa-suite/three-body-pwa/ |
@@ -20,7 +20,7 @@
 | 应用 | 目录 | 说明 |
 |------|------|------|
 | 岁时记 | `life-log-pwa/` | 统一记录与收藏入口，承载日记、物品、影音、健康与打卡五个模块；直接读写原有本地数据库与 `localStorage` 存档 |
-| 喵汪消消乐 | `animal-match-pwa/` | 猫狗主题交换式三消（无尽关卡、主题切换、离线可玩） |
+| 动物消消乐 | `animal-match-pwa/` | 猫狗主题交换式三消（无尽关卡、主题切换、离线可玩） |
 | 山河集章 | `travel-spots-pwa/` | 全国 5A 景区收集打卡（省份进度、成就徽章、JSON 备份、离线可玩） |
 | 太空奥德赛 | `space-odyssey-pwa/` | 星舰／阿波罗 11 号／暴风雪号三关分阶段 3D 任务（three.js + TS，程序化场景，离线可玩） |
 | 三体 · 纪元回响 | `three-body-pwa/` | 《三体》三部曲主题叙事探索（8 章 50 个场景、六类交互与场景观察、120 条档案、8 段过场、24 个成就与 3 种结局，本地存档，离线可玩） |
@@ -51,7 +51,7 @@ pwa-suite/
 │       └── apps/           # 5 个应用的 96×96 SVG 图标
 ├── scripts/build-site.sh   # 统一构建脚本
 ├── life-log-pwa/           # 岁时记：统一外壳与五模块
-├── animal-match-pwa/       # 喵汪消消乐
+├── animal-match-pwa/       # 动物消消乐
 ├── travel-spots-pwa/       # 山河集章
 ├── space-odyssey-pwa/      # 太空奥德赛
 ├── three-body-pwa/         # 三体 · 纪元回响
@@ -74,7 +74,7 @@ python -m http.server 8000 --directory portal
 
 ```bash
 npm run dev:life     # 岁时记 → :5173
-npm run dev:animal   # 喵汪消消乐 → :5173
+npm run dev:animal   # 动物消消乐 → :5173
 npm run dev:spots    # 山河集章 → :5173
 npm run dev:space    # 太空奥德赛 → :5173
 npm run dev:three-body # 三体 · 纪元回响 → :5173
