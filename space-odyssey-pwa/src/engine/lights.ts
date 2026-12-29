@@ -47,6 +47,28 @@ export function attachLightRig(parent: THREE.Object3D, rig: LightRig): void {
 }
 
 /**
+ * 恢复与 createLightRig 默认值一致的中性太阳光与阴影范围。
+ * 返回菜单时调用，避免菜单背景继承上一关的太阳强度、颜色或阴影尺度。
+ */
+export function resetSunLight(rig: LightRig): void {
+  const sun = rig.sun;
+  sun.intensity = 2.1;
+  sun.color.set('#fff8ea');
+  sun.position.set(-260, 340, 180);
+  sun.target.position.set(0, 0, 0);
+  sun.target.updateMatrixWorld();
+  const camera = sun.shadow.camera;
+  camera.left = -260;
+  camera.right = 260;
+  camera.top = 320;
+  camera.bottom = -60;
+  camera.near = 0.5;
+  camera.far = 2400;
+  camera.updateProjectionMatrix();
+  sun.shadow.needsUpdate = true;
+}
+
+/**
  * 按关卡尺度重设阴影正交相机范围（世界单位）。
  * 星舰 / 暴风雪 1 单位 = 10 m，阿波罗 1 单位 = 5 m，共用一盏太阳光时
  * 必须按当前关卡的尺度重设视锥，否则阴影会糊成一片或落到画面外。

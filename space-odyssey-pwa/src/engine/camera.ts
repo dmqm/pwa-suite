@@ -3,13 +3,15 @@
  *
  * 所有机位都由「当前飞行器目标点」驱动，位置与注视点分别做阻尼插值，
  * 因此结构上不会丢失目标（不会只剩天空或地面）。
+ * 相对机位（follow / chase / cinematic / cockpit）阻尼「相对飞行器的偏移」，
+ * 世界机位（pad / tower）阻尼绝对位置；两类机位互切时从当前视点起步连续过渡。
  */
 
 import * as THREE from 'three';
 import type { CameraShot } from '../missions/types.ts';
 
-/** 电影机位的最长保持时间（秒）：超过后自动回到跟随视角（一次性运镜） */
-const CINEMATIC_HOLD = 7;
+/** 相对机位偏移与注视点偏移的阻尼速率（1/秒） */
+const RELATIVE_DAMP_RATE = 5;
 
 export interface SceneFraming {
   /** 侧后方跟拍（相对飞行器） */
@@ -55,15 +57,20 @@ export class CameraRig {
   private framing: SceneFraming;
   private shot: CameraShot = 'follow';
   private shotName: string | undefined;
-  /** 当前机位已持续的时间（秒）：电影机位是一次性运镜，超时自动回跟随 */
-  private shotAge = 0;
   private readonly lookTarget = new THREE.Vector3();
   private readonly desiredPosition = new THREE.Vector3();
   private readonly desiredLook = new THREE.Vector3();
-  /** 跟随类机位相对飞行器的偏移（阻尼后），保证高速段不落后 */
+  /** 相对机位：相机相对飞行器的目标偏移 / 阻尼后的偏移 */
+  private readonly targetOffset = new THREE.Vector3();
   private readonly smoothedOffset = new THREE.Vector3();
+  /** 相对机位：注视点相对飞行器的目标偏移 / 阻尼后的偏移 */
+  private readonly targetLookOffset = new THREE.Vector3();
+  private readonly smoothedLookOffset = new THREE.Vector3();
   private initialized = false;
-  private offsetValid = false;
+  /** 上一帧是否为相对机位（null 表示尚未更新）；用于世界机位 → 相对机位时播种当前视点 */
+  private lastRelative: boolean | null = null;
+  /** 舱内切回相对机位后的混合期：朝向仍在从 cockpitLook 阻尼回跟随，暂不触发目标可见性兜底 */
+  private cockpitBlend = false;
 
   constructor(camera: THREE.PerspectiveCamera, framing: SceneFraming) {
     this.camera = camera;
@@ -73,127 +80,175 @@ export class CameraRig {
   setFraming(framing: SceneFraming): void {
     this.framing = framing;
     this.initialized = false;
-    this.offsetValid = false;
+    this.lastRelative = null;
+    this.cockpitBlend = false;
   }
 
   setShot(shot: CameraShot, name?: string): void {
-    if (shot !== this.shot || name !== this.shotName) this.shotAge = 0;
+    const wasCockpit = this.shot === 'cockpit';
+    const nextRelative =
+      shot === 'follow' || shot === 'chase' || shot === 'cinematic' || shot === 'cockpit';
     this.shot = shot;
     this.shotName = name;
+    if (shot === 'cockpit') {
+      this.cockpitBlend = false;
+    } else if (wasCockpit && nextRelative && this.initialized) {
+      // 舱内切回跟随/追尾/电影机位：朝向需要连续插值回目标，期间豁免可见性兜底
+      this.cockpitBlend = true;
+    }
+  }
+
+  /** 相对机位（跟随/追尾/电影/舱内）：阻尼相对飞行器的偏移 */
+  private isRelativeShot(shot: CameraShot): boolean {
+    return shot === 'follow' || shot === 'chase' || shot === 'cinematic' || shot === 'cockpit';
   }
 
   get currentShot(): { shot: CameraShot; name?: string } {
     return { shot: this.shot, name: this.shotName };
   }
 
-  /** 换关/重开时立即对齐，避免长时间飞掠 */
+  /** 换关/重开时在遮罩下立即对齐起始机位，避免长时间飞掠 */
   reset(): void {
     this.initialized = false;
-    this.offsetValid = false;
+    this.lastRelative = null;
+    this.cockpitBlend = false;
   }
 
   update(focus: THREE.Object3D, dt: number): void {
     const f = this.framing;
+    const step = Math.max(dt, 0);
     const focusPos = focus.getWorldPosition(new THREE.Vector3());
     const lookHeightOffset = new THREE.Vector3(0, f.lookHeight, 0);
+    const relative = this.isRelativeShot(this.shot);
 
-    // 电影机位是一次性运镜：超时（CINEMATIC_HOLD 秒）自动回跟随，避免阶段结束后仍停在特写
-    this.shotAge += Math.max(dt, 0);
-    if (this.shot === 'cinematic' && this.shotAge > CINEMATIC_HOLD) {
-      this.shot = 'follow';
-      this.shotName = undefined;
-      this.shotAge = 0;
-    }
+    if (relative) {
+      switch (this.shot) {
+        case 'follow':
+          this.targetOffset.copy(f.follow);
+          this.targetLookOffset.copy(lookHeightOffset);
+          break;
+        case 'chase':
+          this.targetOffset.copy(f.chase);
+          this.targetLookOffset.copy(lookHeightOffset);
+          break;
+        case 'cinematic':
+          this.targetOffset.copy(
+            (this.shotName ? f.cinematics[this.shotName] : undefined) ?? f.cinematic
+          );
+          this.targetLookOffset.copy(lookHeightOffset);
+          break;
+        default:
+          // 舱内视角：同样走偏移阻尼，进入/离开连续过渡而不瞬移
+          this.targetOffset.copy(f.cockpit);
+          this.targetLookOffset.copy(f.cockpitLook);
+          break;
+      }
 
-    // 跟随类机位插值「相对飞行器的偏移量」而不是绝对位置：
-    // 高速段（星舰上升到 66 km 时每秒移动上百单位）绝对位置插值会把镜头甩在箭体后面，
-    // 导致飞行器漂到画面边缘。偏移量收敛后相机与飞行器刚性同步，目标永远在画面中心。
-    let offset: THREE.Vector3 | null = null;
-    switch (this.shot) {
-      case 'follow':
-        offset = f.follow;
-        break;
-      case 'chase':
-        offset = f.chase;
-        break;
-      case 'cinematic':
-        offset = (this.shotName ? f.cinematics[this.shotName] : undefined) ?? f.cinematic;
-        break;
-      case 'cockpit':
-        this.desiredPosition.copy(focusPos).add(f.cockpit);
-        this.desiredLook.copy(focusPos).add(f.cockpitLook);
-        this.camera.position.copy(this.desiredPosition);
-        this.lookTarget.copy(this.desiredLook);
-        this.camera.lookAt(this.lookTarget);
-        return;
-      case 'pad':
+      if (!this.initialized) {
+        this.smoothedOffset.copy(this.targetOffset);
+        this.smoothedLookOffset.copy(this.targetLookOffset);
+        this.initialized = true;
+      } else {
+        // 世界机位切回相对机位：从当前相机与注视点相对飞行器的偏移起步，再阻尼到目标偏移
+        if (this.lastRelative !== true) {
+          this.smoothedOffset.copy(this.camera.position).sub(focusPos);
+          this.smoothedLookOffset.copy(this.lookTarget).sub(focusPos);
+        }
+        const alpha = 1 - Math.exp(-RELATIVE_DAMP_RATE * step);
+        const beforeLength = this.smoothedOffset.length();
+        this.smoothedOffset.lerp(this.targetOffset, alpha);
+        this.smoothedLookOffset.lerp(this.targetLookOffset, alpha);
+        // 最小距离只防止从「已在最小距离之外」的位置继续贴近飞行器；
+        // 从舱内等更近处自然拉远时不做硬拉，避免一帧从 2.2 弹到 12。
+        if (
+          this.shot !== 'cockpit' &&
+          beforeLength >= f.minDistance &&
+          this.smoothedOffset.length() < f.minDistance &&
+          this.smoothedOffset.lengthSq() > 1e-12
+        ) {
+          this.smoothedOffset.setLength(f.minDistance);
+        }
+        // 离开舱内：朝向阻尼收敛到目标后恢复正常的目标可见性兜底
+        if (
+          this.cockpitBlend &&
+          this.smoothedLookOffset.distanceTo(this.targetLookOffset) < 0.5
+        ) {
+          this.cockpitBlend = false;
+        }
+      }
+
+      this.camera.position.copy(focusPos).add(this.smoothedOffset);
+      this.lookTarget.copy(focusPos).add(this.smoothedLookOffset);
+      this.lastRelative = true;
+    } else {
+      // 世界机位（塔架/发射台）：绝对位置与注视点阻尼
+      if (this.shot === 'pad') {
         this.desiredPosition.copy(f.pad);
         this.desiredLook.copy(focusPos).add(lookHeightOffset);
-        break;
-      case 'tower':
+      } else {
         // 世界坐标固定机位：机位不动，注视点取「飞行器 ↔ 塔架中心」的中点，
         // 这样箭体下降到捕获高度时，塔架桁架与筷子臂会同时入画。
         this.desiredPosition.copy(f.tower ? f.tower.position : f.pad);
-        this.desiredLook.copy(f.tower ? focusPos.clone().lerp(f.tower.look, 0.5) : focusPos.add(lookHeightOffset));
-        break;
-    }
-
-    if (offset) {
-      if (!this.initialized) {
-        this.smoothedOffset.copy(offset);
-        this.initialized = true;
-        this.offsetValid = true;
-      } else {
-        // 从世界机位切回跟随机位时，先从「当前视点相对飞行器的偏移」起步，
-        // 再阻尼到目标偏移：换机位平滑不跳切；跟随时偏移恒定，不落后于高速箭体。
-        if (!this.offsetValid) {
-          this.smoothedOffset.copy(this.camera.position).sub(focusPos);
-          this.offsetValid = true;
-        }
-        const alpha = 1 - Math.exp(-5 * Math.max(dt, 0));
-        this.smoothedOffset.lerp(offset, alpha);
+        this.desiredLook.copy(
+          f.tower ? focusPos.clone().lerp(f.tower.look, 0.5) : focusPos.clone().add(lookHeightOffset)
+        );
       }
-      this.desiredPosition.copy(focusPos).add(this.smoothedOffset);
-      this.desiredLook.copy(focusPos).add(lookHeightOffset);
-      this.camera.position.copy(this.desiredPosition);
-      this.lookTarget.copy(this.desiredLook);
-    } else if (!this.initialized) {
-      this.camera.position.copy(this.desiredPosition);
-      this.lookTarget.copy(this.desiredLook);
-      this.initialized = true;
-    } else {
-      // 世界机位（塔架/发射台）：绝对位置阻尼
-      const distance = this.camera.position.distanceTo(this.desiredPosition);
-      const posRate = THREE.MathUtils.clamp(2.6 + distance / 260, 2.6, 14);
-      const lookRate = 4.5;
-      const posAlpha = 1 - Math.exp(-posRate * Math.max(dt, 0));
-      const lookAlpha = 1 - Math.exp(-lookRate * Math.max(dt, 0));
-      this.camera.position.lerp(this.desiredPosition, posAlpha);
-      this.lookTarget.lerp(this.desiredLook, lookAlpha);
-    }
 
-    // 最小距离钳制，避免镜头钻进飞行器
-    const toFocus = this.camera.position.clone().sub(focusPos);
-    const length = toFocus.length();
-    if (length > 0 && length < f.minDistance) {
-      toFocus.setLength(f.minDistance);
-      this.camera.position.copy(focusPos).add(toFocus);
+      if (!this.initialized) {
+        this.camera.position.copy(this.desiredPosition);
+        this.lookTarget.copy(this.desiredLook);
+        this.initialized = true;
+      } else {
+        const distance = this.camera.position.distanceTo(this.desiredPosition);
+        const posRate = THREE.MathUtils.clamp(2.6 + distance / 260, 2.6, 14);
+        const lookRate = 4.5;
+        const posAlpha = 1 - Math.exp(-posRate * step);
+        const lookAlpha = 1 - Math.exp(-lookRate * step);
+        this.camera.position.lerp(this.desiredPosition, posAlpha);
+        this.lookTarget.lerp(this.desiredLook, lookAlpha);
+      }
+      // 世界机位同样保持最小距离，防止镜头穿入飞行器
+      const away = this.camera.position.clone().sub(focusPos);
+      const dist = away.length();
+      if (dist > 1e-3 && dist < f.minDistance) {
+        away.setLength(f.minDistance);
+        this.camera.position.copy(focusPos).add(away);
+      }
+      this.lastRelative = false;
     }
 
     this.camera.lookAt(this.lookTarget);
 
-    // 目标保持：机位切换/固定机位可能把飞行器投出画面，越界就收拢注视点，
-    // 仍越界则把相机拉回「飞行器 + 目标偏移」的理想位置（规格：目标不得移出画面）。
-    if (!this.focusVisible(focusPos)) {
-      this.lookTarget.copy(focusPos).add(lookHeightOffset);
+    // 冻结帧（dt=0）：未初始化时仍按上面分支对齐，初始化后不再执行可见性兜底、不改位置朝向
+    if (step <= 0) return;
+
+    // 舱内视角有意前视、进出舱内混合期间允许目标暂时移出画面；其余机位保证飞行器留在画面内
+    if (this.shot === 'cockpit' || this.cockpitBlend || this.focusVisible(focusPos)) return;
+
+    // 1) 先把注视点精确收向飞行器（不动相机位置）
+    this.lookTarget.copy(focusPos);
+    this.camera.lookAt(this.lookTarget);
+    if (this.focusVisible(focusPos)) return;
+
+    // 2) 仍不可见：相对机位同步回到本机位目标偏移；世界机位保持机位只看飞行器
+    if (relative) {
+      this.smoothedOffset.copy(this.targetOffset);
+      this.smoothedLookOffset.copy(this.targetLookOffset);
+      this.camera.position.copy(focusPos).add(this.smoothedOffset);
+      this.lookTarget.copy(focusPos).add(this.smoothedLookOffset);
       this.camera.lookAt(this.lookTarget);
-      if (!this.focusVisible(focusPos)) {
-        const fallback = offset ?? f.cinematic;
-        this.camera.position.copy(focusPos).add(fallback);
-        this.smoothedOffset.copy(fallback);
-        this.lookTarget.copy(focusPos).add(lookHeightOffset);
-        this.camera.lookAt(this.lookTarget);
+    } else {
+      const away = this.camera.position.clone().sub(focusPos);
+      if (away.length() < 1e-3) {
+        // 相机几乎与焦点重合：沿原视线反向推到最小距离，避免退化视线
+        const dir = this.camera.getWorldDirection(new THREE.Vector3());
+        if (dir.lengthSq() > 1e-12) away.copy(dir).multiplyScalar(-1);
+        else away.set(0, 1, 0);
+        away.setLength(Math.max(f.minDistance, 1e-3));
+        this.camera.position.copy(focusPos).add(away);
       }
+      this.lookTarget.copy(focusPos);
+      this.camera.lookAt(this.lookTarget);
     }
   }
 
