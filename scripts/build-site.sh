@@ -20,6 +20,7 @@ build_app() {
 
 build_app "life-log-pwa"
 build_app "animal-match-pwa"
+build_app "sudoku-pwa"
 build_app "travel-spots-pwa"
 build_app "space-odyssey-pwa"
 build_app "three-body-pwa"

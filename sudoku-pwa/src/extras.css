@@ -1,0 +1,240 @@
+/* 动态内容的补充样式：沿用 styles.css 的 token 与版式节奏 */
+
+html.modal-open {
+  overflow: hidden;
+}
+
+/* 不可落子时的轻抖提示（给定格 / 笔记模式下点已填格） */
+.cell.is-shaking {
+  animation: cellShake 0.32s ease;
+}
+
+/* 难度选择按钮保证 44px 触控高度 */
+#btn-difficulty {
+  min-height: 44px;
+}
+
+/* 失误指标在关闭即时判错时的弱化态 */
+.mistake-metric.is-muted {
+  opacity: 0.72;
+}
+
+/* 提示按钮上的本局提示次数角标：0 次中性，使用后转朱砂 */
+#btn-hint {
+  position: relative;
+}
+
+.tool-count {
+  position: absolute;
+  top: -5px;
+  right: -3px;
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--bg-deep);
+  font-family: var(--font-num);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.tool-count.has-hints {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* 提示卡展开时收紧上下间距与说明字号，保证 390×844 下数字键盘仍在首屏 */
+.has-hint .hint-card {
+  margin-top: 6px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.has-hint .hint-copy strong {
+  margin-bottom: 1px;
+  font-size: 13.5px;
+}
+
+.has-hint .hint-copy p {
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.has-hint .controls {
+  margin-top: 6px;
+  gap: 8px;
+}
+
+/* 最近七天轨迹：星期 + 圆形印记 */
+.week-day .week-label {
+  font-size: 10.5px;
+  line-height: 1.1;
+  color: inherit;
+  opacity: 0.76;
+}
+
+.week-day .week-dot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--bg-deep);
+  font-family: var(--font-num);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--ink-2);
+}
+
+.week-day.is-done .week-dot {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.week-day.is-today .week-label {
+  color: var(--accent-strong);
+  font-weight: 700;
+  opacity: 1;
+}
+
+/* 各难度最佳：名称 / 完成局数 / 最佳用时 */
+.best-row .best-name {
+  flex: 0 0 auto;
+}
+
+.best-row .best-meta {
+  flex: 1 1 auto;
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+  text-align: left;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.best-row .best-time {
+  flex: 0 0 auto;
+}
+
+/* 成就：印章字 + 名称说明 + 解锁状态 */
+.achievement-grid > .achievement-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 11px;
+  text-align: left;
+}
+
+.achievement-card .achievement-glyph {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--bg-deep);
+  font-family: var(--font-title);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink-2);
+}
+
+.achievement-card.is-unlocked .achievement-glyph {
+  border-color: transparent;
+  background: var(--accent);
+  color: #fff;
+}
+
+.achievement-card .achievement-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.achievement-card .achievement-state {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.achievement-card.is-unlocked .achievement-state {
+  color: var(--primary-strong);
+}
+
+/* 结算弹层里的新成就标签 */
+#win-achievements .win-achievements-title {
+  flex: 1 0 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--font-title);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}
+
+.win-achievement .ach-glyph {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* 长弹层（设置 / 统计 / 帮助）的底部操作条吸底，窄屏短屏也能直接关闭 */
+#dialog-settings .modal-card > .modal-actions:last-child,
+#dialog-stats .modal-card > .modal-actions:last-child,
+#dialog-help .modal-card > .modal-actions:last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin: 16px -24px -20px;
+  padding: 12px 24px 14px;
+  border-top: 1px solid var(--rule-soft);
+  border-radius: 0 0 12px 12px;
+  background: var(--surface);
+  box-shadow: 0 -12px 18px -18px rgba(9, 28, 27, 0.45);
+}
+
+/* 设置里的备份状态 */
+.settings-status.is-success {
+  color: var(--primary-strong);
+}
+
+.settings-status.is-error {
+  color: var(--danger);
+}
+
+@media (max-width: 560px) {
+  .achievement-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell.is-shaking {
+    animation: none !important;
+  }
+}

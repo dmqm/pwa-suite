@@ -7,11 +7,13 @@
     "build": "bash scripts/build-site.sh",
     "build:life": "npm run build --prefix life-log-pwa",
     "build:animal": "npm run build --prefix animal-match-pwa",
+    "build:sudoku": "npm run build --prefix sudoku-pwa",
     "build:spots": "npm run build --prefix travel-spots-pwa",
     "build:space": "npm run build --prefix space-odyssey-pwa",
     "build:three-body": "npm run build --prefix three-body-pwa",
     "dev:life": "npm run dev --prefix life-log-pwa",
     "dev:animal": "npm run dev --prefix animal-match-pwa",
+    "dev:sudoku": "npm run dev --prefix sudoku-pwa",
     "dev:spots": "npm run dev --prefix travel-spots-pwa",
     "dev:space": "npm run dev --prefix space-odyssey-pwa",
     "dev:three-body": "npm run dev --prefix three-body-pwa"

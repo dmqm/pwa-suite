@@ -1,0 +1,27 @@
+{
+  "id": "jiuzhang-sudoku-local",
+  "name": "九章数独",
+  "short_name": "九章数独",
+  "description": "四档难度、每日一题、笔记与提示、本地存档、离线可玩的数独 PWA。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#E9EFEA",
+  "theme_color": "#164B52",
+  "orientation": "any",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

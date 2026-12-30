@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>九章数独 · 每日逻辑推演</title>
+  <meta name="description" content="九章数独：一本沉静的书卷气数独推演本，支持每日一题、四档难度、候选笔记、提示解析、统计成就与本地备份，离线可用。">
+  <meta name="theme-color" id="theme-color" content="#E9EFEA">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="九章数独">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <script>
+    (function () {
+      try {
+        var theme = null;
+        try {
+          var raw = localStorage.getItem('jiuzhang-sudoku.settings.v1');
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && (parsed.theme === 'light' || parsed.theme === 'dark')) {
+              theme = parsed.theme;
+            } else if (parsed && parsed.settings && (parsed.settings.theme === 'light' || parsed.settings.theme === 'dark')) {
+              theme = parsed.settings.theme;
+            }
+          }
+        } catch (err) {}
+        if (!theme) {
+          theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+        var meta = document.getElementById('theme-color');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#0F1D1E' : '#E9EFEA');
+      } catch (err) {}
+    })();
+  </script>
+</head>
+<body>
+  <div class="app-shell" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="36" height="36" focusable="false">
+            <rect x="3" y="3" width="42" height="42" rx="10" fill="var(--brand-mark-bg)"/>
+            <g fill="none" stroke="var(--brand-mark-fg)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="12" y="12" width="24" height="24" rx="3.5"/>
+              <path d="M20 12v24M28 12v24M12 20h24M12 28h24"/>
+            </g>
+            <rect x="21.4" y="21.4" width="5.2" height="5.2" rx="1.4" fill="var(--brand-mark-accent)"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <h1>九章数独</h1>
+          <p class="brand-sub">静心推演九宫格</p>
+        </div>
+      </div>
+      <nav class="top-actions" aria-label="应用功能">
+        <button type="button" id="btn-new">新局</button>
+        <button type="button" id="btn-daily">每日<span id="daily-dot" class="dot" hidden></span></button>
+        <button type="button" id="btn-stats">统计</button>
+        <button type="button" id="btn-settings">设置</button>
+      </nav>
+    </header>
+
+    <div class="workspace">
+      <main class="play-column">
+        <section class="game-bar" aria-label="对局信息">
+          <button type="button" class="level-chip" id="btn-difficulty" aria-haspopup="dialog">
+            <span class="level-swatch" aria-hidden="true"></span>
+            <span id="difficulty-label">入门</span>
+            <svg class="chevron" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
+              <path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <span class="mode-chip" id="mode-label" hidden>每日一题</span>
+          <div class="metric timer-metric">
+            <span class="metric-label">用时</span>
+            <strong id="timer">00:00</strong>
+            <button type="button" id="btn-pause" class="icon-btn pause-btn" aria-label="暂停" aria-pressed="false">
+              <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false">
+                <path d="M7 4.5v11M13 4.5v11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+          <div class="metric mistake-metric" id="mistake-metric">
+            <span class="metric-label">失误</span>
+            <strong id="mistakes">0</strong>
+          </div>
+        </section>
+
+        <section class="board-area" aria-label="数独棋盘">
+          <div class="board-frame" id="board-frame">
+            <div class="board" id="board" role="grid" aria-label="数独棋盘"></div>
+            <div class="board-veil" id="pause-layer" hidden>
+              <div class="veil-card">
+                <span class="veil-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22" focusable="false">
+                    <path d="M8.5 5.5v13M15.5 5.5v13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                  </svg>
+                </span>
+                <h2>已暂停</h2>
+                <p>计时已停止，继续后接着推演</p>
+                <button type="button" id="btn-resume" class="btn btn-primary">继续推演</button>
+              </div>
+            </div>
+          </div>
+          <div class="hint-card" id="hint-card" hidden>
+            <span class="hint-badge" id="hint-technique">提示</span>
+            <div class="hint-copy">
+              <strong id="hint-title"></strong>
+              <p id="hint-text"></p>
+            </div>
+            <button type="button" id="hint-close" class="icon-btn" aria-label="关闭提示">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+        </section>
+
+        <section class="controls" aria-label="操作区">
+          <div class="tool-row">
+            <button type="button" id="btn-undo" class="tool-btn">
+              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+                <path d="M7.4 4.4L3.4 8.1l4 3.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M3.8 8.1h6.6a5.2 5.2 0 0 1 5.2 5.2v1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              <span>撤销</span>
+            </button>
+            <button type="button" id="btn-redo" class="tool-btn">
+              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+                <path d="M12.6 4.4l4 3.7-4 3.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M16.2 8.1H9.6a5.2 5.2 0 0 0-5.2 5.2v1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              <span>重做</span>
+            </button>
+            <button type="button" id="btn-erase" class="tool-btn">
+              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+                <path d="M4.5 10.4l5.9-5.9a1.6 1.6 0 0 1 2.26 0l2.74 2.74a1.6 1.6 0 0 1 0 2.26l-4.9 4.9H7.2l-2.7-2.7a1.3 1.3 0 0 1 0-1.3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M8.6 14.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              <span>擦除</span>
+            </button>
+            <button type="button" id="btn-hint" class="tool-btn">
+              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+                <path d="M10 3.2a4.8 4.8 0 0 0-2.9 8.6c.4.3.7.8.7 1.3v.5h4.4v-.5c0-.5.3-1 .7-1.3A4.8 4.8 0 0 0 10 3.2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M8.5 16.6h3M8.8 13.6h2.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              </svg>
+              <span>提示</span>
+              <span class="tool-count" id="hint-count" aria-hidden="true">0</span>
+            </button>
+          </div>
+          <div class="numpad" id="numpad" role="group" aria-label="数字键盘">
+            <button type="button" class="num-key" data-digit="1" aria-label="填入 1"><span class="num-value">1</span><span class="num-count" data-count="1">9</span></button>
+            <button type="button" class="num-key" data-digit="2" aria-label="填入 2"><span class="num-value">2</span><span class="num-count" data-count="2">9</span></button>
+            <button type="button" class="num-key" data-digit="3" aria-label="填入 3"><span class="num-value">3</span><span class="num-count" data-count="3">9</span></button>
+            <button type="button" class="num-key" data-digit="4" aria-label="填入 4"><span class="num-value">4</span><span class="num-count" data-count="4">9</span></button>
+            <button type="button" class="num-key" data-digit="5" aria-label="填入 5"><span class="num-value">5</span><span class="num-count" data-count="5">9</span></button>
+            <button type="button" class="num-key" data-digit="6" aria-label="填入 6"><span class="num-value">6</span><span class="num-count" data-count="6">9</span></button>
+            <button type="button" class="num-key" data-digit="7" aria-label="填入 7"><span class="num-value">7</span><span class="num-count" data-count="7">9</span></button>
+            <button type="button" class="num-key" data-digit="8" aria-label="填入 8"><span class="num-value">8</span><span class="num-count" data-count="8">9</span></button>
+            <button type="button" class="num-key" data-digit="9" aria-label="填入 9"><span class="num-value">9</span><span class="num-count" data-count="9">9</span></button>
+            <button type="button" id="btn-notes" class="num-key num-key-notes" aria-pressed="false">
+              <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
+                <path d="M4 16l.9-3.6L13.2 4.1a1.6 1.6 0 0 1 2.3 0l.4.4a1.6 1.6 0 0 1 0 2.3L7.6 15.1 4 16z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M11.6 5.7l2.7 2.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              </svg>
+              <span class="num-note-label">笔记</span>
+            </button>
+          </div>
+        </section>
+        <p class="play-tip" id="play-tip">选中空格后点数字，或直接用键盘 1–9 填写；N 可切换笔记模式。</p>
+      </main>
+
+      <aside class="side-panel" aria-label="辅助信息">
+        <section class="panel-card panel-current">
+          <h2>本局推演</h2>
+          <dl class="side-stats">
+            <div><dt>当前难度</dt><dd id="side-difficulty">入门</dd></div>
+            <div><dt>本难度最佳</dt><dd id="side-best">—</dd></div>
+            <div><dt>每日连胜</dt><dd id="side-daily-streak">0 天</dd></div>
+          </dl>
+          <button type="button" id="btn-side-new" class="btn btn-primary btn-block">开始新局</button>
+        </section>
+        <section class="panel-card">
+          <h2>今日一题</h2>
+          <p class="side-date" id="daily-date">—</p>
+          <p class="side-status" id="daily-status">今日尚未完成</p>
+          <button type="button" id="btn-side-daily" class="btn btn-soft btn-block">去挑战</button>
+        </section>
+        <section class="panel-card">
+          <h2>推演记录</h2>
+          <div class="side-records">
+            <div class="record-item"><span class="record-label">完成</span><strong id="side-won">0 局</strong></div>
+            <div class="record-item"><span class="record-label">完成率</span><strong id="side-winrate">—</strong></div>
+            <div class="record-item"><span class="record-label">最长每日连胜</span><strong id="side-best-streak">0 天</strong></div>
+          </div>
+          <button type="button" id="btn-side-stats" class="btn btn-ghost btn-block">查看统计与成就</button>
+        </section>
+        <section class="panel-card keys-card">
+          <h2>键盘</h2>
+          <div class="key-list">
+            <div class="key-row"><span class="key-caps"><kbd>1</kbd>–<kbd>9</kbd></span><span class="key-desc">填入数字</span></div>
+            <div class="key-row"><span class="key-caps"><kbd>N</kbd></span><span class="key-desc">切换笔记模式</span></div>
+            <div class="key-row"><span class="key-caps"><kbd>Z</kbd></span><span class="key-desc">撤销</span></div>
+            <div class="key-row"><span class="key-caps"><kbd>Shift</kbd>+<kbd>Z</kbd></span><span class="key-desc">重做</span></div>
+            <div class="key-row"><span class="key-caps"><kbd>H</kbd></span><span class="key-desc">提示</span></div>
+            <div class="key-row"><span class="key-caps"><kbd>Space</kbd></span><span class="key-desc">暂停 / 继续</span></div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <dialog class="modal" id="dialog-new" aria-labelledby="dialog-new-title">
+      <div class="modal-card">
+        <header class="modal-head">
+          <div>
+            <p class="modal-kicker">新局</p>
+            <h2 id="dialog-new-title">开始新局</h2>
+          </div>
+          <button type="button" id="btn-new-close" class="icon-btn" aria-label="关闭">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+              <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </header>
+        <p class="modal-lead">选定推演难度，开局后计时即启。每一题都经过程序校验，保证唯一解。</p>
+        <div class="difficulty-list" id="new-difficulty-list" role="group" aria-label="选择难度">
+          <button type="button" class="difficulty-option" data-difficulty="easy" aria-pressed="false">
+            <span class="diff-name">入门</span>
+            <span class="diff-desc">唯一候选与基础排除即可推进，适合热身</span>
+            <span class="diff-best" data-best="easy">最佳 —</span>
+          </button>
+          <button type="button" class="difficulty-option" data-difficulty="medium" aria-pressed="false">
+            <span class="diff-name">进阶</span>
+            <span class="diff-desc">需要区块与数对观察，稳步推演</span>
+            <span class="diff-best" data-best="medium">最佳 —</span>
+          </button>
+          <button type="button" class="difficulty-option" data-difficulty="hard" aria-pressed="false">
+            <span class="diff-name">挑战</span>
+            <span class="diff-desc">多重候选与隐藏数对，考验耐心</span>
+            <span class="diff-best" data-best="hard">最佳 —</span>
+          </button>
+          <button type="button" class="difficulty-option" data-difficulty="expert" aria-pressed="false">
+            <span class="diff-name">大师</span>
+            <span class="diff-desc">深度链式推理，留给沉得住气的人</span>
+            <span class="diff-best" data-best="expert">最佳 —</span>
+          </button>
+        </div>
+        <p class="modal-warning" id="new-warning" hidden>当前未完成的棋局会被替换，已完成成绩会保留。</p>
+        <footer class="modal-actions">
+          <button type="button" id="btn-new-cancel" class="btn btn-ghost">取消</button>
+          <button type="button" id="btn-new-start" class="btn btn-primary">开始推演</button>
+        </footer>
+      </div>
+    </dialog>
+
+    <dialog class="modal" id="dialog-daily" aria-labelledby="dialog-daily-title">
+      <div class="modal-card">
+        <header class="modal-head">
+          <div>
+            <p class="modal-kicker">每日</p>
+            <h2 id="dialog-daily-title">今日一题</h2>
+          </div>
+          <button type="button" id="btn-daily-close" class="icon-btn" aria-label="关闭">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+              <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </header>
+        <p class="daily-dialog-date" id="daily-dialog-date">—</p>
+        <p class="modal-lead">每日一题固定为进阶难度，每天零点更新；重玩可以刷新用时，但不会覆盖已有最佳成绩。</p>
+        <p class="daily-dialog-status" id="daily-dialog-status">今日尚未完成</p>
+        <div class="week-track" id="daily-week" aria-label="最近七天完成情况"></div>
+        <footer class="modal-actions">
+          <button type="button" id="btn-daily-cancel" class="btn btn-ghost">取消</button>
+          <button type="button" id="btn-daily-start" class="btn btn-primary">开始今日挑战</button>
+        </footer>
+      </div>
+    </dialog>
+
+    <dialog class="modal modal-wide" id="dialog-stats" aria-labelledby="dialog-stats-title">
+      <div class="modal-card">
+        <header class="modal-head">
+          <div>
+            <p class="modal-kicker">推演档案</p>
+            <h2 id="dialog-stats-title">统计与成就</h2>
+          </div>
+          <button type="button" id="btn-stats-close" class="icon-btn" aria-label="关闭">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+              <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </header>
+        <div class="stats-summary">
+          <div class="stat-tile"><span class="stat-label">完成局数</span><strong id="stats-won">0</strong></div>
+          <div class="stat-tile"><span class="stat-label">开局局数</span><strong id="stats-played">0</strong></div>
+          <div class="stat-tile"><span class="stat-label">完成率</span><strong id="stats-winrate">—</strong></div>
+          <div class="stat-tile"><span class="stat-label">累计用时</span><strong id="stats-total-time">00:00</strong></div>
+        </div>
+        <section class="stats-section">
+          <h3>各难度最佳</h3>
+          <ul class="stats-best-list" id="stats-best-list"></ul>
+        </section>
+        <section class="stats-section">
+          <h3>每日一题</h3>
+          <p class="daily-summary" id="stats-daily-summary"></p>
+          <div class="week-track" id="stats-daily-week" aria-label="最近七天每日一题"></div>
+        </section>
+        <section class="stats-section">
+          <h3>成就</h3>
+          <div class="achievement-grid" id="achievements-list"></div>
+        </section>
+        <footer class="modal-actions">
+          <button type="button" id="btn-stats-done" class="btn btn-primary">关闭</button>
+        </footer>
+      </div>
+    </dialog>
+
+    <dialog class="modal modal-wide" id="dialog-settings" aria-labelledby="dialog-settings-title">
+      <div class="modal-card">
+        <header class="modal-head">
+          <div>
+            <p class="modal-kicker">偏好</p>
+            <h2 id="dialog-settings-title">设置</h2>
+          </div>
+          <button type="button" id="btn-settings-close" class="icon-btn" aria-label="关闭">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+              <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </header>
+
+        <section class="settings-section">
+          <h3>外观</h3>
+          <div class="segmented" role="radiogroup" aria-label="主题外观">
+            <label class="segmented-option">
+              <input type="radio" name="theme" value="system" checked>
+              <span>跟随系统</span>
+            </label>
+            <label class="segmented-option">
+              <input type="radio" name="theme" value="light">
+              <span>晨笺</span>
+            </label>
+            <label class="segmented-option">
+              <input type="radio" name="theme" value="dark">
+              <span>夜读</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3>推演开关</h3>
+          <div class="switch-list">
+            <label class="switch-row">
+              <span class="switch-copy">
+                <strong>即时判错</strong>
+                <small>填入与正解不符的数字时立即标红，并计入失误</small>
+              </span>
+              <input type="checkbox" id="setting-auto-check" class="switch-input">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+            <label class="switch-row">
+              <span class="switch-copy">
+                <strong>自动清理笔记</strong>
+                <small>填入数字后，自动移除同行、同列、同宫中的对应候选</small>
+              </span>
+              <input type="checkbox" id="setting-auto-clean" class="switch-input">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+            <label class="switch-row">
+              <span class="switch-copy">
+                <strong>音效</strong>
+                <small>落子、完成与出错时播放轻提示音</small>
+              </span>
+              <input type="checkbox" id="setting-sound" class="switch-input">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+            <label class="switch-row">
+              <span class="switch-copy">
+                <strong>震动反馈</strong>
+                <small>在支持的设备上，以轻微震动回应落子与失误</small>
+              </span>
+              <input type="checkbox" id="setting-haptics" class="switch-input">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3>数据</h3>
+          <div class="settings-actions">
+            <button type="button" id="btn-export-backup" class="btn btn-soft">导出备份</button>
+            <button type="button" id="btn-import-backup" class="btn btn-soft">导入备份</button>
+            <input type="file" id="input-import-backup" accept="application/json,.json" hidden>
+          </div>
+          <p id="backup-status" class="settings-status" role="status"></p>
+          <button type="button" id="btn-reset-data" class="btn btn-danger-ghost">清空所有数据</button>
+        </section>
+
+        <section class="settings-section settings-help">
+          <button type="button" id="btn-open-help" class="btn btn-ghost btn-block">玩法与快捷键</button>
+        </section>
+
+        <footer class="modal-actions">
+          <button type="button" id="btn-settings-done" class="btn btn-primary">完成</button>
+        </footer>
+      </div>
+    </dialog>
+
+    <dialog class="modal modal-wide" id="dialog-help" aria-labelledby="dialog-help-title">
+      <div class="modal-card">
+        <header class="modal-head">
+          <div>
+            <p class="modal-kicker">指引</p>
+            <h2 id="dialog-help-title">玩法与快捷键</h2>
+          </div>
+          <button type="button" id="btn-help-close" class="icon-btn" aria-label="关闭">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+              <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </header>
+        <section class="help-section">
+          <h3>规则</h3>
+          <ol class="help-rules">
+            <li>在 9×9 棋盘中填入 1–9，使每行、每列、每个 3×3 宫内的数字都不重复。</li>
+            <li>墨色数字是题目给定，不可修改；青黛色数字由你填入，可以随时改写或擦除。</li>
+            <li>每题都有唯一解，无需猜测；借助候选笔记逐步排除，比硬试更稳。</li>
+            <li>开启「即时判错」时，填错会立刻标红并计入失误；关闭后只在完成时校验。</li>
+          </ol>
+        </section>
+        <section class="help-section">
+          <h3>提示与笔记</h3>
+          <p class="help-text">「提示」若发现已填错的格子，会先把这一格修正为正确数字；否则优先用唯一候选、唯一位置等技巧找出下一步，说明推理依据并填入正确数字，实在无法直接推出时则直接揭示一格。提示会计入本局提示次数。开启笔记模式后，点数字会在格内 3×3 候选区写入或移除该数字；填入正式数字时，同行、同列、同宫的对应候选会自动清理（可在设置中关闭）。</p>
+        </section>
+        <section class="help-section">
+          <h3>快捷键</h3>
+          <div class="shortcut-list">
+            <div class="shortcut-row"><span class="key-caps"><kbd>1</kbd>–<kbd>9</kbd></span><span>在选中格填入数字</span></div>
+            <div class="shortcut-row"><span class="key-caps"><kbd>N</kbd></span><span>切换笔记模式</span></div>
+            <div class="shortcut-row"><span class="key-caps"><kbd>Z</kbd></span><span>撤销上一步</span></div>
+            <div class="shortcut-row"><span class="key-caps"><kbd>Shift</kbd>+<kbd>Z</kbd></span><span>重做</span></div>
+            <div class="shortcut-row"><span class="key-caps"><kbd>H</kbd></span><span>请求提示</span></div>
+            <div class="shortcut-row"><span class="key-caps"><kbd>Space</kbd></span><span>暂停 / 继续计时</span></div>
+          </div>
+        </section>
+        <footer class="modal-actions">
+          <button type="button" id="btn-help-done" class="btn btn-primary">知道了</button>
+        </footer>
+      </div>
+    </dialog>
+
+    <dialog class="modal win-modal" id="dialog-win" aria-labelledby="win-title">
+      <div class="modal-card win-card">
+        <div class="seal-stamp" aria-hidden="true">解</div>
+        <h2 id="win-title">推演完成</h2>
+        <p class="win-kicker" id="win-kicker"></p>
+        <dl class="win-stats">
+          <div><dt>用时</dt><dd id="win-time">—</dd></div>
+          <div><dt>失误</dt><dd id="win-mistakes">0</dd></div>
+          <div><dt>提示</dt><dd id="win-hints">0</dd></div>
+          <div><dt>难度</dt><dd id="win-difficulty">—</dd></div>
+        </dl>
+        <p class="win-record" id="win-record" hidden>新纪录</p>
+        <div class="win-achievements" id="win-achievements"></div>
+        <p class="win-daily-note" id="win-daily-note" hidden></p>
+        <div class="win-actions">
+          <button type="button" id="btn-win-again" class="btn btn-primary">再来一局</button>
+          <button type="button" id="btn-win-review" class="btn btn-soft">留在棋盘</button>
+          <button type="button" id="btn-win-stats" class="btn btn-ghost">查看统计</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="modal confirm-modal" id="dialog-confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+      <div class="modal-card confirm-card">
+        <h2 id="confirm-title"></h2>
+        <p id="confirm-text"></p>
+        <footer class="modal-actions">
+          <button type="button" id="btn-confirm-cancel" class="btn btn-ghost">取消</button>
+          <button type="button" id="btn-confirm-ok" class="btn btn-primary">确认</button>
+        </footer>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
