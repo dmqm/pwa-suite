@@ -1,0 +1,16 @@
+{
+  "name": "stellar-2048-pwa",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 8797 --host",
+    "test": "node --test tests/core.test.mjs tests/data.test.mjs"
+  },
+  "devDependencies": {
+    "vite": "^5.2.11",
+    "vite-plugin-singlefile": "^2.3.3"
+  }
+}

@@ -4,7 +4,7 @@
 
 ## 1. 仓库前提
 
-- 本仓库是「1 个静态门户 + 6 个独立 Vite 子应用」的假 monorepo：没有 npm workspaces、没有根级依赖、没有跨应用测试套件（仅 `sudoku-pwa` 自带 `npm test`）。
+- 本仓库是「1 个静态门户 + 7 个独立 Vite 子应用」的假 monorepo：没有 npm workspaces、没有根级依赖、没有跨应用测试套件（仅 `sudoku-pwa` 与 `stellar-2048-pwa` 各自自带 `npm test`）。
 - 每个子应用独立维护 `package.json`、`package-lock.json` 与 `node_modules`。安装依赖使用 `npm ci`（在子应用目录内执行，或 `npm --prefix <app> ci`），不要在根目录执行 `npm install`。
 - `dist/`、`_site/`、`node_modules/` 都是构建或安装产物，不提交、不手改，尤其不要手改 `dist/` 中自动生成的 Service Worker 预缓存文件。
 - 所有源文件与文档使用 UTF-8 无 BOM；中文文档用中文书写，OpenSpec 的结构标题保留 `Requirement` / `Scenario` 等英文关键字。
@@ -73,15 +73,15 @@ npm run dev:<alias>   # 所有 dev 默认使用 5173，同一时刻只启动一�
 
 ### 第 4 步：验证
 
-本仓库没有跨应用统一自动化测试；`sudoku-pwa` 自带纯逻辑/数据测试 `npm --prefix sudoku-pwa test`，其余子应用没有自动化测试。验证由「构建 + 静态检查 + 可用专项脚本/测试 + 浏览器手工冒烟」组成。至少执行：
+本仓库没有跨应用统一自动化测试；`sudoku-pwa` 与 `stellar-2048-pwa` 各自带纯逻辑/数据测试 `npm --prefix <app> test`，其余子应用没有自动化测试。验证由「构建 + 静态检查 + 可用专项脚本/测试 + 浏览器手工冒烟」组成。至少执行：
 
 1. 目标应用构建（TS 应用会自动执行 `tsc -b`）；
-2. 目标应用可用的 lint / 数据或内容校验脚本 / 测试（如 `sudoku-pwa` 的 `npm test`）；
+2. 目标应用可用的 lint / 数据或内容校验脚本 / 测试（如 `sudoku-pwa`、`stellar-2048-pwa` 的 `npm test`）；
 3. 用 390×844 移动视口与 1440×1200 桌面视口各走一遍核心流程，确认控制台无未捕获错误；
 4. 逐条对照 OpenSpec 验收场景；
 5. 涉及缓存、离线、存储或备份时，执行下方专项验证。
 
-不要声称跑过不存在的测试；除 `sudoku-pwa` 的 `npm test` 外，其余子应用没有 `test` 脚本，按 `AGENTS.md` 的现状说明处理。
+不要声称跑过不存在的测试；除 `sudoku-pwa` 与 `stellar-2048-pwa` 的 `npm test` 外，其余子应用没有 `test` 脚本，按 `AGENTS.md` 的现状说明处理。
 
 ### 第 5 步：同步文档与规格
 
@@ -118,6 +118,7 @@ openspec list
 | 岁时记 | `life-log-pwa` | `npm --prefix life-log-pwa run build` | `npm --prefix life-log-pwa run lint` | 4173 | 今天页（含移动品牌条与跨午夜刷新）、日常（日记/健康/打卡）、收藏（物品/影音）、五个模块统一页头/标签/弹层与明暗主题隔离、打卡旧深色存档主题对齐、我的/备份中心分段与顶部提示（完整备份导出/导入含本地加密与旧版按模块备份兼容）、旧数据兼容与旧版备份导入、路由非法 hash 回退、离线 |
 | 动物消消乐 | `animal-match-pwa` | `npm --prefix animal-match-pwa run build` | — | 8789 | 三消操作、关卡/目标、主题、离线 |
 | 九章数独 | `sudoku-pwa` | `npm --prefix sudoku-pwa run build` | `npm --prefix sudoku-pwa test` | 8795 | 四档经典/每日一题、笔记/撤销/提示/暂停、结算、统计与成就、明暗主题、存档/备份、离线与返回门户 |
+| 星合 2048 | `stellar-2048-pwa` | `npm --prefix stellar-2048-pwa run build` | `npm --prefix stellar-2048-pwa test` | 8797 | 4×4 合成规则、经典/每日星图、键盘/滑动/方向按钮、撤销/新局、胜利/结束弹层、动效音效、统计图鉴与 12 成就、明暗主题、存档/备份、离线与返回门户 |
 | 山河集章 | `travel-spots-pwa` | `npm --prefix travel-spots-pwa run build` | `npm --prefix travel-spots-pwa run verify:data` | 8791 | 地图与目录数据、打卡、省份进度、成就、备份 |
 | 太空奥德赛 | `space-odyssey-pwa` | `npm --prefix space-odyssey-pwa run build` | `npm --prefix space-odyssey-pwa run lint`（即 `tsc -b`） | 8791（与山河集章冲突） | 关卡流程、HUD/指令、评分/勋章、练习模式、存档兼容 |
 | 三体 · 纪元回响 | `three-body-pwa` | `npm --prefix three-body-pwa run build` | `npm --prefix three-body-pwa run verify:content` | 8793 | 章节/场景交互、档案图鉴、过场、成就与结局、存档 |
@@ -128,10 +129,11 @@ openspec list
 - 未显式配置端口的应用使用 Vite 默认预览端口 4173。
 - 8791 被山河集章与太空奥德赛共用；启动前先确认端口空闲。
 - 8795 为九章数独的预览端口（`strictPort`）。
+- 8797 为星合 2048 的预览端口（`strictPort`）。
 
 ### 专项验证
 
-- **门户 / 完整站点**：优先用 Git Bash 执行 `npm run build`（CI 使用 Node 20 + Ubuntu 执行 `scripts/build-site.sh`），再用 `npx serve _site` 或静态服务器打开 `_site/`，从门户卡片进入受影响子应用（含九章数独），确认路径与相对资源正常。Windows 下不要假设 `C:\WINDOWS\system32\bash.exe`（WSL）能直接跑通 Node/npm。
+- **门户 / 完整站点**：优先用 Git Bash 执行 `npm run build`（CI 使用 Node 20 + Ubuntu 执行 `scripts/build-site.sh`），再用 `npx serve _site` 或静态服务器打开 `_site/`，从门户卡片进入受影响子应用（含九章数独、星合 2048），确认路径与相对资源正常。Windows 下不要假设 `C:\WINDOWS\system32\bash.exe`（WSL）能直接跑通 Node/npm。
 - **离线与更新**：必须使用生产构建（`build` 后 `preview`，不要用 `dev`）。首次在线加载至 Service Worker 就绪，切离线后刷新并完成核心操作；若改了缓存版本或更新逻辑，再验证旧缓存清理与新版本更新流程。
 - **数据与备份**：验证刷新/重开后的持久化、导出→清空/重置→导入的往返一致性、旧备份兼容、损坏 JSON 的降级（不崩溃且不覆盖现有数据）。
 - **门户集成**：门户 Service Worker 放行所有子应用路径；子应用自身 Service Worker 不被门户缓存覆盖；应用清单、图标与 `portal/sw.js` 的 `PRECACHE` 保持一致。
@@ -158,7 +160,7 @@ openspec list
 ### 缓存与 Service Worker 版本
 
 - 修改 `portal/index.html`、`portal/css/`、`portal/js/` 任一门户资源：递增 `portal/sw.js` 的 `CACHE_NAME`。
-- 修改 `portal-return` 运行时：6 个子应用中的副本必须保持 TS/JS 两份逻辑一致（`md5sum */src/lib/portal-return.ts */src/js/portal-return.js` 核对），并同步递增手写 SW 单文件应用（动物消消乐、九章数独、山河集章、三体）的 `CACHE_NAME`。
+- 修改 `portal-return` 运行时：7 个子应用中的副本必须保持 TS/JS 两份逻辑一致（`md5sum */src/lib/portal-return.ts */src/js/portal-return.js` 核对），并同步递增手写 SW 单文件应用（动物消消乐、九章数独、星合 2048、山河集章、三体）的 `CACHE_NAME`。
 - 使用 `vite-plugin-pwa` 的应用：由构建生成 Service Worker，禁止手改 `dist/` 中的生成文件；调整缓存策略后必须验证更新与离线。
 - 单文件构建应用：`dist/sw-precache.js` 由构建生成，禁止手改。
 

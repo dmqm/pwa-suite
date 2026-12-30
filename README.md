@@ -12,6 +12,7 @@
 | 岁时记 | https://dmqm.github.io/pwa-suite/life-log-pwa/ |
 | 动物消消乐 | https://dmqm.github.io/pwa-suite/animal-match-pwa/ |
 | 九章数独 | https://dmqm.github.io/pwa-suite/sudoku-pwa/ |
+| 星合 2048 | https://dmqm.github.io/pwa-suite/stellar-2048-pwa/ |
 | 山河集章 | https://dmqm.github.io/pwa-suite/travel-spots-pwa/ |
 | 太空奥德赛 | https://dmqm.github.io/pwa-suite/space-odyssey-pwa/ |
 | 三体 · 纪元回响 | https://dmqm.github.io/pwa-suite/three-body-pwa/ |
@@ -23,6 +24,7 @@
 | 岁时记 | `life-log-pwa/` | 统一记录与收藏入口，承载日记、物品、影音、健康与打卡五个模块；直接读写原有本地数据库与 `localStorage` 存档 |
 | 动物消消乐 | `animal-match-pwa/` | 猫、狗、鸟三套主题交换式三消（无尽关卡、主题切换、离线可玩） |
 | 九章数独 | `sudoku-pwa/` | 四档难度、每日一题、笔记与提示、本地存档、离线可玩的数独 PWA |
+| 星合 2048 | `stellar-2048-pwa/` | 深空玻璃星块风格的 2048 合成游戏（经典与每日星图、连合粒子、多步撤销、12 成就、统计图鉴、本地备份，离线可玩） |
 | 山河集章 | `travel-spots-pwa/` | 全国 5A 景区收集打卡（省份进度、成就徽章、JSON 备份、离线可玩） |
 | 太空奥德赛 | `space-odyssey-pwa/` | 星舰／阿波罗 11 号／暴风雪号三关分阶段 3D 任务（three.js + TS，程序化场景，离线可玩） |
 | 三体 · 纪元回响 | `three-body-pwa/` | 《三体》三部曲主题叙事探索（8 章 50 个场景、六类交互与场景观察、120 条档案、8 段过场、24 个成就与 3 种结局，本地存档，离线可玩） |
@@ -39,7 +41,7 @@
 - 应用图标在 `portal/icons/apps/<id>.svg`，统一「应用色圆角底板 + 白色线性符号 + 顶部内高光」。
 - 门户安装图标采用「蓝紫满版渐变底 + 3×3 多彩应用磁贴」构图：`portal/icons/icon.svg`、`icon-192.png`、`icon-512.png` 为 `any`，`portal/icons/icon-maskable.svg`（3×3 磁贴按中心 80% 安全区缩放）为 `maskable`，`icon-180.png` 为全出血 Apple Touch Icon。
 - 新增应用：在 `portal/js/config.js` 加条目 → 在 `portal/icons/apps/` 放一个同构 SVG → 在 `portal/sw.js` 的 `PRECACHE` 补一行。
-- 统一返回应用中心：6 个子应用在门户子目录部署时顶部显示小程序式胶囊栏与右侧「返回应用中心」胶囊，应用内容整体位于胶囊栏下方，不会遮挡标题、顶栏按钮或游戏 HUD；点击胶囊或浏览器/Android 系统返回一次回到门户首页（不再逐条回放岁时记/三体的内部 hash 历史）；直接打开子应用时替换到 `../` 门户首页，返回后可在门户切换其他应用。运行时为各应用自带的 `portal-return` 模块，本地 Vite dev/preview 根路径不显示胶囊栏也不偏移布局。
+- 统一返回应用中心：7 个子应用在门户子目录部署时顶部显示小程序式胶囊栏与右侧「返回应用中心」胶囊，应用内容整体位于胶囊栏下方，不会遮挡标题、顶栏按钮或游戏 HUD；点击胶囊或浏览器/Android 系统返回一次回到门户首页（不再逐条回放岁时记/三体的内部 hash 历史）；直接打开子应用时替换到 `../` 门户首页，返回后可在门户切换其他应用。运行时为各应用自带的 `portal-return` 模块，本地 Vite dev/preview 根路径不显示胶囊栏也不偏移布局。
 
 ## 仓库结构
 
@@ -50,11 +52,12 @@ pwa-suite/
 │   ├── manifest.json / sw.js # 门户 PWA（安装图标含 SVG 与 PNG）
 │   ├── css/ js/
 │   └── icons/              # 门户图标：icon.svg、icon-maskable.svg 与 180/192/512 PNG
-│       └── apps/           # 6 个应用的 96×96 SVG 图标
+│       └── apps/           # 7 个应用的 96×96 SVG 图标
 ├── scripts/build-site.sh   # 统一构建脚本
 ├── life-log-pwa/           # 岁时记：统一外壳与五模块
 ├── animal-match-pwa/       # 动物消消乐
 ├── sudoku-pwa/             # 九章数独
+├── stellar-2048-pwa/       # 星合 2048
 ├── travel-spots-pwa/       # 山河集章
 ├── space-odyssey-pwa/      # 太空奥德赛
 ├── three-body-pwa/         # 三体 · 纪元回响
@@ -79,15 +82,17 @@ python -m http.server 8000 --directory portal
 npm run dev:life     # 岁时记 → :5173
 npm run dev:animal   # 动物消消乐 → :5173
 npm run dev:sudoku   # 九章数独 → :5173
+npm run dev:stellar  # 星合 2048 → :5173
 npm run dev:spots    # 山河集章 → :5173
 npm run dev:space    # 太空奥德赛 → :5173
 npm run dev:three-body # 三体 · 纪元回响 → :5173
 ```
 
-九章数独自带纯逻辑与数据测试（其余子应用没有自动化测试）：
+九章数独与星合 2048 各自带纯逻辑/数据测试（其余子应用没有自动化测试）：
 
 ```bash
 npm --prefix sudoku-pwa test
+npm --prefix stellar-2048-pwa test
 ```
 
 ### 完整构建（与 CI 一致）

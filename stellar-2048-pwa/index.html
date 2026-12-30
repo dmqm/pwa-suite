@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark" data-effects="full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>星合 2048 · 掌心星图 合成登阶</title>
+  <meta name="description" content="星合 2048：深空玻璃星块风格的 2048 合成游戏，经典模式与每日星图、连合粒子、多步撤销、统计成就与离线可玩。">
+  <meta name="theme-color" id="theme-color" content="#090D24">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="星合 2048">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <script>
+    (function () {
+      try {
+        var theme = null;
+        var effects = 'full';
+        var raw = localStorage.getItem('stellar-2048.v1');
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          var settings = parsed && parsed.settings ? parsed.settings : parsed;
+          if (settings && (settings.theme === 'light' || settings.theme === 'dark' || settings.theme === 'system')) {
+            theme = settings.theme;
+          }
+          if (settings && settings.effects === 'lite') effects = 'lite';
+        }
+        if (!theme || theme === 'system') {
+          theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.dataset.effects = effects;
+        if (effects === 'lite') document.documentElement.dataset.effects = 'lite';
+        var meta = document.getElementById('theme-color');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#090D24' : '#EEF1FB');
+      } catch (err) {}
+    })();
+  </script>
+</head>
+<body>
+  <div class="sky" aria-hidden="true">
+    <div class="sky-stars sky-stars-a"></div>
+    <div class="sky-stars sky-stars-b"></div>
+    <div class="sky-glow sky-glow-a"></div>
+    <div class="sky-glow sky-glow-b"></div>
+    <div class="sky-glow sky-glow-c"></div>
+  </div>
+
+  <div class="app-shell" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="38" height="38" focusable="false">
+            <defs>
+              <linearGradient id="brand-plate" x1="6" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#7B6CFF"/>
+                <stop offset="1" stop-color="#3A22B8"/>
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#brand-plate)"/>
+            <rect x="2.6" y="2.6" width="42.8" height="42.8" rx="12.4" fill="none" stroke="#FFFFFF" stroke-opacity="0.22"/>
+            <rect x="10" y="10" width="12" height="12" rx="3.5" fill="#FFFFFF" fill-opacity="0.95"/>
+            <rect x="26" y="10" width="12" height="12" rx="3.5" fill="#FFFFFF" fill-opacity="0.42"/>
+            <rect x="10" y="26" width="12" height="12" rx="3.5" fill="#FFFFFF" fill-opacity="0.42"/>
+            <rect x="26" y="26" width="12" height="12" rx="3.5" fill="#FFD36B"/>
+            <path d="M32 29.4l1.05 2.55L35.6 33l-2.55 1.05L32 36.6l-1.05-2.55L28.4 33l2.55-1.05z" fill="#5B2E00" fill-opacity="0.72"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <h1>星合 2048</h1>
+          <p class="brand-sub">掌心星图 · 合成登阶</p>
+        </div>
+      </div>
+      <nav class="top-actions" aria-label="应用功能">
+        <button type="button" id="btn-daily" class="top-btn">每日<span id="daily-dot" class="dot" hidden></span></button>
+        <button type="button" id="btn-stats" class="top-btn">统计</button>
+        <button type="button" id="btn-settings" class="top-btn">设置</button>
+      </nav>
+    </header>
+
+    <div class="workspace">
+      <main class="play-column">
+        <section class="hud" aria-label="对局信息">
+          <div class="hud-scores">
+            <div class="score-card score-main">
+              <span class="score-label">分数</span>
+              <strong id="score" aria-live="polite" aria-atomic="true">0</strong>
+              <span class="score-gain" id="score-gain" aria-hidden="true"></span>
+            </div>
+            <div class="score-card">
+              <span class="score-label">最高</span>
+              <strong id="best-score">0</strong>
+            </div>
+          </div>
+          <div class="hud-meta">
+            <button type="button" class="mode-chip" id="mode-chip" aria-label="经典模式">经典模式</button>
+            <span class="tile-chip" id="best-tile-chip">最高星块 0</span>
+          </div>
+        </section>
+
+        <section class="board-area" aria-label="星合棋盘">
+          <div class="board-frame" id="board-frame">
+            <div class="board" id="board" role="grid" aria-label="4×4 星合棋盘" tabindex="0">
+              <div class="board-bg" id="board-bg" aria-hidden="true"></div>
+              <div class="tile-layer" id="tile-layer"></div>
+              <canvas class="fx-canvas" id="fx-canvas" aria-hidden="true"></canvas>
+            </div>
+            <div class="combo-badge" id="combo-badge" hidden aria-hidden="true">连合 ×<span id="combo-count">2</span></div>
+          </div>
+          <p class="sr-only" id="sr-status" aria-live="polite"></p>
+        </section>
+
+        <section class="controls" aria-label="操作区">
+          <div class="action-row">
+            <button type="button" id="btn-undo" class="tool-btn" disabled>
+              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+                <path d="M7.4 4.4L3.4 8.1l4 3.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M3.8 8.1h6.6a5.2 5.2 0 0 1 5.2 5.2v1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              <span>撤销</span>
+              <span class="tool-count" id="undo-count">0</span>
+            </button>
+            <button type="button" id="btn-new" class="tool-btn tool-primary">
+              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+                <path d="M10 3.2l1.85 4.95L16.8 10l-4.95 1.85L10 16.8l-1.85-4.95L3.2 10l4.95-1.85z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+              </svg>
+              <span>新局</span>
+            </button>
+            <button type="button" id="btn-sound" class="tool-btn tool-icon" aria-pressed="true" aria-label="音效：开">
+              <svg class="icon-sound-on" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+                <path d="M4 8h2.6L10 5.2v9.6L6.6 12H4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                <path d="M12.8 7.4a3.6 3.6 0 0 1 0 5.2M14.9 5.4a6.4 6.4 0 0 1 0 9.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              </svg>
+              <svg class="icon-sound-off" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+                <path d="M4 8h2.6L10 5.2v9.6L6.6 12H4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                <path d="M12.6 7.6l4 4.8M16.6 7.6l-4 4.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+          <div class="dpad" role="group" aria-label="方向按钮">
+            <button type="button" class="dpad-btn dpad-up" data-dir="up" aria-label="向上合并">
+              <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M10 4.2l5 5.4H12v6.2H8V9.6H5z" fill="currentColor"/></svg>
+            </button>
+            <button type="button" class="dpad-btn dpad-left" data-dir="left" aria-label="向左合并">
+              <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4.2 10l5.4-5v3.2h6.2v3.6H9.6v3.2z" fill="currentColor"/></svg>
+            </button>
+            <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="向下合并">
+              <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M10 15.8l-5-5.4h3V4.2h4v6.2h3z" fill="currentColor"/></svg>
+            </button>
+            <button type="button" class="dpad-btn dpad-right" data-dir="right" aria-label="向右合并">
+              <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M15.8 10l-5.4 5v-3.2H4.2V8.2h6.2V5z" fill="currentColor"/></svg>
+            </button>
+          </div>
+        </section>
+        <p class="play-tip" id="play-tip">滑动星盘或按方向键移动；相同星块相遇即合成，目标 2048。</p>
+      </main>
+
+      <aside class="side-panel" aria-label="辅助信息">
+        <section class="panel-card panel-current">
+          <h2>本局星图</h2>
+          <dl class="side-stats">
+            <div><dt>模式</dt><dd id="side-mode">经典模式</dd></div>
+            <div><dt>最高星块</dt><dd id="side-max-tile">—</dd></div>
+            <div><dt>已走步数</dt><dd id="side-moves">0</dd></div>
+          </dl>
+          <div class="progress-block">
+            <div class="progress-head"><span id="progress-label">下一星阶</span><strong id="progress-text">—</strong></div>
+            <div class="progress-track" role="progressbar" aria-label="下一星阶进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+          </div>
+          <button type="button" id="btn-side-new" class="btn btn-primary btn-block">开始新局</button>
+        </section>
+
+        <section class="panel-card">
+          <h2>每日星图</h2>
+          <p class="side-date" id="side-daily-date">—</p>
+          <p class="side-status" id="side-daily-status">今日尚未点亮</p>
+          <div class="week-track" id="side-daily-week" aria-label="最近七天每日星图"></div>
+          <button type="button" id="btn-side-daily" class="btn btn-soft btn-block">进入今日星图</button>
+        </section>
+
+        <section class="panel-card">
+          <h2>星阶图鉴</h2>
+          <div class="tile-dex" id="tile-dex" aria-label="星块图鉴"></div>
+          <p class="dex-note" id="dex-note">已点亮 0 / 12 星阶</p>
+        </section>
+
+        <section class="panel-card keys-card">
+          <h2>操作</h2>
+          <div class="key-list">
+            <div class="key-row"><span class="key-caps"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span class="key-desc">移动星块</span></div>
+            <div class="key-row"><span class="key-caps"><kbd>Z</kbd></span><span class="key-desc">撤销一步</span></div>
+            <div class="key-row"><span class="key-caps"><kbd>N</kbd></span><span class="key-desc">开始新局</span></div>
+            <div class="key-row"><span class="key-caps"><kbd>M</kbd></span><span class="key-desc">音效开关</span></div>
+            <div class="key-row"><span class="key-caps"><kbd>?</kbd></span><span class="key-desc">玩法说明</span></div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <dialog class="modal" id="dialog-daily" aria-labelledby="dialog-daily-title">
+      <div class="modal-card">
+        <header class="modal-head">
+          <div>
+            <p class="modal-kicker">每日星图</p>
+            <h2 id="dialog-daily-title">今日星图</h2>
+          </div>
+          <button type="button" id="btn-daily-close" class="icon-btn" aria-label="关闭">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </header>
+        <p class="daily-dialog-date" id="daily-dialog-date">—</p>
+        <p class="modal-lead">每天同一张星图：初始星块与生成顺序由当天日期确定。合成 <strong>256</strong> 即可点亮今日星标，之后还能继续冲击 2048。</p>
+        <p class="daily-dialog-status" id="daily-dialog-status">今日尚未点亮</p>
+        <div class="week-track" id="daily-week" aria-label="最近七天每日星图"></div>
+        <div class="daily-streak-row">
+          <span>当前连续 <strong id="daily-dialog-streak">0</strong> 天</span>
+          <span>最长连续 <strong id="daily-dialog-best">0</strong> 天</span>
+        </div>
+        <footer class="modal-actions">
+          <button type="button" id="btn-daily-cancel" class="btn btn-ghost">关闭</button>
+          <button type="button" id="btn-daily-start" class="btn btn-primary">开始今日星图</button>
+        </footer>
+      </div>
+    </dialog>
+
+    <dialog class="modal modal-wide" id="dialog-stats" aria-labelledby="dialog-stats-title">
+      <div class="modal-card">
+        <header class="modal-head">
+          <div>
+            <p class="modal-kicker">星图档案</p>
+            <h2 id="dialog-stats-title">统计与成就</h2>
+          </div>
+          <button type="button" id="btn-stats-close" class="icon-btn" aria-label="关闭">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </header>
+        <div class="stats-summary">
+          <div class="stat-tile"><span class="stat-label">最高分</span><strong id="stats-best-score">0</strong></div>
+          <div class="stat-tile"><span class="stat-label">最高星块</span><strong id="stats-best-tile">—</strong></div>
+          <div class="stat-tile"><span class="stat-label">经典开局</span><strong id="stats-played">0</strong></div>
+          <div class="stat-tile"><span class="stat-label">达成 2048</span><strong id="stats-wins">0</strong></div>
+          <div class="stat-tile"><span class="stat-label">累计步数</span><strong id="stats-total-moves">0</strong></div>
+          <div class="stat-tile"><span class="stat-label">累计合成</span><strong id="stats-total-merges">0</strong></div>
+          <div class="stat-tile"><span class="stat-label">最高单步连合</span><strong id="stats-highest-combo">0</strong></div>
+          <div class="stat-tile"><span class="stat-label">每日最高分</span><strong id="stats-daily-best-score">0</strong></div>
+        </div>
+        <section class="stats-section">
+          <h3>每日星图</h3>
+          <div class="stats-daily-row">
+            <div class="stat-tile"><span class="stat-label">每日最高星块</span><strong id="stats-daily-best-tile">—</strong></div>
+            <div class="stat-tile"><span class="stat-label">当前连续</span><strong id="stats-daily-streak">0 天</strong></div>
+            <div class="stat-tile"><span class="stat-label">最长连续</span><strong id="stats-daily-best-streak">0 天</strong></div>
+            <div class="stat-tile"><span class="stat-label">累计点亮</span><strong id="stats-daily-completed-count">0 天</strong></div>
+          </div>
+          <div class="week-track" id="stats-daily-week" aria-label="最近七天每日星图"></div>
+          <div class="stats-records-block">
+            <h4 class="stats-records-title">完成日期与每日最佳</h4>
+            <ul class="stats-records-list" id="stats-daily-records" aria-label="每日星图完成日期与最佳记录"></ul>
+          </div>
+        </section>
+        <section class="stats-section">
+          <h3>星阶图鉴</h3>
+          <div class="tile-dex tile-dex-wide" id="stats-tile-dex" aria-label="星块图鉴"></div>
+        </section>
+        <section class="stats-section">
+          <h3>成就 <span class="section-count" id="stats-achievement-count"></span></h3>
+          <div class="achievement-grid" id="achievements-list"></div>
+        </section>
+        <footer class="modal-actions">
+          <button type="button" id="btn-stats-done" class="btn btn-primary">关闭</button>
+        </footer>
+      </div>
+    </dialog>
+
+    <dialog class="modal modal-wide" id="dialog-settings" aria-labelledby="dialog-settings-title">
+      <div class="modal-card">
+        <header class="modal-head">
+          <div>
+            <p class="modal-kicker">偏好</p>
+            <h2 id="dialog-settings-title">设置</h2>
+          </div>
+          <button type="button" id="btn-settings-close" class="icon-btn" aria-label="关闭">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </header>
+
+        <section class="settings-section">
+          <h3>外观</h3>
+          <div class="segmented" role="radiogroup" aria-label="主题外观">
+            <label class="segmented-option">
+              <input type="radio" name="theme" value="system" checked>
+              <span>跟随系统</span>
+            </label>
+            <label class="segmented-option">
+              <input type="radio" name="theme" value="light">
+              <span>晨曦</span>
+            </label>
+            <label class="segmented-option">
+              <input type="radio" name="theme" value="dark">
+              <span>星夜</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3>体验</h3>
+          <div class="switch-list">
+            <label class="switch-row">
+              <span class="switch-copy">
+                <strong>音效</strong>
+                <small>移动、合成、胜利与成就的实时合成提示音</small>
+              </span>
+              <input type="checkbox" id="setting-sound" class="switch-input" checked>
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+            <label class="switch-row">
+              <span class="switch-copy">
+                <strong>震动反馈</strong>
+                <small>在支持的设备上，合成与点亮星标时短震动</small>
+              </span>
+              <input type="checkbox" id="setting-haptics" class="switch-input" checked>
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+            <label class="switch-row">
+              <span class="switch-copy">
+                <strong>星屑特效与动态背景</strong>
+                <small>粒子爆发、连合光效与漂浮星点；关闭后更省电</small>
+              </span>
+              <input type="checkbox" id="setting-effects" class="switch-input" checked>
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3>数据</h3>
+          <div class="settings-actions">
+            <button type="button" id="btn-export-backup" class="btn btn-soft">导出备份</button>
+            <button type="button" id="btn-import-backup" class="btn btn-soft">导入备份</button>
+            <input type="file" id="input-import-backup" accept="application/json,.json" hidden>
+          </div>
+          <p id="backup-status" class="settings-status" role="status"></p>
+          <button type="button" id="btn-reset-data" class="btn btn-danger-ghost">清空所有数据</button>
+        </section>
+
+        <section class="settings-section settings-help">
+          <button type="button" id="btn-open-help" class="btn btn-ghost btn-block">玩法与快捷键</button>
+        </section>
+
+        <footer class="modal-actions">
+          <button type="button" id="btn-settings-done" class="btn btn-primary">完成</button>
+        </footer>
+      </div>
+    </dialog>
+
+    <dialog class="modal modal-wide" id="dialog-help" aria-labelledby="dialog-help-title">
+      <div class="modal-card">
+        <header class="modal-head">
+          <div>
+            <p class="modal-kicker">指引</p>
+            <h2 id="dialog-help-title">玩法与快捷键</h2>
+          </div>
+          <button type="button" id="btn-help-close" class="icon-btn" aria-label="关闭">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </header>
+        <section class="help-section">
+          <h3>规则</h3>
+          <ol class="help-rules">
+            <li>滑动星盘、按方向键 / WASD 或点方向按钮，让全部星块朝同一方向紧贴移动。</li>
+            <li>两颗相邻且数值相同的星块相遇会合成一颗，数值相加并计入分数；同一颗星块一步内只能合成一次。</li>
+            <li>每次有效移动后，会在随机空格生成一颗新星块：90% 是 2，10% 是 4。</li>
+            <li>经典模式没有固定终点；首次合成 <strong>2048</strong> 即达成「星合」，可以继续挑战 4096 与更高。</li>
+            <li>当棋盘填满且没有可合并的相邻星块时，本局结束。</li>
+          </ol>
+        </section>
+        <section class="help-section">
+          <h3>每日星图</h3>
+          <p class="help-text">每日星图每天更新一次，同一天所有玩家遇到相同的初始星块与生成顺序。合成 256 即点亮今日星标并累计连续天数；跨过零点后自动开启新一天，历史最佳与连续天数保留。今日星图可随时重新开始，重开不会清除已点亮记录。</p>
+        </section>
+        <section class="help-section">
+          <h3>撤销与成就</h3>
+          <p class="help-text">每局最多可逐步撤销最近 20 步有效移动，撤销会还原棋盘、分数、步数与随机进度，但不会回退历史最高分、累计统计与已解锁成就。一旦使用撤销，本局将失去「无损登星」成就资格。弹层打开时，全局快捷键不会作用于棋盘。</p>
+        </section>
+        <section class="help-section">
+          <h3>快捷键</h3>
+          <div class="shortcut-list">
+            <div class="shortcut-row"><span class="key-caps"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>移动星块</span></div>
+            <div class="shortcut-row"><span class="key-caps"><kbd>Z</kbd></span><span>撤销上一步</span></div>
+            <div class="shortcut-row"><span class="key-caps"><kbd>N</kbd></span><span>开始新局</span></div>
+            <div class="shortcut-row"><span class="key-caps"><kbd>M</kbd></span><span>切换音效</span></div>
+            <div class="shortcut-row"><span class="key-caps"><kbd>?</kbd> / <kbd>/</kbd></span><span>打开玩法与快捷键</span></div>
+            <div class="shortcut-row"><span class="key-caps"><kbd>Esc</kbd></span><span>关闭当前弹层</span></div>
+          </div>
+        </section>
+        <footer class="modal-actions">
+          <button type="button" id="btn-help-done" class="btn btn-primary">知道了</button>
+        </footer>
+      </div>
+    </dialog>
+
+    <dialog class="modal win-modal" id="dialog-win" aria-labelledby="win-title">
+      <div class="modal-card win-card">
+        <div class="star-seal" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="64" height="64" focusable="false">
+            <circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="3 5" stroke-linecap="round"/>
+            <path d="M32 12l5.4 14.6L52 32l-14.6 5.4L32 52l-5.4-14.6L12 32l14.6-5.4z" fill="currentColor"/>
+          </svg>
+        </div>
+        <p class="win-kicker" id="win-kicker">星合达成</p>
+        <h2 id="win-title">星合 2048</h2>
+        <p class="win-lead">两颗 1024 相遇，点亮了此刻最亮的一颗星。星轨仍可继续延伸。</p>
+        <dl class="win-stats">
+          <div><dt>本局分数</dt><dd id="win-score">0</dd></div>
+          <div><dt>最高星块</dt><dd id="win-max-tile">2048</dd></div>
+          <div><dt>有效步数</dt><dd id="win-moves">0</dd></div>
+        </dl>
+        <p class="win-record" id="win-record" hidden>新纪录</p>
+        <div class="win-achievements" id="win-achievements"></div>
+        <div class="win-actions">
+          <button type="button" id="btn-win-continue" class="btn btn-primary">继续挑战</button>
+          <button type="button" id="btn-win-again" class="btn btn-soft">再来一局</button>
+          <button type="button" id="btn-win-stats" class="btn btn-ghost">查看统计</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="modal over-modal" id="dialog-over" aria-labelledby="over-title">
+      <div class="modal-card win-card">
+        <div class="star-seal star-seal-muted" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="64" height="64" focusable="false">
+            <circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="3 5" stroke-linecap="round"/>
+            <path d="M32 16l4.2 11.5L48 32l-11.8 4.5L32 48l-4.2-11.5L16 32l11.8-4.5z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <p class="win-kicker">本局结束</p>
+        <h2 id="over-title">星轨暂歇</h2>
+        <p class="win-lead" id="over-lead">星盘已满，没有可以相遇的星块了。歇一歇，再点亮一片新的星图。</p>
+        <dl class="win-stats">
+          <div><dt>本局分数</dt><dd id="over-score">0</dd></div>
+          <div><dt>最高星块</dt><dd id="over-max-tile">—</dd></div>
+          <div><dt>有效步数</dt><dd id="over-moves">0</dd></div>
+        </dl>
+        <div class="win-achievements" id="over-achievements"></div>
+        <div class="win-actions">
+          <button type="button" id="btn-over-retry" class="btn btn-primary">再来一局</button>
+          <button type="button" id="btn-over-stats" class="btn btn-ghost">查看统计</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="modal confirm-modal" id="dialog-confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+      <div class="modal-card confirm-card">
+        <h2 id="confirm-title">确认</h2>
+        <p id="confirm-text"></p>
+        <footer class="modal-actions">
+          <button type="button" id="btn-confirm-cancel" class="btn btn-ghost">取消</button>
+          <button type="button" id="btn-confirm-ok" class="btn btn-primary">确认</button>
+        </footer>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    <div class="achievement-toast" id="achievement-toast" role="status" aria-live="polite" hidden>
+      <span class="achievement-glyph" id="achievement-toast-glyph" aria-hidden="true"></span>
+      <span class="achievement-copy">
+        <small>成就解锁</small>
+        <strong id="achievement-toast-name"></strong>
+      </span>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

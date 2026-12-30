@@ -1,5 +1,5 @@
-const CACHE_NAME = 'pwa-hub-v25';
-const SUB_APPS = ['life-log-pwa', 'animal-match-pwa', 'sudoku-pwa', 'travel-spots-pwa', 'space-odyssey-pwa', 'three-body-pwa'];
+const CACHE_NAME = 'pwa-hub-v26';
+const SUB_APPS = ['life-log-pwa', 'animal-match-pwa', 'sudoku-pwa', 'stellar-2048-pwa', 'travel-spots-pwa', 'space-odyssey-pwa', 'three-body-pwa'];
 const PRECACHE = [
   './',
   './index.html',
@@ -16,6 +16,7 @@ const PRECACHE = [
   './icons/apps/life-log.svg',
   './icons/apps/animal-match.svg',
   './icons/apps/sudoku.svg',
+  './icons/apps/stellar-2048.svg',
   './icons/apps/travel-spots.svg',
   './icons/apps/space-odyssey.svg',
   './icons/apps/three-body.svg'

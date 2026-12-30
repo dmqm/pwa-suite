@@ -1,0 +1,27 @@
+{
+  "id": "stellar-2048-local",
+  "name": "星合 2048",
+  "short_name": "星合 2048",
+  "description": "深空玻璃星块风格的 2048 合成游戏：经典模式与每日星图、连合粒子、多步撤销、统计成就与离线可玩。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090D24",
+  "theme_color": "#5B4BE8",
+  "orientation": "any",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
