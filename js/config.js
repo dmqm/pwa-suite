@@ -43,6 +43,17 @@ export const APPS = [
     tags: ['游戏', '数独', '益智', '逻辑', '每日', '九宫']
   },
   {
+    id: 'stellar-2048',
+    name: '星合 2048',
+    subtitle: '深空星块合成',
+    description: '经典与每日星图 · 连合粒子 · 星阶图鉴 · 离线可玩',
+    url: './stellar-2048-pwa/',
+    color: '#5B4BE8',
+    icon: './icons/apps/stellar-2048.svg',
+    emoji: '✨',
+    tags: ['游戏', '2048', '合成', '益智', '每日', '星图']
+  },
+  {
     id: 'travel-spots',
     name: '山河集章',
     subtitle: '5A 打卡小游戏',
