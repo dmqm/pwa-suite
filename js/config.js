@@ -32,6 +32,17 @@ export const APPS = [
     tags: ['游戏', '消除']
   },
   {
+    id: 'sudoku',
+    name: '九章数独',
+    subtitle: '每日数独推演',
+    description: '四档难度 · 每日一题 · 笔记与提示 · 离线可玩',
+    url: './sudoku-pwa/',
+    color: '#1E5B63',
+    icon: './icons/apps/sudoku.svg',
+    emoji: '🔢',
+    tags: ['游戏', '数独', '益智', '逻辑', '每日', '九宫']
+  },
+  {
     id: 'travel-spots',
     name: '山河集章',
     subtitle: '5A 打卡小游戏',

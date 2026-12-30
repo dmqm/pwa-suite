@@ -1,5 +1,5 @@
-const CACHE_NAME = 'pwa-hub-v24';
-const SUB_APPS = ['life-log-pwa', 'animal-match-pwa', 'travel-spots-pwa', 'space-odyssey-pwa', 'three-body-pwa'];
+const CACHE_NAME = 'pwa-hub-v25';
+const SUB_APPS = ['life-log-pwa', 'animal-match-pwa', 'sudoku-pwa', 'travel-spots-pwa', 'space-odyssey-pwa', 'three-body-pwa'];
 const PRECACHE = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const PRECACHE = [
   // 应用图标：新增应用时在此补一行（cache.addAll 是原子的，写错路径会让 SW 安装失败）
   './icons/apps/life-log.svg',
   './icons/apps/animal-match.svg',
+  './icons/apps/sudoku.svg',
   './icons/apps/travel-spots.svg',
   './icons/apps/space-odyssey.svg',
   './icons/apps/three-body.svg'
